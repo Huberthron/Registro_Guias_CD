@@ -88,6 +88,7 @@ function configurarNavegacion() {
     const menuItems = document.querySelectorAll('#mainMenu li');
     const views = document.querySelectorAll('.view-section');
     
+    // --- LÓGICA DEL MENÚ MÓVIL ---
     const btnMenuToggle = document.getElementById('btn-menu-toggle');
     const sidebar = document.querySelector('.sidebar');
     const mobileOverlay = document.getElementById('mobile-overlay');
@@ -105,12 +106,14 @@ function configurarNavegacion() {
             mobileOverlay.classList.remove('show');
         });
     }
+    // -----------------------------
     
     window.switchView = function(targetId) {
         views.forEach(view => view.classList.remove('active'));
         const targetView = document.getElementById(targetId);
         if (targetView) targetView.classList.add('active');
         
+        // Cierra el menú en móvil tras hacer clic
         if (window.innerWidth <= 768) {
             sidebar.classList.remove('open');
             mobileOverlay.classList.remove('show');
@@ -332,7 +335,6 @@ async function contarFilasEnPDF(file) {
     });
 }
 
-
 // ==========================================
 // MÓDULO 1: OBTENER DATOS (CRUD)
 // ==========================================
@@ -409,7 +411,7 @@ function renderTablaMisEnvios() {
             <td><b>${guia.sucursal}</b></td>
             <td>${badgeEnvio}</td>
             <td><span class="badge badge-success">Activo</span></td>
-            <td style="white-space: nowrap;">
+            <td>
                 <div class="btn-group dropdown">
                     <button class="btn btn-info btn-sm btn-accion-ver" data-id="${guia.id}">👁</button>
                     <button class="btn btn-info btn-sm" onclick="toggleDropdown(event)">▼</button>
@@ -420,8 +422,14 @@ function renderTablaMisEnvios() {
                         <a href="#" onclick="marcarCompletado('${guia.id}')">✅ Marcar Completado</a>
                     </div>
                 </div>
-                <!-- BOTÓN SIMPLE PARA IMPRIMIR O GUARDAR PDF NATIVO -->
-                <button class="btn btn-danger btn-sm btn-accion-ver-pdf" data-id="${guia.id}" style="margin-left: 5px; padding: 6px 12px; font-weight: bold;" title="Imprimir / Guardar como PDF">📄 Imprimir / Guardar PDF</button>
+                <div class="btn-group dropdown" style="margin-left: 5px;">
+                    <button class="btn btn-danger btn-sm btn-accion-ver-pdf" data-id="${guia.id}">📄</button>
+                    <button class="btn btn-danger btn-sm" onclick="toggleDropdown(event)">▼</button>
+                    <div class="dropdown-menu">
+                        <a href="#" class="btn-accion-ver-pdf" data-id="${guia.id}">👁 Ver PDF</a>
+                        <a href="#" class="btn-accion-descargar-pdf" data-id="${guia.id}">📥 Descargar</a>
+                    </div>
+                </div>
             </td>
         `;
         tbody.appendChild(tr);
@@ -429,6 +437,7 @@ function renderTablaMisEnvios() {
 
     document.querySelectorAll('.btn-accion-ver').forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); mostrarDetalle(e.currentTarget.getAttribute('data-id')); }));
     document.querySelectorAll('.btn-accion-ver-pdf').forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); imprimirGuia(e.currentTarget.getAttribute('data-id')); }));
+    document.querySelectorAll('.btn-accion-descargar-pdf').forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); descargarGuiaPDF(e.currentTarget.getAttribute('data-id')); }));
 
     document.getElementById('pag-mis-envios').innerHTML = generarPaginacionHTML(guiasActivas.length, currentPageMisEnvios, itemsPerPageMisEnvios, 'cambiarPaginaMisEnvios');
 }
@@ -828,7 +837,7 @@ function mostrarDetalle(idGuia) {
 }
 
 // ----------------------------------------------------
-// GENERADOR DE TEMPLATE PARA TICKET (Reutilizable)
+// GENERADOR DE TEMPLATE PARA TICKET
 // ----------------------------------------------------
 function generarTemplateTicket(guia) {
     const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
@@ -923,23 +932,44 @@ function generarTemplateTicket(guia) {
     `;
 }
 
-// Lanza la pantalla de impresión nativa
 function imprimirGuia(idGuia) {
     const guia = listaDeGuias.find(g => g.id === idGuia);
     if(!guia) return;
-
-    // Cambia el título de la página temporalmente para que el PDF se guarde con el nombre correcto
-    const originalTitle = document.title;
-    const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
-    document.title = `Guia_Envio_${numGuia}`;
 
     const template = generarTemplateTicket(guia);
     document.getElementById('ticket-1').innerHTML = template;
     document.getElementById('ticket-2').innerHTML = template;
 
-    setTimeout(() => { 
-        window.print(); 
-        // Restaura el título original cuando se cierra la ventana de impresión
-        document.title = originalTitle;
-    }, 800);
+    setTimeout(() => { window.print(); }, 800);
+}
+
+function descargarGuiaPDF(idGuia) {
+    const guia = listaDeGuias.find(g => g.id === idGuia);
+    if(!guia) return;
+    
+    const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
+    const template = generarTemplateTicket(guia);
+    
+    const tempDiv = document.createElement('div');
+    tempDiv.className = 'print-container';
+    tempDiv.style.width = '1050px'; 
+    tempDiv.style.padding = '20px';
+    tempDiv.style.background = 'white';
+    tempDiv.innerHTML = `<div>${template}</div><div>${template}</div>`;
+    
+    tempDiv.style.position = 'absolute';
+    tempDiv.style.left = '-9999px';
+    document.body.appendChild(tempDiv);
+
+    const opciones = {
+        margin:       0.2,
+        filename:     `Guia_Envio_${numGuia}.pdf`,
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2, useCORS: true }, 
+        jsPDF:        { unit: 'in', format: 'a4', orientation: 'landscape' }
+    };
+
+    html2pdf().set(opciones).from(tempDiv).save().then(() => {
+        document.body.removeChild(tempDiv);
+    });
 }
