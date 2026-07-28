@@ -59,6 +59,7 @@
         .btn-success { background-color: var(--btn-success); }
         .btn-danger { background-color: var(--btn-cancel); }
         .btn-info { background-color: #17a2b8; }
+        .btn-warning { background-color: #ffc107; color: #000; }
         .btn-volver { background: var(--text-muted); color: white; margin-bottom: 20px; }
         .btn-sm { padding: 4px 8px; font-size: 12px; }
 
@@ -123,25 +124,29 @@
 
         .app-footer { text-align: center; padding: 20px; color: #9ba3b8; font-size: 13px; margin-top: auto; }
 
-        /* ESTILOS DE IMPRESIÓN */
+        /* ESTILOS GLOBALES PARA EL TICKET (Permite que HTML2PDF los lea sin abrir imprimir) */
+        .print-container { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; width: 100%; font-family: Arial, sans-serif; }
+        .print-ticket { border: 2px solid #000; border-radius: 6px; padding: 0; font-size: 10px; background: #fff; overflow: hidden; page-break-inside: avoid; color: #000; }
+        .print-header-top { text-align: center; padding: 8px 5px; border-bottom: 1px solid #000; }
+        .print-section-header { background: var(--navy-header); color: white; text-align: center; padding: 4px; font-weight: bold; font-size: 11px; -webkit-print-color-adjust: exact; print-color-adjust: exact;}
+        .print-section-body { padding: 8px 12px; border-bottom: 1px solid #000; }
+        .print-section-body p { margin: 3px 0; font-size: 10px; color: #000;}
+        .print-flex-row { display: flex; justify-content: space-between; align-items: flex-start; }
+        .print-qr-container { display: flex; gap: 8px; justify-content: flex-end; }
+        .print-qr-img { width: 85px; height: 85px; border: 1px solid #ccc; padding: 2px; }
+        .print-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 10px; margin: 4px 0; color: #000;}
+        .print-table th { border-bottom: 1px solid #000; padding: 4px 0; }
+        .print-footer { padding: 15px 10px 8px 10px; text-align: center; font-size: 10px; color: #000; }
+
+        /* Ocultar el contenedor de impresión en la vista normal de la web */
         #print-section { display: none; }
+        
+        /* Solo ocultar la web cuando se activa la ventana de impresión nativa */
         @media print {
             @page { size: landscape; margin: 8mm; }
             body * { visibility: hidden; } 
             #print-section { display: block; position: absolute; left: 0; top: 0; width: 100%; visibility: visible; }
-            #print-section * { visibility: visible; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-            .print-container { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; width: 100%; font-family: Arial, sans-serif; }
-            .print-ticket { border: 2px solid #000; border-radius: 6px; padding: 0; font-size: 10px; background: #fff; overflow: hidden; page-break-inside: avoid; }
-            .print-header-top { text-align: center; padding: 8px 5px; border-bottom: 1px solid #000; }
-            .print-section-header { background: var(--navy-header); color: white; text-align: center; padding: 4px; font-weight: bold; font-size: 11px; }
-            .print-section-body { padding: 8px 12px; border-bottom: 1px solid #000; }
-            .print-section-body p { margin: 3px 0; font-size: 10px; }
-            .print-flex-row { display: flex; justify-content: space-between; align-items: flex-start; }
-            .print-qr-container { display: flex; gap: 8px; justify-content: flex-end; }
-            .print-qr-img { width: 85px; height: 85px; border: 1px solid #ccc; padding: 2px; }
-            .print-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 10px; margin: 4px 0; }
-            .print-table th { border-bottom: 1px solid #000; padding: 4px 0; }
-            .print-footer { padding: 15px 10px 8px 10px; text-align: center; font-size: 10px; }
+            #print-section * { visibility: visible; }
         }
     </style>
 </head>
@@ -181,7 +186,6 @@
 
         <div class="content-wrapper">
             
-            <!-- VISTA 1: MIS ENVÍOS -->
             <div id="view-mis-envios" class="view-section active">
                 <div class="page-header">
                     <h1 class="page-title">Lista de Guías activas</h1>
@@ -209,7 +213,6 @@
                 </div>
             </div>
 
-            <!-- VISTA 2: HISTÓRICO DE GUÍAS -->
             <div id="view-historico" class="view-section">
                 <h1 class="page-title" style="margin-bottom: 20px;">Reporte Histórico de Guías por Cliente</h1>
                 <div class="form-card">
@@ -243,7 +246,6 @@
                 </div>
             </div>
 
-            <!-- VISTA: DETALLE DE GUÍA (El Ojito) -->
             <div id="view-detalle-guia" class="view-section">
                 <button class="btn btn-volver btnVolverGeneral">← Volver</button>
                 <div style="display: inline-block; background: #17a2b8; color: white; padding: 6px 12px; border-radius: 8px; font-weight: bold; margin-bottom: 20px;">Detalle Guía</div>
@@ -258,8 +260,6 @@
                             <div class="detalle-row"><div class="detalle-label">Transporte:</div><div id="det-transporte"></div></div>
                             <div class="detalle-row"><div class="detalle-label">Tipo Empaque:</div><div id="det-tipo-empaque"></div></div>
                             <div class="detalle-row"><div class="detalle-label">Cantidad:</div><div id="det-cantidad"></div></div>
-                            
-                            <!-- MOSTRAR COSTO TOTAL CALCULADO -->
                             <div class="detalle-row" style="margin-top: 15px;">
                                 <div class="detalle-label">Costo Total:</div>
                                 <div id="det-costo-total" style="font-weight: bold; color: #198754; font-size: 16px;"></div>
@@ -310,7 +310,6 @@
                 </div>
             </div>
 
-            <!-- VISTA 4: REGISTRAR / EDITAR GUÍA -->
             <div id="view-registro-guia" class="view-section">
                 <button class="btn btn-volver btnVolverGeneral">← Volver</button>
                 <h1 class="page-title" id="titulo-form-registro" style="margin-bottom: 20px;">Registrar Guía</h1>
@@ -361,9 +360,7 @@
                             <div class="form-group"><label>Descripción o Contenido:</label><input type="text" class="form-control" id="descripcion_contenido"></div>
                         </div>
 
-                        <!-- SECCIÓN NUEVA: TARIFAS Y PESOS -->
                         <h2 style="font-size: 18px; color: #333; margin: 30px 0 15px 0;">Tarifas y Pesos</h2>
-                        
                         <div class="grid-2" id="container-pesos">
                             <div class="form-group">
                                 <label>Peso Físico (Kg):</label>
@@ -374,7 +371,6 @@
                                 <input type="number" step="0.01" class="form-control calc-trigger" id="peso_volumetrico" value="0">
                             </div>
                         </div>
-
                         <div class="grid-2" style="background: #f8f9fa; padding: 15px; border-radius: 4px; border: 1px solid #dee2e6; margin-top: 15px;">
                             <div class="form-group">
                                 <label>Precio Adicional (Bs):</label>
@@ -449,9 +445,13 @@
         </div>
     </div>
 
+    <!-- Librerías Externas -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    
+    <!-- LIBRERÍA AGREGADA PARA GENERAR EL PDF DIRECTO A DESCARGA -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script src="app.js"></script>
 </body>
 </html>
