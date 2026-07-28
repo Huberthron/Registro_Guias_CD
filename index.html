@@ -154,33 +154,26 @@
         .mobile-overlay.show { display: block; }
 
         @media (max-width: 768px) {
-            /* Menú Lateral Deslizable */
             .sidebar { position: fixed; left: -250px; height: 100%; transition: left 0.3s ease; }
             .sidebar.open { left: 0; box-shadow: 4px 0 15px rgba(0,0,0,0.2); }
             
-            /* Ajustes Generales de Espaciado */
             .content-wrapper { padding: 15px 15px; }
             .form-card { padding: 15px; }
             .page-header { flex-direction: column; align-items: flex-start; gap: 15px; }
             
-            /* Ajustes de Grillas (todo a 1 columna) */
             .grid-2, .grid-3 { grid-template-columns: 1fr; gap: 15px; }
             
-            /* Ajustes de Controles de Tabla */
             .table-controls { flex-direction: column; align-items: stretch; gap: 10px; }
             .table-controls > div { width: 100%; display: flex; flex-direction: column; }
             
-            /* Ajustes en el Detalle de Guía */
             .detalle-grid { grid-template-columns: 1fr; gap: 20px; }
             .detalle-row { flex-direction: column; gap: 5px; }
             .detalle-label { width: 100%; border-bottom: 1px solid #eee; padding-bottom: 3px;}
             
-            /* QRs en Móvil (Lado a lado) */
             .detalle-qr-bar { border-left: none; border-top: 1px dashed #ccc; padding-top: 20px; padding-left: 0; flex-direction: row; justify-content: center; gap: 30px;}
             .qr-img { width: 90px; height: 90px; }
             
-            /* Ajustes Varios */
-            .form-group { width: 100% !important; } /* Fuerza los combos de origen a tomar ancho completo */
+            .form-group { width: 100% !important; } 
             .input-with-btn { flex-direction: column; }
             .input-with-btn button { width: 100%; }
         }
@@ -188,7 +181,6 @@
 </head>
 <body>
 
-    <!-- OVERLAY DE LOGIN -->
     <div id="login-overlay">
         <div class="login-card">
             <img src="logo%20chavez%203.png" alt="Farmacias Chávez">
@@ -202,7 +194,6 @@
         </div>
     </div>
 
-    <!-- OVERLAY PARA MÓVILES -->
     <div id="mobile-overlay" class="mobile-overlay"></div>
 
     <aside class="sidebar">
@@ -217,7 +208,6 @@
 
     <main class="main-content">
         <header class="topbar">
-            <!-- Botón ID añadido para el menú móvil -->
             <div id="btn-menu-toggle" style="cursor: pointer; font-size: 24px; padding: 0 10px;">☰</div>
             <div class="user-info">
                 <span id="user-email-display">Usuario</span>
@@ -244,7 +234,6 @@
                             </select>
                         </div>
                     </div>
-                    <!-- CONTENEDOR RESPONSIVO PARA LA TABLA -->
                     <div class="table-responsive">
                         <table class="data-table">
                             <thead>
@@ -280,7 +269,6 @@
                             <button class="btn btn-success" id="btn-exportar-excel" style="height: 35px; flex: 1;">📊 Excel</button>
                         </div>
                     </div>
-                    <!-- CONTENEDOR RESPONSIVO PARA LA TABLA -->
                     <div class="table-responsive">
                         <table class="data-table" id="tabla-historico">
                             <thead>
@@ -496,7 +484,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script src="app.js"></script>
 </body>
 </html>
