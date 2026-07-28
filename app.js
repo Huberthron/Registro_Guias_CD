@@ -77,6 +77,25 @@ function iniciarApp() {
     initRegistroFormListeners();
     initFiltrosYPaginacion();
     cargarGuias();
+    activarTiempoReal(); // <--- INICIA LA MAGIA DEL TIEMPO REAL
+}
+
+// ==========================================
+// MÓDULO: SINCRONIZACIÓN EN TIEMPO REAL
+// ==========================================
+function activarTiempoReal() {
+    supabaseClient
+        .channel('cambios-en-guias')
+        .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'guias' },
+            (payload) => {
+                console.log('Cambio detectado en la nube:', payload);
+                // Si alguien hace un cambio, recargamos la lista silenciosamente
+                cargarGuias(); 
+            }
+        )
+        .subscribe();
 }
 
 function configurarNavegacion() {
@@ -326,7 +345,6 @@ async function cargarGuias() {
         renderTablaHistorico();
     } catch (error) {
         console.error('Error al cargar:', error);
-        alert('Error al conectar con la base de datos.');
     }
 }
 
@@ -483,7 +501,6 @@ function exportarExcel() {
 
     const datosExcel = datosFiltrados.map((g, index) => {
         
-        // Vista previa de hasta 3 etiquetas para Excel
         let arrE = g.numero_entrega ? g.numero_entrega.split(',').map(s => s.trim()).filter(s => s) : [];
         let prevE = arrE.slice(0, 3).join(', ') + (arrE.length > 3 ? '...' : '');
         let textoE = g.cant_entregas_pdf > 0 ? (prevE ? `${prevE} (Revisar ${g.cant_entregas_pdf} Contenedores)` : `Revisar ${g.cant_entregas_pdf} Contenedores`) : (prevE || 'N/A');
@@ -530,7 +547,7 @@ window.marcarCompletado = async function(id) {
     if(!confirm('¿Marcar esta guía como Completada?')) return;
     try {
         const { error } = await supabaseClient.from('guias').update({ estado: 'Completado', modificado_por: userSession.user.email, fecha_modificacion: new Date().toISOString() }).eq('id', id);
-        if(error) throw error; cargarGuias(); 
+        if(error) throw error; // Realtime recargará
     } catch(err) { alert('Error: ' + err.message); }
 }
 
@@ -538,7 +555,7 @@ window.eliminarGuia = async function(id) {
     if(!confirm('¿Estás SEGURO de eliminar este registro? (Quedará en el Histórico para trazabilidad)')) return;
     try {
         const { error } = await supabaseClient.from('guias').update({ estado: 'Eliminado', modificado_por: userSession.user.email, fecha_modificacion: new Date().toISOString() }).eq('id', id);
-        if(error) throw error; cargarGuias();
+        if(error) throw error; // Realtime recargará
     } catch(err) { alert('Error: ' + err.message); }
 }
 
@@ -682,7 +699,6 @@ async function manejarEnvioGuia(e) {
         
         if(window.ejecutarCalculo) window.ejecutarCalculo(); 
 
-        cargarGuias();
         document.querySelector('.btnVolverGeneral').click();
 
     } catch (error) {
@@ -828,7 +844,6 @@ function imprimirGuia(idGuia) {
     const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
     const fecha = new Date(guia.fecha_registro).toLocaleDateString();
     
-    // Vista previa dinámica para N° Entrega
     let arrE = guia.numero_entrega ? guia.numero_entrega.split(',').map(s => s.trim()).filter(s => s) : [];
     let prevE = arrE.slice(0, 3).join(', ') + (arrE.length > 3 ? '...' : '');
     let textoEntrega = '-';
@@ -838,7 +853,6 @@ function imprimirGuia(idGuia) {
         textoEntrega = prevE || '-';
     }
 
-    // Vista previa dinámica para N° Traspaso
     let arrT = guia.numero_traspaso ? guia.numero_traspaso.split(',').map(s => s.trim()).filter(s => s) : [];
     let prevT = arrT.slice(0, 3).join(', ') + (arrT.length > 3 ? '...' : '');
     let textoTraspaso = '-';
