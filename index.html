@@ -25,14 +25,14 @@
         body { display: flex; height: 100vh; background-color: var(--bg-body); overflow: hidden; }
 
         /* PANTALLA DE LOGIN */
-        #login-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-sidebar); display: flex; justify-content: center; align-items: center; z-index: 9999; }
+        #login-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-sidebar); display: flex; justify-content: center; align-items: center; z-index: 9999; padding: 20px;}
         .login-card { background: white; padding: 40px; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); width: 100%; max-width: 400px; text-align: center; }
         .login-card img { max-width: 200px; margin-bottom: 20px; }
         .login-card input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
         .login-card button { width: 100%; padding: 12px; background: var(--bg-active); color: white; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; }
         
         /* Barra Lateral */
-        .sidebar { width: 250px; background-color: var(--bg-sidebar); display: flex; flex-direction: column; flex-shrink: 0;}
+        .sidebar { width: 250px; background-color: var(--bg-sidebar); display: flex; flex-direction: column; flex-shrink: 0; z-index: 1000;}
         .sidebar-header { padding: 20px; background-color: #11172a; border-bottom: 1px solid #2a3454; text-align: center;}
         .sidebar-header img { max-width: 180px; filter: brightness(0) invert(1); }
         .nav-menu { list-style: none; padding: 15px 0; }
@@ -41,8 +41,8 @@
         .nav-menu li.active { background-color: var(--bg-active); color: var(--text-light); border-radius: 0 25px 25px 0; margin-right: 15px;}
 
         /* Contenido Principal */
-        .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; }
-        .topbar { background-color: #ffffff; padding: 15px 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; position: relative;}
+        .topbar { background-color: #ffffff; padding: 15px 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100;}
         .topbar .user-info { color: var(--text-muted); font-size: 14px; display: flex; align-items: center; gap: 15px;}
         .content-wrapper { padding: 25px 40px; max-width: 1300px; margin: 0 auto; width: 100%;}
         
@@ -88,18 +88,19 @@
         
         /* Subida de Archivos */
         .file-input-wrapper { display: flex; align-items: center; gap: 10px; margin-top: 5px; font-size: 13px; color: #555;}
-        .file-input-wrapper input[type="file"] { font-size: 12px; }
+        .file-input-wrapper input[type="file"] { font-size: 12px; max-width: 100%;}
         .pdf-alert { font-size: 12px; font-weight: bold; color: #0d6efd; background: #e9f2ff; padding: 4px 8px; border-radius: 4px; display: none; }
         .pdf-detail-msg { font-size: 13px; font-weight: bold; color: #198754; margin-bottom: 5px; display: block; }
 
         /* Tablas, Filtros y Paginación */
-        .table-controls { display: flex; gap: 15px; margin-bottom: 15px; align-items: flex-end; }
-        .data-table { width: 100%; border-collapse: collapse; font-size: 13px; background: white;}
+        .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .table-controls { display: flex; gap: 15px; margin-bottom: 15px; align-items: flex-end; flex-wrap: wrap;}
+        .data-table { width: 100%; border-collapse: collapse; font-size: 13px; background: white; min-width: 700px;}
         .data-table th, .data-table td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
         .data-table th { background-color: #f8f9fa; font-weight: bold; color: #495057; border-top: 1px solid #dee2e6; border-bottom: 2px solid #dee2e6;}
         
         /* Badges y Resplandor */
-        .badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; white-space: nowrap;}
         .badge-warning { background-color: #ffc107; color: #000; }
         .badge-success { background-color: #198754; color: #fff; }
         .badge-danger { background-color: #dc3545; color: #fff; }
@@ -107,7 +108,7 @@
         .badge-resplandor { position: relative; overflow: hidden; display: inline-block; }
         .badge-resplandor::after { content: ''; position: absolute; top: 0; left: -100%; width: 50%; height: 100%; background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.8) 50%, rgba(255,255,255,0) 100%); transform: skewX(-20deg); animation: resplandor 3.5s infinite ease-in-out; }
 
-        .pagination { display: flex; list-style: none; padding: 0; margin-top: 20px; justify-content: flex-end; gap: 5px;}
+        .pagination { display: flex; list-style: none; padding: 0; margin-top: 20px; justify-content: flex-end; gap: 5px; flex-wrap: wrap;}
         .pagination li { cursor: pointer; padding: 6px 12px; border: 1px solid #dee2e6; color: #0d6efd; border-radius: 4px; font-size: 14px;}
         .pagination li:hover { background-color: #e9ecef; }
         .pagination li.active { background-color: #0d6efd; color: white; border-color: #0d6efd; }
@@ -124,7 +125,7 @@
 
         .app-footer { text-align: center; padding: 20px; color: #9ba3b8; font-size: 13px; margin-top: auto; }
 
-        /* ESTILOS GLOBALES PARA EL TICKET (Permite que HTML2PDF los lea sin abrir imprimir) */
+        /* ESTILOS GLOBALES PARA EL TICKET */
         .print-container { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; width: 100%; font-family: Arial, sans-serif; }
         .print-ticket { border: 2px solid #000; border-radius: 6px; padding: 0; font-size: 10px; background: #fff; overflow: hidden; page-break-inside: avoid; color: #000; }
         .print-header-top { text-align: center; padding: 8px 5px; border-bottom: 1px solid #000; }
@@ -138,20 +139,56 @@
         .print-table th { border-bottom: 1px solid #000; padding: 4px 0; }
         .print-footer { padding: 15px 10px 8px 10px; text-align: center; font-size: 10px; color: #000; }
 
-        /* Ocultar el contenedor de impresión en la vista normal de la web */
         #print-section { display: none; }
-        
-        /* Solo ocultar la web cuando se activa la ventana de impresión nativa */
         @media print {
             @page { size: landscape; margin: 8mm; }
             body * { visibility: hidden; } 
             #print-section { display: block; position: absolute; left: 0; top: 0; width: 100%; visibility: visible; }
             #print-section * { visibility: visible; }
         }
+
+        /* =========================================
+           DISEÑO RESPONSIVE (MÓVILES Y TABLETS)
+           ========================================= */
+        .mobile-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 998; }
+        .mobile-overlay.show { display: block; }
+
+        @media (max-width: 768px) {
+            /* Menú Lateral Deslizable */
+            .sidebar { position: fixed; left: -250px; height: 100%; transition: left 0.3s ease; }
+            .sidebar.open { left: 0; box-shadow: 4px 0 15px rgba(0,0,0,0.2); }
+            
+            /* Ajustes Generales de Espaciado */
+            .content-wrapper { padding: 15px 15px; }
+            .form-card { padding: 15px; }
+            .page-header { flex-direction: column; align-items: flex-start; gap: 15px; }
+            
+            /* Ajustes de Grillas (todo a 1 columna) */
+            .grid-2, .grid-3 { grid-template-columns: 1fr; gap: 15px; }
+            
+            /* Ajustes de Controles de Tabla */
+            .table-controls { flex-direction: column; align-items: stretch; gap: 10px; }
+            .table-controls > div { width: 100%; display: flex; flex-direction: column; }
+            
+            /* Ajustes en el Detalle de Guía */
+            .detalle-grid { grid-template-columns: 1fr; gap: 20px; }
+            .detalle-row { flex-direction: column; gap: 5px; }
+            .detalle-label { width: 100%; border-bottom: 1px solid #eee; padding-bottom: 3px;}
+            
+            /* QRs en Móvil (Lado a lado) */
+            .detalle-qr-bar { border-left: none; border-top: 1px dashed #ccc; padding-top: 20px; padding-left: 0; flex-direction: row; justify-content: center; gap: 30px;}
+            .qr-img { width: 90px; height: 90px; }
+            
+            /* Ajustes Varios */
+            .form-group { width: 100% !important; } /* Fuerza los combos de origen a tomar ancho completo */
+            .input-with-btn { flex-direction: column; }
+            .input-with-btn button { width: 100%; }
+        }
     </style>
 </head>
 <body>
 
+    <!-- OVERLAY DE LOGIN -->
     <div id="login-overlay">
         <div class="login-card">
             <img src="logo%20chavez%203.png" alt="Farmacias Chávez">
@@ -165,6 +202,9 @@
         </div>
     </div>
 
+    <!-- OVERLAY PARA MÓVILES -->
+    <div id="mobile-overlay" class="mobile-overlay"></div>
+
     <aside class="sidebar">
         <div class="sidebar-header">
             <img src="logo%20chavez%203.png" alt="Farmacias Chávez">
@@ -177,7 +217,8 @@
 
     <main class="main-content">
         <header class="topbar">
-            <div style="cursor: pointer; font-size: 20px;">☰</div>
+            <!-- Botón ID añadido para el menú móvil -->
+            <div id="btn-menu-toggle" style="cursor: pointer; font-size: 24px; padding: 0 10px;">☰</div>
             <div class="user-info">
                 <span id="user-email-display">Usuario</span>
                 <button id="btn-logout" class="btn btn-danger btn-sm">Cerrar Sesión</button>
@@ -189,7 +230,7 @@
             <div id="view-mis-envios" class="view-section active">
                 <div class="page-header">
                     <h1 class="page-title">Lista de Guías activas</h1>
-                    <button class="btn btn-success" id="btnNuevoRegistro">➕ Nuevo</button>
+                    <button class="btn btn-success" id="btnNuevoRegistro" style="width: 100%; max-width: 200px;">➕ Nuevo</button>
                 </div>
                 <div class="form-card">
                     <div class="table-controls">
@@ -203,12 +244,15 @@
                             </select>
                         </div>
                     </div>
-                    <table class="data-table">
-                        <thead>
-                            <tr><th>↓ N° Guía</th><th>Destino</th><th>Fecha Registro</th><th>Origen</th><th>Envio</th><th>Estado</th><th>Opciones</th></tr>
-                        </thead>
-                        <tbody id="tablaMisEnviosBody"></tbody>
-                    </table>
+                    <!-- CONTENEDOR RESPONSIVO PARA LA TABLA -->
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr><th>↓ N° Guía</th><th>Destino</th><th>Fecha Registro</th><th>Origen</th><th>Envio</th><th>Estado</th><th>Opciones</th></tr>
+                            </thead>
+                            <tbody id="tablaMisEnviosBody"></tbody>
+                        </table>
+                    </div>
                     <ul class="pagination" id="pag-mis-envios"></ul>
                 </div>
             </div>
@@ -216,7 +260,7 @@
             <div id="view-historico" class="view-section">
                 <h1 class="page-title" style="margin-bottom: 20px;">Reporte Histórico de Guías por Cliente</h1>
                 <div class="form-card">
-                    <div class="table-controls" style="align-items: flex-end;">
+                    <div class="table-controls">
                         <div>
                             <label style="font-size: 13px; font-weight: bold;">Mostrar</label>
                             <select class="form-control" id="show-historico" style="padding: 6px;">
@@ -232,23 +276,26 @@
                             <input type="date" class="form-control" id="filtro-fecha-fin">
                         </div>
                         <div style="display: flex; gap: 5px;">
-                            <button class="btn btn-primary" id="btn-filtrar-historico" style="height: 35px;">🔍 Filtrar</button>
-                            <button class="btn btn-success" id="btn-exportar-excel" style="height: 35px;">📊 Excel</button>
+                            <button class="btn btn-primary" id="btn-filtrar-historico" style="height: 35px; flex: 1;">🔍 Filtrar</button>
+                            <button class="btn btn-success" id="btn-exportar-excel" style="height: 35px; flex: 1;">📊 Excel</button>
                         </div>
                     </div>
-                    <table class="data-table" id="tabla-historico">
-                        <thead>
-                            <tr><th>#</th><th>N° Guía</th><th>Fecha</th><th>Destinatario</th><th>Destino</th><th>Estado</th><th>Cant. Piezas</th></tr>
-                        </thead>
-                        <tbody id="tablaHistoricoBody"></tbody>
-                    </table>
+                    <!-- CONTENEDOR RESPONSIVO PARA LA TABLA -->
+                    <div class="table-responsive">
+                        <table class="data-table" id="tabla-historico">
+                            <thead>
+                                <tr><th>#</th><th>N° Guía</th><th>Fecha</th><th>Destinatario</th><th>Destino</th><th>Estado</th><th>Cant. Piezas</th></tr>
+                            </thead>
+                            <tbody id="tablaHistoricoBody"></tbody>
+                        </table>
+                    </div>
                     <ul class="pagination" id="pag-historico"></ul>
                 </div>
             </div>
 
             <div id="view-detalle-guia" class="view-section">
                 <button class="btn btn-volver btnVolverGeneral">← Volver</button>
-                <div style="display: inline-block; background: #17a2b8; color: white; padding: 6px 12px; border-radius: 8px; font-weight: bold; margin-bottom: 20px;">Detalle Guía</div>
+                <div style="display: inline-block; background: #17a2b8; color: white; padding: 6px 12px; border-radius: 8px; font-weight: bold; margin-bottom: 20px; font-size: 14px;">Detalle Guía</div>
                 <div class="form-card">
                     <h2 style="margin-bottom: 20px; font-size: 22px;" id="det-titulo">Guía N° ...</h2>
                     <div class="detalle-grid">
@@ -273,7 +320,7 @@
                             
                             <div class="detalle-row">
                                 <div class="detalle-label">N° Entrega:</div>
-                                <div style="display:flex; flex-direction:column; gap:5px;">
+                                <div style="display:flex; flex-direction:column; gap:5px; width: 100%;">
                                     <span id="msg-pdf-entrega" class="pdf-detail-msg"></span>
                                     <div id="det-entrega" style="word-break: break-all;"></div>
                                     <div id="btn-descargar-pdf-entrega-container"></div>
@@ -281,7 +328,7 @@
                             </div>
                             <div class="detalle-row" style="margin-top: 10px;">
                                 <div class="detalle-label">N° Traspaso:</div>
-                                <div style="display:flex; flex-direction:column; gap:5px;">
+                                <div style="display:flex; flex-direction:column; gap:5px; width: 100%;">
                                     <span id="msg-pdf-traspaso" class="pdf-detail-msg"></span>
                                     <div id="det-traspaso" style="word-break: break-all;"></div>
                                     <div id="btn-descargar-pdf-traspaso-container"></div>
@@ -426,7 +473,7 @@
                         </div>
                         
                         <div style="display: flex; justify-content: flex-end; margin-top: 30px;">
-                            <button type="submit" id="btn-guardar-guia" class="btn btn-primary">Registrar Guía</button>
+                            <button type="submit" id="btn-guardar-guia" class="btn btn-primary" style="width: 100%; max-width: 250px; font-size: 16px;">Registrar Guía</button>
                         </div>
                     </div>
                 </form>
@@ -449,8 +496,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
-    
-    <!-- LIBRERÍA AGREGADA PARA GENERAR EL PDF DIRECTO A DESCARGA -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script src="app.js"></script>
 </body>
