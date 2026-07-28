@@ -88,7 +88,6 @@ function configurarNavegacion() {
     const menuItems = document.querySelectorAll('#mainMenu li');
     const views = document.querySelectorAll('.view-section');
     
-    // --- LÓGICA DEL MENÚ MÓVIL ---
     const btnMenuToggle = document.getElementById('btn-menu-toggle');
     const sidebar = document.querySelector('.sidebar');
     const mobileOverlay = document.getElementById('mobile-overlay');
@@ -106,14 +105,12 @@ function configurarNavegacion() {
             mobileOverlay.classList.remove('show');
         });
     }
-    // -----------------------------
     
     window.switchView = function(targetId) {
         views.forEach(view => view.classList.remove('active'));
         const targetView = document.getElementById(targetId);
         if (targetView) targetView.classList.add('active');
         
-        // Cierra el menú en móvil tras hacer clic
         if (window.innerWidth <= 768) {
             sidebar.classList.remove('open');
             mobileOverlay.classList.remove('show');
@@ -284,7 +281,11 @@ function initLecturaPDFs() {
         fileEntrega.addEventListener('change', async (e) => {
             const file = e.target.files[0];
             const alerta = document.getElementById('alerta_pdf_entrega');
-            if(!file) { alerta.style.display = 'none'; document.getElementById('cant_entregas_pdf').value = 0; return; }
+            if(!file) { 
+                alerta.style.display = 'none'; 
+                document.getElementById('cant_entregas_pdf').value = 0;
+                return; 
+            }
             alerta.style.display = 'inline-block';
             alerta.innerText = "Analizando filas del PDF...";
             try {
@@ -299,7 +300,11 @@ function initLecturaPDFs() {
         fileTraspaso.addEventListener('change', async (e) => {
             const file = e.target.files[0];
             const alerta = document.getElementById('alerta_pdf_traspaso');
-            if(!file) { alerta.style.display = 'none'; document.getElementById('cant_traspasos_pdf').value = 0; return; }
+            if(!file) { 
+                alerta.style.display = 'none'; 
+                document.getElementById('cant_traspasos_pdf').value = 0;
+                return; 
+            }
             alerta.style.display = 'inline-block';
             alerta.innerText = "Analizando filas del PDF...";
             try {
@@ -334,6 +339,7 @@ async function contarFilasEnPDF(file) {
         reader.readAsArrayBuffer(file);
     });
 }
+
 
 // ==========================================
 // MÓDULO 1: OBTENER DATOS (CRUD)
@@ -698,6 +704,7 @@ async function manejarEnvioGuia(e) {
         document.getElementById('alerta_pdf_traspaso').style.display = 'none';
         
         if(window.ejecutarCalculo) window.ejecutarCalculo(); 
+
         document.querySelector('.btnVolverGeneral').click();
 
     } catch (error) {
@@ -837,7 +844,7 @@ function mostrarDetalle(idGuia) {
 }
 
 // ----------------------------------------------------
-// GENERADOR DE TEMPLATE PARA TICKET
+// GENERADOR DE TEMPLATE PARA TICKET (Reutilizable)
 // ----------------------------------------------------
 function generarTemplateTicket(guia) {
     const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
@@ -932,6 +939,7 @@ function generarTemplateTicket(guia) {
     `;
 }
 
+// Lanza la pantalla de impresión del navegador
 function imprimirGuia(idGuia) {
     const guia = listaDeGuias.find(g => g.id === idGuia);
     if(!guia) return;
@@ -943,6 +951,7 @@ function imprimirGuia(idGuia) {
     setTimeout(() => { window.print(); }, 800);
 }
 
+// Descarga el archivo PDF directamente usando html2pdf
 function descargarGuiaPDF(idGuia) {
     const guia = listaDeGuias.find(g => g.id === idGuia);
     if(!guia) return;
@@ -957,8 +966,12 @@ function descargarGuiaPDF(idGuia) {
     tempDiv.style.background = 'white';
     tempDiv.innerHTML = `<div>${template}</div><div>${template}</div>`;
     
+    // Lo posicionamos detrás de todo en lugar de enviarlo a -9999px 
+    // para evitar que el renderizador se confunda con coordenadas negativas extremas
     tempDiv.style.position = 'absolute';
-    tempDiv.style.left = '-9999px';
+    tempDiv.style.top = '0';
+    tempDiv.style.left = '0';
+    tempDiv.style.zIndex = '-9999';
     document.body.appendChild(tempDiv);
 
     const opciones = {
@@ -969,7 +982,10 @@ function descargarGuiaPDF(idGuia) {
         jsPDF:        { unit: 'in', format: 'a4', orientation: 'landscape' }
     };
 
-    html2pdf().set(opciones).from(tempDiv).save().then(() => {
-        document.body.removeChild(tempDiv);
-    });
+    // AQUÍ ESTÁ LA SOLUCIÓN: Esperamos 1.2 segundos a que las imágenes QR se descarguen
+    setTimeout(() => {
+        html2pdf().set(opciones).from(tempDiv).save().then(() => {
+            document.body.removeChild(tempDiv);
+        });
+    }, 1200);
 }
