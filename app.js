@@ -77,25 +77,11 @@ function iniciarApp() {
     initRegistroFormListeners();
     initFiltrosYPaginacion();
     cargarGuias();
-    activarTiempoReal(); // <--- INICIA LA MAGIA DEL TIEMPO REAL
+    activarTiempoReal();
 }
 
-// ==========================================
-// MÓDULO: SINCRONIZACIÓN EN TIEMPO REAL
-// ==========================================
 function activarTiempoReal() {
-    supabaseClient
-        .channel('cambios-en-guias')
-        .on(
-            'postgres_changes',
-            { event: '*', schema: 'public', table: 'guias' },
-            (payload) => {
-                console.log('Cambio detectado en la nube:', payload);
-                // Si alguien hace un cambio, recargamos la lista silenciosamente
-                cargarGuias(); 
-            }
-        )
-        .subscribe();
+    supabaseClient.channel('cambios-en-guias').on('postgres_changes', { event: '*', schema: 'public', table: 'guias' }, (payload) => { cargarGuias(); }).subscribe();
 }
 
 function configurarNavegacion() {
@@ -272,11 +258,7 @@ function initLecturaPDFs() {
         fileEntrega.addEventListener('change', async (e) => {
             const file = e.target.files[0];
             const alerta = document.getElementById('alerta_pdf_entrega');
-            if(!file) { 
-                alerta.style.display = 'none'; 
-                document.getElementById('cant_entregas_pdf').value = 0;
-                return; 
-            }
+            if(!file) { alerta.style.display = 'none'; document.getElementById('cant_entregas_pdf').value = 0; return; }
             alerta.style.display = 'inline-block';
             alerta.innerText = "Analizando filas del PDF...";
             try {
@@ -291,11 +273,7 @@ function initLecturaPDFs() {
         fileTraspaso.addEventListener('change', async (e) => {
             const file = e.target.files[0];
             const alerta = document.getElementById('alerta_pdf_traspaso');
-            if(!file) { 
-                alerta.style.display = 'none'; 
-                document.getElementById('cant_traspasos_pdf').value = 0;
-                return; 
-            }
+            if(!file) { alerta.style.display = 'none'; document.getElementById('cant_traspasos_pdf').value = 0; return; }
             alerta.style.display = 'inline-block';
             alerta.innerText = "Analizando filas del PDF...";
             try {
@@ -321,7 +299,6 @@ async function contarFilasEnPDF(file) {
                     const textContent = await page.getTextContent();
                     const yCoords = new Set();
                     textContent.items.forEach(item => { yCoords.add(Math.round(item.transform[5])); });
-                    
                     if (i === 1) { totalRows += Math.max(0, yCoords.size - 1); } 
                     else { totalRows += yCoords.size; }
                 }
@@ -331,7 +308,6 @@ async function contarFilasEnPDF(file) {
         reader.readAsArrayBuffer(file);
     });
 }
-
 
 // ==========================================
 // MÓDULO 1: OBTENER DATOS (CRUD)
@@ -343,9 +319,7 @@ async function cargarGuias() {
         listaDeGuias = data; 
         renderTablaMisEnvios();
         renderTablaHistorico();
-    } catch (error) {
-        console.error('Error al cargar:', error);
-    }
+    } catch (error) { console.error('Error al cargar:', error); }
 }
 
 // ==========================================
@@ -423,11 +397,12 @@ function renderTablaMisEnvios() {
                     </div>
                 </div>
                 <div class="btn-group dropdown" style="margin-left: 5px;">
-                    <button class="btn btn-danger btn-sm btn-accion-pdf" data-id="${guia.id}">📄</button>
+                    <!-- AQUI CAMBIAMOS LAS CLASES PARA DIFERENCIAR IMPRIMIR DE DESCARGAR -->
+                    <button class="btn btn-danger btn-sm btn-accion-ver-pdf" data-id="${guia.id}">📄</button>
                     <button class="btn btn-danger btn-sm" onclick="toggleDropdown(event)">▼</button>
                     <div class="dropdown-menu">
-                        <a href="#" class="btn-accion-pdf" data-id="${guia.id}">👁 Ver PDF</a>
-                        <a href="#" class="btn-accion-pdf" data-id="${guia.id}">📥 Descargar</a>
+                        <a href="#" class="btn-accion-ver-pdf" data-id="${guia.id}">👁 Ver PDF</a>
+                        <a href="#" class="btn-accion-descargar-pdf" data-id="${guia.id}">📥 Descargar</a>
                     </div>
                 </div>
             </td>
@@ -435,8 +410,10 @@ function renderTablaMisEnvios() {
         tbody.appendChild(tr);
     });
 
+    // ACTIVADORES ACTUALIZADOS
     document.querySelectorAll('.btn-accion-ver').forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); mostrarDetalle(e.currentTarget.getAttribute('data-id')); }));
-    document.querySelectorAll('.btn-accion-pdf').forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); imprimirGuia(e.currentTarget.getAttribute('data-id')); }));
+    document.querySelectorAll('.btn-accion-ver-pdf').forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); imprimirGuia(e.currentTarget.getAttribute('data-id')); }));
+    document.querySelectorAll('.btn-accion-descargar-pdf').forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); descargarGuiaPDF(e.currentTarget.getAttribute('data-id')); }));
 
     document.getElementById('pag-mis-envios').innerHTML = generarPaginacionHTML(guiasActivas.length, currentPageMisEnvios, itemsPerPageMisEnvios, 'cambiarPaginaMisEnvios');
 }
@@ -500,7 +477,6 @@ function exportarExcel() {
     if(datosFiltrados.length === 0) return alert("No hay datos para exportar");
 
     const datosExcel = datosFiltrados.map((g, index) => {
-        
         let arrE = g.numero_entrega ? g.numero_entrega.split(',').map(s => s.trim()).filter(s => s) : [];
         let prevE = arrE.slice(0, 3).join(', ') + (arrE.length > 3 ? '...' : '');
         let textoE = g.cant_entregas_pdf > 0 ? (prevE ? `${prevE} (Revisar ${g.cant_entregas_pdf} Contenedores)` : `Revisar ${g.cant_entregas_pdf} Contenedores`) : (prevE || 'N/A');
@@ -547,7 +523,7 @@ window.marcarCompletado = async function(id) {
     if(!confirm('¿Marcar esta guía como Completada?')) return;
     try {
         const { error } = await supabaseClient.from('guias').update({ estado: 'Completado', modificado_por: userSession.user.email, fecha_modificacion: new Date().toISOString() }).eq('id', id);
-        if(error) throw error; // Realtime recargará
+        if(error) throw error;
     } catch(err) { alert('Error: ' + err.message); }
 }
 
@@ -555,7 +531,7 @@ window.eliminarGuia = async function(id) {
     if(!confirm('¿Estás SEGURO de eliminar este registro? (Quedará en el Histórico para trazabilidad)')) return;
     try {
         const { error } = await supabaseClient.from('guias').update({ estado: 'Eliminado', modificado_por: userSession.user.email, fecha_modificacion: new Date().toISOString() }).eq('id', id);
-        if(error) throw error; // Realtime recargará
+        if(error) throw error; 
     } catch(err) { alert('Error: ' + err.message); }
 }
 
@@ -698,7 +674,6 @@ async function manejarEnvioGuia(e) {
         document.getElementById('alerta_pdf_traspaso').style.display = 'none';
         
         if(window.ejecutarCalculo) window.ejecutarCalculo(); 
-
         document.querySelector('.btnVolverGeneral').click();
 
     } catch (error) {
@@ -837,10 +812,10 @@ function mostrarDetalle(idGuia) {
     switchView('view-detalle-guia');
 }
 
-function imprimirGuia(idGuia) {
-    const guia = listaDeGuias.find(g => g.id === idGuia);
-    if(!guia) return;
-
+// ----------------------------------------------------
+// GENERADOR DE TEMPLATE PARA TICKET (Reutilizable)
+// ----------------------------------------------------
+function generarTemplateTicket(guia) {
     const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
     const fecha = new Date(guia.fecha_registro).toLocaleDateString();
     
@@ -872,7 +847,7 @@ function imprimirGuia(idGuia) {
     let urlQRMapsPrint = 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=SinUbicacion';
     if (guia.link_google_maps && guia.link_google_maps.trim() !== '') { urlQRMapsPrint = `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(guia.link_google_maps)}`; }
 
-    const ticketTemplate = `
+    return `
         <div class="print-ticket">
             <div class="print-header-top">
                 <img src="logo%20chavez%203.png" alt="Farmacias Chávez" style="max-width: 140px; display: inline-block;">
@@ -931,9 +906,53 @@ function imprimirGuia(idGuia) {
             </div>
         </div>
     `;
+}
 
-    document.getElementById('ticket-1').innerHTML = ticketTemplate;
-    document.getElementById('ticket-2').innerHTML = ticketTemplate;
+// Lanza la pantalla de impresión del navegador
+function imprimirGuia(idGuia) {
+    const guia = listaDeGuias.find(g => g.id === idGuia);
+    if(!guia) return;
+
+    const template = generarTemplateTicket(guia);
+    document.getElementById('ticket-1').innerHTML = template;
+    document.getElementById('ticket-2').innerHTML = template;
 
     setTimeout(() => { window.print(); }, 800);
+}
+
+// Descarga el archivo PDF directamente usando html2pdf
+function descargarGuiaPDF(idGuia) {
+    const guia = listaDeGuias.find(g => g.id === idGuia);
+    if(!guia) return;
+    
+    const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
+    const template = generarTemplateTicket(guia);
+    
+    // Contenedor temporal e invisible para generar el PDF
+    const tempDiv = document.createElement('div');
+    tempDiv.className = 'print-container';
+    tempDiv.style.width = '1050px'; // Forzar ancho para que no se deforme el grid
+    tempDiv.style.padding = '20px';
+    tempDiv.style.background = 'white';
+    tempDiv.innerHTML = `
+        <div>${template}</div>
+        <div>${template}</div>
+    `;
+    
+    tempDiv.style.position = 'absolute';
+    tempDiv.style.left = '-9999px';
+    document.body.appendChild(tempDiv);
+
+    const opciones = {
+        margin:       0.2,
+        filename:     `Guia_Envio_${numGuia}.pdf`,
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2, useCORS: true }, // useCORS permite cargar los QR externos
+        jsPDF:        { unit: 'in', format: 'a4', orientation: 'landscape' }
+    };
+
+    html2pdf().set(opciones).from(tempDiv).save().then(() => {
+        // Limpiamos la pantalla una vez descargado
+        document.body.removeChild(tempDiv);
+    });
 }
