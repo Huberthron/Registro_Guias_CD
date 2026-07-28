@@ -88,10 +88,36 @@ function configurarNavegacion() {
     const menuItems = document.querySelectorAll('#mainMenu li');
     const views = document.querySelectorAll('.view-section');
     
+    // --- LÓGICA DEL MENÚ MÓVIL ---
+    const btnMenuToggle = document.getElementById('btn-menu-toggle');
+    const sidebar = document.querySelector('.sidebar');
+    const mobileOverlay = document.getElementById('mobile-overlay');
+
+    if(btnMenuToggle) {
+        btnMenuToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('open');
+            mobileOverlay.classList.toggle('show');
+        });
+    }
+
+    if(mobileOverlay) {
+        mobileOverlay.addEventListener('click', () => {
+            sidebar.classList.remove('open');
+            mobileOverlay.classList.remove('show');
+        });
+    }
+    // -----------------------------
+    
     window.switchView = function(targetId) {
         views.forEach(view => view.classList.remove('active'));
         const targetView = document.getElementById(targetId);
         if (targetView) targetView.classList.add('active');
+        
+        // Cierra el menú en móvil tras hacer clic
+        if (window.innerWidth <= 768) {
+            sidebar.classList.remove('open');
+            mobileOverlay.classList.remove('show');
+        }
     };
 
     menuItems.forEach(item => {
@@ -397,7 +423,6 @@ function renderTablaMisEnvios() {
                     </div>
                 </div>
                 <div class="btn-group dropdown" style="margin-left: 5px;">
-                    <!-- AQUI CAMBIAMOS LAS CLASES PARA DIFERENCIAR IMPRIMIR DE DESCARGAR -->
                     <button class="btn btn-danger btn-sm btn-accion-ver-pdf" data-id="${guia.id}">📄</button>
                     <button class="btn btn-danger btn-sm" onclick="toggleDropdown(event)">▼</button>
                     <div class="dropdown-menu">
@@ -410,7 +435,6 @@ function renderTablaMisEnvios() {
         tbody.appendChild(tr);
     });
 
-    // ACTIVADORES ACTUALIZADOS
     document.querySelectorAll('.btn-accion-ver').forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); mostrarDetalle(e.currentTarget.getAttribute('data-id')); }));
     document.querySelectorAll('.btn-accion-ver-pdf').forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); imprimirGuia(e.currentTarget.getAttribute('data-id')); }));
     document.querySelectorAll('.btn-accion-descargar-pdf').forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); descargarGuiaPDF(e.currentTarget.getAttribute('data-id')); }));
@@ -813,7 +837,7 @@ function mostrarDetalle(idGuia) {
 }
 
 // ----------------------------------------------------
-// GENERADOR DE TEMPLATE PARA TICKET (Reutilizable)
+// GENERADOR DE TEMPLATE PARA TICKET
 // ----------------------------------------------------
 function generarTemplateTicket(guia) {
     const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
@@ -908,7 +932,6 @@ function generarTemplateTicket(guia) {
     `;
 }
 
-// Lanza la pantalla de impresión del navegador
 function imprimirGuia(idGuia) {
     const guia = listaDeGuias.find(g => g.id === idGuia);
     if(!guia) return;
@@ -920,7 +943,6 @@ function imprimirGuia(idGuia) {
     setTimeout(() => { window.print(); }, 800);
 }
 
-// Descarga el archivo PDF directamente usando html2pdf
 function descargarGuiaPDF(idGuia) {
     const guia = listaDeGuias.find(g => g.id === idGuia);
     if(!guia) return;
@@ -928,16 +950,12 @@ function descargarGuiaPDF(idGuia) {
     const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
     const template = generarTemplateTicket(guia);
     
-    // Contenedor temporal e invisible para generar el PDF
     const tempDiv = document.createElement('div');
     tempDiv.className = 'print-container';
-    tempDiv.style.width = '1050px'; // Forzar ancho para que no se deforme el grid
+    tempDiv.style.width = '1050px'; 
     tempDiv.style.padding = '20px';
     tempDiv.style.background = 'white';
-    tempDiv.innerHTML = `
-        <div>${template}</div>
-        <div>${template}</div>
-    `;
+    tempDiv.innerHTML = `<div>${template}</div><div>${template}</div>`;
     
     tempDiv.style.position = 'absolute';
     tempDiv.style.left = '-9999px';
@@ -947,12 +965,11 @@ function descargarGuiaPDF(idGuia) {
         margin:       0.2,
         filename:     `Guia_Envio_${numGuia}.pdf`,
         image:        { type: 'jpeg', quality: 0.98 },
-        html2canvas:  { scale: 2, useCORS: true }, // useCORS permite cargar los QR externos
+        html2canvas:  { scale: 2, useCORS: true }, 
         jsPDF:        { unit: 'in', format: 'a4', orientation: 'landscape' }
     };
 
     html2pdf().set(opciones).from(tempDiv).save().then(() => {
-        // Limpiamos la pantalla una vez descargado
         document.body.removeChild(tempDiv);
     });
 }
