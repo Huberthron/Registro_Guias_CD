@@ -409,7 +409,7 @@ function renderTablaMisEnvios() {
             <td><b>${guia.sucursal}</b></td>
             <td>${badgeEnvio}</td>
             <td><span class="badge badge-success">Activo</span></td>
-            <td>
+            <td style="white-space: nowrap;">
                 <div class="btn-group dropdown">
                     <button class="btn btn-info btn-sm btn-accion-ver" data-id="${guia.id}">👁</button>
                     <button class="btn btn-info btn-sm" onclick="toggleDropdown(event)">▼</button>
@@ -420,14 +420,8 @@ function renderTablaMisEnvios() {
                         <a href="#" onclick="marcarCompletado('${guia.id}')">✅ Marcar Completado</a>
                     </div>
                 </div>
-                <div class="btn-group dropdown" style="margin-left: 5px;">
-                    <button class="btn btn-danger btn-sm btn-accion-ver-pdf" data-id="${guia.id}">📄</button>
-                    <button class="btn btn-danger btn-sm" onclick="toggleDropdown(event)">▼</button>
-                    <div class="dropdown-menu">
-                        <a href="#" class="btn-accion-ver-pdf" data-id="${guia.id}">👁 Ver PDF</a>
-                        <a href="#" class="btn-accion-descargar-pdf" data-id="${guia.id}">📥 Descargar</a>
-                    </div>
-                </div>
+                <!-- BOTÓN SIMPLE PARA IMPRIMIR O GUARDAR PDF NATIVO -->
+                <button class="btn btn-danger btn-sm btn-accion-ver-pdf" data-id="${guia.id}" style="margin-left: 5px; padding: 6px 12px; font-weight: bold;" title="Imprimir / Guardar como PDF">📄 Imprimir / Guardar PDF</button>
             </td>
         `;
         tbody.appendChild(tr);
@@ -435,7 +429,6 @@ function renderTablaMisEnvios() {
 
     document.querySelectorAll('.btn-accion-ver').forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); mostrarDetalle(e.currentTarget.getAttribute('data-id')); }));
     document.querySelectorAll('.btn-accion-ver-pdf').forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); imprimirGuia(e.currentTarget.getAttribute('data-id')); }));
-    document.querySelectorAll('.btn-accion-descargar-pdf').forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); descargarGuiaPDF(e.currentTarget.getAttribute('data-id')); }));
 
     document.getElementById('pag-mis-envios').innerHTML = generarPaginacionHTML(guiasActivas.length, currentPageMisEnvios, itemsPerPageMisEnvios, 'cambiarPaginaMisEnvios');
 }
@@ -835,7 +828,7 @@ function mostrarDetalle(idGuia) {
 }
 
 // ----------------------------------------------------
-// GENERADOR DE TEMPLATE PARA TICKET
+// GENERADOR DE TEMPLATE PARA TICKET (Reutilizable)
 // ----------------------------------------------------
 function generarTemplateTicket(guia) {
     const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
@@ -935,67 +928,18 @@ function imprimirGuia(idGuia) {
     const guia = listaDeGuias.find(g => g.id === idGuia);
     if(!guia) return;
 
+    // Cambia el título de la página temporalmente para que el PDF se guarde con el nombre correcto
+    const originalTitle = document.title;
+    const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
+    document.title = `Guia_Envio_${numGuia}`;
+
     const template = generarTemplateTicket(guia);
     document.getElementById('ticket-1').innerHTML = template;
     document.getElementById('ticket-2').innerHTML = template;
 
-    setTimeout(() => { window.print(); }, 800);
-}
-
-// Descarga el PDF silenciosamente con formato exacto A4
-function descargarGuiaPDF(idGuia) {
-    const guia = listaDeGuias.find(g => g.id === idGuia);
-    if(!guia) return;
-    
-    const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
-    const template = generarTemplateTicket(guia);
-    
-    // Contenedor estricto para obligar a html2canvas a respetar el formato A4 Horizontal
-    const tempDiv = document.createElement('div');
-    tempDiv.style.width = '297mm'; // Ancho A4 Horizontal
-    tempDiv.style.height = '205mm'; // Alto (un poco menos de 210mm para evitar hoja en blanco extra)
-    tempDiv.style.padding = '8mm';
-    tempDiv.style.background = '#ffffff';
-    tempDiv.style.position = 'absolute';
-    tempDiv.style.top = '0';
-    tempDiv.style.left = '0';
-    tempDiv.style.zIndex = '-9999'; // Lo ocultamos detrás de la app real
-    
-    tempDiv.innerHTML = `
-        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; width: 100%; font-family: Arial, sans-serif;">
-            ${template}
-            ${template}
-        </div>
-    `;
-    
-    document.body.appendChild(tempDiv);
-
-    // TRUCO MAESTRO: Esperar que todas las imágenes externas estén dibujadas
-    const imagenes = Array.from(tempDiv.querySelectorAll('img'));
-    const promesasImagenes = imagenes.map(img => {
-        return new Promise((resolve) => {
-            if (img.complete) return resolve();
-            img.onload = resolve;
-            img.onerror = resolve; // Continuamos aunque falle una para no colgar el sistema
-        });
-    });
-
-    Promise.all(promesasImagenes).then(() => {
-        const opciones = {
-            margin:       0, // Dejamos el margen en 0 porque ya pusimos padding al tempDiv
-            filename:     `Guia_Envio_${numGuia}.pdf`,
-            image:        { type: 'jpeg', quality: 1 },
-            html2canvas:  { 
-                scale: 2, 
-                useCORS: true, 
-                scrollY: 0,
-                windowWidth: document.body.scrollWidth // Truco para evitar que se recorte en el móvil
-            },
-            jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' }
-        };
-
-        html2pdf().set(opciones).from(tempDiv).save().then(() => {
-            document.body.removeChild(tempDiv);
-        });
-    });
+    setTimeout(() => { 
+        window.print(); 
+        // Restaura el título original cuando se cierra la ventana de impresión
+        document.title = originalTitle;
+    }, 800);
 }
