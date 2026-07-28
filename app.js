@@ -1,0 +1,925 @@
+// ==========================================
+// CONFIGURACIÓN DE SUPABASE Y PDF.JS
+// ==========================================
+const supabaseUrl = 'https://zpqsrjitwmbcsqxzypia.supabase.co';
+const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwcXNyaml0d21iY3NxeHp5cGlhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0MzkwMTUsImV4cCI6MjA5OTAxNTAxNX0.M4PUDceJf1rztNkLk8Yx_Mt1XmkWLo-B0Z7eAkmgYL4';
+const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+
+if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+}
+
+let listaDeGuias = [];
+let userSession = null;
+let currentPageMisEnvios = 1; let itemsPerPageMisEnvios = 10;
+let currentPageHistorico = 1; let itemsPerPageHistorico = 10;
+
+let entregasArray = [];
+let traspasosArray = [];
+
+// ==========================================
+// MÓDULO DE AUTENTICACIÓN (LOGIN)
+// ==========================================
+document.addEventListener('DOMContentLoaded', async () => {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    handleSession(session);
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('login-email').value;
+        const pass = document.getElementById('login-password').value;
+        const btn = document.getElementById('btn-submit-login');
+        const errorMsg = document.getElementById('login-error');
+        
+        btn.innerText = 'Verificando...'; btn.disabled = true; errorMsg.style.display = 'none';
+
+        const { data, error } = await supabaseClient.auth.signInWithPassword({ email: email, password: pass });
+        
+        if (error) {
+            errorMsg.style.display = 'block'; errorMsg.innerText = error.message;
+            btn.innerText = 'Iniciar Sesión'; btn.disabled = false;
+        } else {
+            handleSession(data.session);
+        }
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', async () => {
+        await supabaseClient.auth.signOut();
+        handleSession(null);
+    });
+});
+
+function handleSession(session) {
+    userSession = session;
+    const overlay = document.getElementById('login-overlay');
+    if (session) {
+        overlay.style.display = 'none';
+        document.getElementById('user-email-display').innerText = session.user.email;
+        iniciarApp();
+    } else {
+        overlay.style.display = 'flex';
+        document.getElementById('login-email').value = '';
+        document.getElementById('login-password').value = '';
+        document.getElementById('btn-submit-login').innerText = 'Iniciar Sesión';
+        document.getElementById('btn-submit-login').disabled = false;
+    }
+}
+
+// ==========================================
+// INICIALIZACIÓN DE LA APLICACIÓN
+// ==========================================
+function iniciarApp() {
+    configurarNavegacion();
+    initListasDesplegables();
+    initCalculadoraTarifas();
+    initTagsInteractivos();
+    initLecturaPDFs();
+    initRegistroFormListeners();
+    initFiltrosYPaginacion();
+    cargarGuias();
+}
+
+function configurarNavegacion() {
+    const menuItems = document.querySelectorAll('#mainMenu li');
+    const views = document.querySelectorAll('.view-section');
+    
+    window.switchView = function(targetId) {
+        views.forEach(view => view.classList.remove('active'));
+        const targetView = document.getElementById(targetId);
+        if (targetView) targetView.classList.add('active');
+    };
+
+    menuItems.forEach(item => {
+        item.addEventListener('click', (e) => {
+            menuItems.forEach(i => i.classList.remove('active'));
+            e.currentTarget.classList.add('active');
+            switchView(e.currentTarget.getAttribute('data-target'));
+        });
+    });
+
+    document.getElementById('btnNuevoRegistro').addEventListener('click', () => {
+        document.getElementById('registroGuiaForm').reset();
+        document.getElementById('editando_id').value = '';
+        document.getElementById('titulo-form-registro').innerText = 'Registrar Guía';
+        document.getElementById('btn-guardar-guia').innerText = 'Registrar Guía';
+        
+        entregasArray = []; traspasosArray = [];
+        renderTags('entrega'); renderTags('traspaso');
+        document.getElementById('alerta_pdf_entrega').style.display = 'none';
+        document.getElementById('alerta_pdf_traspaso').style.display = 'none';
+        document.getElementById('cant_entregas_pdf').value = 0;
+        document.getElementById('cant_traspasos_pdf').value = 0;
+        
+        if(window.ejecutarCalculo) window.ejecutarCalculo();
+
+        menuItems.forEach(i => i.classList.remove('active')); 
+        switchView('view-registro-guia');
+    });
+
+    document.querySelectorAll('.btnVolverGeneral').forEach(btn => {
+        btn.addEventListener('click', () => {
+            menuItems.forEach(i => {
+                if(i.getAttribute('data-target') === 'view-mis-envios') i.classList.add('active');
+                else i.classList.remove('active');
+            });
+            switchView('view-mis-envios');
+        });
+    });
+
+    document.addEventListener('click', () => {
+        document.querySelectorAll('.dropdown-menu').forEach(menu => menu.classList.remove('show'));
+    });
+}
+
+window.toggleDropdown = function(e) {
+    e.preventDefault(); e.stopPropagation();
+    document.querySelectorAll('.dropdown-menu').forEach(menu => {
+        if (menu !== e.currentTarget.nextElementSibling) menu.classList.remove('show');
+    });
+    e.currentTarget.nextElementSibling.classList.toggle('show');
+};
+
+// ==========================================
+// MÓDULO: CALCULADORA DE TARIFAS
+// ==========================================
+function initCalculadoraTarifas() {
+    const transporteSelect = document.getElementById('transporte');
+    const triggers = document.querySelectorAll('.calc-trigger');
+
+    window.ejecutarCalculo = () => {
+        const transporte = transporteSelect.value;
+        const cant = parseFloat(document.getElementById('cantidad').value) || 0;
+        const pesoKg = parseFloat(document.getElementById('peso_kg').value) || 0;
+        const pesoVol = parseFloat(document.getElementById('peso_volumetrico').value) || 0;
+        const adicional = parseFloat(document.getElementById('precio_adicional').value) || 0;
+        const containerPesos = document.getElementById('container-pesos');
+
+        let total = 0;
+        let pesoAUsar = Math.max(pesoKg, pesoVol); 
+
+        if (transporte === 'Thunuppa Xpress') {
+            containerPesos.style.display = 'none';
+            total = (cant * 55);
+        } else if (transporte === 'BC plus') {
+            containerPesos.style.display = 'grid';
+            if (pesoAUsar > 0) {
+                total = 120;
+                if (pesoAUsar > 1) total += (pesoAUsar - 1) * 25; 
+            }
+        } else if (transporte === 'Moxbor (Osyuaa)') {
+            containerPesos.style.display = 'grid';
+            if (pesoAUsar > 0) {
+                total = 90;
+                if (pesoAUsar > 1) total += (pesoAUsar - 1) * 15;
+            }
+        } else {
+            containerPesos.style.display = 'grid';
+        }
+
+        total += adicional;
+        document.getElementById('costo_total').value = total.toFixed(2);
+    };
+
+    transporteSelect.addEventListener('change', window.ejecutarCalculo);
+    triggers.forEach(input => input.addEventListener('input', window.ejecutarCalculo));
+}
+
+// ==========================================
+// MÓDULO DE LISTAS INTERACTIVAS (TAGS)
+// ==========================================
+function initTagsInteractivos() {
+    const btnEntrega = document.getElementById('btn_add_entrega');
+    const inputEntrega = document.getElementById('input_entrega');
+    const btnTraspaso = document.getElementById('btn_add_traspaso');
+    const inputTraspaso = document.getElementById('input_traspaso');
+
+    if (btnEntrega && inputEntrega) {
+        btnEntrega.addEventListener('click', () => addTag('entrega'));
+        inputEntrega.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); addTag('entrega'); }
+        });
+    }
+
+    if (btnTraspaso && inputTraspaso) {
+        btnTraspaso.addEventListener('click', () => addTag('traspaso'));
+        inputTraspaso.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); addTag('traspaso'); }
+        });
+    }
+}
+
+function addTag(type) {
+    if (type === 'entrega') {
+        const input = document.getElementById('input_entrega');
+        const val = input.value.trim();
+        if (val) { entregasArray.push(val); input.value = ''; renderTags('entrega'); }
+    } else {
+        const input = document.getElementById('input_traspaso');
+        const val = input.value.trim();
+        if (val) { traspasosArray.push(val); input.value = ''; renderTags('traspaso'); }
+    }
+}
+
+window.removeTag = function(type, index) {
+    if (type === 'entrega') { entregasArray.splice(index, 1); renderTags('entrega'); }
+    else { traspasosArray.splice(index, 1); renderTags('traspaso'); }
+}
+
+function renderTags(type) {
+    let array = type === 'entrega' ? entregasArray : traspasosArray;
+    let container = document.getElementById(type === 'entrega' ? 'list_entregas' : 'list_traspasos');
+    let hiddenInput = document.getElementById(type === 'entrega' ? 'numero_entrega' : 'numero_traspaso');
+    
+    container.innerHTML = ''; 
+    
+    array.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = 'tag-item';
+        div.innerHTML = `<span>${item}</span><button type="button" class="btn-remove-tag" onclick="removeTag('${type}', ${index})">✕</button>`;
+        container.appendChild(div);
+    });
+    
+    hiddenInput.value = array.join(', ');
+}
+
+// ==========================================
+// MÓDULO DE LECTURA DE PDFs EN NAVEGADOR
+// ==========================================
+function initLecturaPDFs() {
+    const fileEntrega = document.getElementById('file_pdf_entrega');
+    const fileTraspaso = document.getElementById('file_pdf_traspaso');
+
+    if(fileEntrega) {
+        fileEntrega.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            const alerta = document.getElementById('alerta_pdf_entrega');
+            if(!file) { 
+                alerta.style.display = 'none'; 
+                document.getElementById('cant_entregas_pdf').value = 0;
+                return; 
+            }
+            alerta.style.display = 'inline-block';
+            alerta.innerText = "Analizando filas del PDF...";
+            try {
+                const count = await contarFilasEnPDF(file);
+                document.getElementById('cant_entregas_pdf').value = count;
+                alerta.innerText = `Revisar ${count} Contenedores`;
+            } catch (err) { alerta.innerText = "Archivo listo. (Error visualizando conteo)"; }
+        });
+    }
+
+    if(fileTraspaso) {
+        fileTraspaso.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            const alerta = document.getElementById('alerta_pdf_traspaso');
+            if(!file) { 
+                alerta.style.display = 'none'; 
+                document.getElementById('cant_traspasos_pdf').value = 0;
+                return; 
+            }
+            alerta.style.display = 'inline-block';
+            alerta.innerText = "Analizando filas del PDF...";
+            try {
+                const count = await contarFilasEnPDF(file);
+                document.getElementById('cant_traspasos_pdf').value = count;
+                alerta.innerText = `Revisar ${count} Traspasos`;
+            } catch (err) { alerta.innerText = "Archivo listo. (Error visualizando conteo)"; }
+        });
+    }
+}
+
+async function contarFilasEnPDF(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = async function() {
+            try {
+                const typedarray = new Uint8Array(this.result);
+                const pdf = await pdfjsLib.getDocument(typedarray).promise;
+                let totalRows = 0;
+                
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const textContent = await page.getTextContent();
+                    const yCoords = new Set();
+                    textContent.items.forEach(item => { yCoords.add(Math.round(item.transform[5])); });
+                    
+                    if (i === 1) { totalRows += Math.max(0, yCoords.size - 1); } 
+                    else { totalRows += yCoords.size; }
+                }
+                resolve(totalRows);
+            } catch (err) { reject(err); }
+        };
+        reader.readAsArrayBuffer(file);
+    });
+}
+
+
+// ==========================================
+// MÓDULO 1: OBTENER DATOS (CRUD)
+// ==========================================
+async function cargarGuias() {
+    try {
+        const { data, error } = await supabaseClient.from('guias').select('*').order('fecha_registro', { ascending: false });
+        if (error) throw error;
+        listaDeGuias = data; 
+        renderTablaMisEnvios();
+        renderTablaHistorico();
+    } catch (error) {
+        console.error('Error al cargar:', error);
+        alert('Error al conectar con la base de datos.');
+    }
+}
+
+// ==========================================
+// MÓDULO 2: TABLAS Y PAGINACIÓN
+// ==========================================
+function initFiltrosYPaginacion() {
+    document.getElementById('show-mis-envios').addEventListener('change', (e) => { itemsPerPageMisEnvios = parseInt(e.target.value); currentPageMisEnvios = 1; renderTablaMisEnvios(); });
+    document.getElementById('show-historico').addEventListener('change', (e) => { itemsPerPageHistorico = parseInt(e.target.value); currentPageHistorico = 1; renderTablaHistorico(); });
+    document.getElementById('btn-filtrar-historico').addEventListener('click', () => { currentPageHistorico = 1; renderTablaHistorico(); });
+    document.getElementById('btn-exportar-excel').addEventListener('click', exportarExcel);
+}
+
+function generarPaginacionHTML(totalItems, currentPage, itemsPerPage, callbackName) {
+    const totalPages = Math.ceil(totalItems / itemsPerPage);
+    if (totalPages <= 1) return '';
+    let html = `<li onclick="${callbackName}(${currentPage - 1})" class="${currentPage === 1 ? 'disabled' : ''}">«</li>`;
+    for (let i = 1; i <= totalPages; i++) {
+        if (i === 1 || i === totalPages || (i >= currentPage - 2 && i <= currentPage + 2)) {
+            html += `<li onclick="${callbackName}(${i})" class="${currentPage === i ? 'active' : ''}">${i}</li>`;
+        } else if (i === currentPage - 3 || i === currentPage + 3) {
+            html += `<li class="disabled">...</li>`;
+        }
+    }
+    html += `<li onclick="${callbackName}(${currentPage + 1})" class="${currentPage === totalPages ? 'disabled' : ''}">»</li>`;
+    return html;
+}
+
+window.cambiarPaginaMisEnvios = function(page) {
+    const guiasActivas = listaDeGuias.filter(g => g.estado !== 'Eliminado');
+    const totalPages = Math.ceil(guiasActivas.length / itemsPerPageMisEnvios);
+    if (page < 1 || page > totalPages) return;
+    currentPageMisEnvios = page;
+    renderTablaMisEnvios();
+}
+
+function renderTablaMisEnvios() {
+    const tbody = document.getElementById('tablaMisEnviosBody');
+    tbody.innerHTML = '';
+    const guiasActivas = listaDeGuias.filter(g => g.estado !== 'Eliminado');
+
+    if (guiasActivas.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No hay guías activas.</td></tr>';
+        document.getElementById('pag-mis-envios').innerHTML = '';
+        return;
+    }
+
+    const start = (currentPageMisEnvios - 1) * itemsPerPageMisEnvios;
+    const end = start + itemsPerPageMisEnvios;
+    const itemsAMostrar = guiasActivas.slice(start, end);
+
+    itemsAMostrar.forEach((guia) => {
+        const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
+        const fecha = new Date(guia.fecha_registro).toLocaleDateString();
+        
+        let badgeEnvio = '<span class="badge badge-warning badge-resplandor">En Camino</span>';
+        if (guia.estado === 'Completado') badgeEnvio = '<span class="badge badge-success">Completado</span>';
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td><b>${numGuia}</b></td>
+            <td>${guia.empresa_nombre || '-'}</td>
+            <td>${fecha}</td>
+            <td><b>${guia.sucursal}</b></td>
+            <td>${badgeEnvio}</td>
+            <td><span class="badge badge-success">Activo</span></td>
+            <td>
+                <div class="btn-group dropdown">
+                    <button class="btn btn-info btn-sm btn-accion-ver" data-id="${guia.id}">👁</button>
+                    <button class="btn btn-info btn-sm" onclick="toggleDropdown(event)">▼</button>
+                    <div class="dropdown-menu">
+                        <a href="#" class="btn-accion-ver" data-id="${guia.id}">👁 Ver Detalle</a>
+                        <a href="#" onclick="editarGuia('${guia.id}')">✏️ Editar</a>
+                        <a href="#" onclick="eliminarGuia('${guia.id}')">🗑️ Eliminar</a>
+                        <a href="#" onclick="marcarCompletado('${guia.id}')">✅ Marcar Completado</a>
+                    </div>
+                </div>
+                <div class="btn-group dropdown" style="margin-left: 5px;">
+                    <button class="btn btn-danger btn-sm btn-accion-pdf" data-id="${guia.id}">📄</button>
+                    <button class="btn btn-danger btn-sm" onclick="toggleDropdown(event)">▼</button>
+                    <div class="dropdown-menu">
+                        <a href="#" class="btn-accion-pdf" data-id="${guia.id}">👁 Ver PDF</a>
+                        <a href="#" class="btn-accion-pdf" data-id="${guia.id}">📥 Descargar</a>
+                    </div>
+                </div>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+
+    document.querySelectorAll('.btn-accion-ver').forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); mostrarDetalle(e.currentTarget.getAttribute('data-id')); }));
+    document.querySelectorAll('.btn-accion-pdf').forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); imprimirGuia(e.currentTarget.getAttribute('data-id')); }));
+
+    document.getElementById('pag-mis-envios').innerHTML = generarPaginacionHTML(guiasActivas.length, currentPageMisEnvios, itemsPerPageMisEnvios, 'cambiarPaginaMisEnvios');
+}
+
+// ==========================================
+// MÓDULO 3: VISTA HISTÓRICO Y EXCEL
+// ==========================================
+window.cambiarPaginaHistorico = function(page) { currentPageHistorico = page; renderTablaHistorico(); }
+
+function filtrarHistorico() {
+    let filtrados = [...listaDeGuias]; 
+    const fInicio = document.getElementById('filtro-fecha-inicio').value;
+    const fFin = document.getElementById('filtro-fecha-fin').value;
+
+    if (fInicio) { const dInicio = new Date(fInicio).getTime(); filtrados = filtrados.filter(g => new Date(g.fecha_registro).getTime() >= dInicio); }
+    if (fFin) { const dFin = new Date(fFin).getTime() + 86400000; filtrados = filtrados.filter(g => new Date(g.fecha_registro).getTime() <= dFin); }
+    return filtrados;
+}
+
+function renderTablaHistorico() {
+    const tbody = document.getElementById('tablaHistoricoBody');
+    tbody.innerHTML = '';
+    const datosFiltrados = filtrarHistorico();
+
+    if (datosFiltrados.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No hay registros para este filtro.</td></tr>';
+        document.getElementById('pag-historico').innerHTML = '';
+        return;
+    }
+
+    const start = (currentPageHistorico - 1) * itemsPerPageHistorico;
+    const end = start + itemsPerPageHistorico;
+    const itemsAMostrar = datosFiltrados.slice(start, end);
+
+    itemsAMostrar.forEach((guia, index) => {
+        const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
+        const fecha = new Date(guia.fecha_registro).toLocaleString();
+        
+        let badgeEnvio = '<span class="badge badge-warning badge-resplandor">En Camino</span>';
+        if (guia.estado === 'Completado') badgeEnvio = '<span class="badge badge-success">Completado</span>';
+        if (guia.estado === 'Eliminado') badgeEnvio = '<span class="badge badge-danger">Eliminado</span>';
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${start + index + 1}</td>
+            <td><b>${numGuia}</b></td>
+            <td>${fecha}</td>
+            <td>Farmacias Chávez S.A.</td>
+            <td>${guia.sucursal} - ${guia.empresa_nombre}</td>
+            <td>${badgeEnvio}</td>
+            <td>${guia.cantidad}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+
+    document.getElementById('pag-historico').innerHTML = generarPaginacionHTML(datosFiltrados.length, currentPageHistorico, itemsPerPageHistorico, 'cambiarPaginaHistorico');
+}
+
+function exportarExcel() {
+    const datosFiltrados = filtrarHistorico();
+    if(datosFiltrados.length === 0) return alert("No hay datos para exportar");
+
+    const datosExcel = datosFiltrados.map((g, index) => {
+        
+        // Vista previa de hasta 3 etiquetas para Excel
+        let arrE = g.numero_entrega ? g.numero_entrega.split(',').map(s => s.trim()).filter(s => s) : [];
+        let prevE = arrE.slice(0, 3).join(', ') + (arrE.length > 3 ? '...' : '');
+        let textoE = g.cant_entregas_pdf > 0 ? (prevE ? `${prevE} (Revisar ${g.cant_entregas_pdf} Contenedores)` : `Revisar ${g.cant_entregas_pdf} Contenedores`) : (prevE || 'N/A');
+
+        let arrT = g.numero_traspaso ? g.numero_traspaso.split(',').map(s => s.trim()).filter(s => s) : [];
+        let prevT = arrT.slice(0, 3).join(', ') + (arrT.length > 3 ? '...' : '');
+        let textoT = g.cant_traspasos_pdf > 0 ? (prevT ? `${prevT} (Revisar ${g.cant_traspasos_pdf} Traspasos)` : `Revisar ${g.cant_traspasos_pdf} Traspasos`) : (prevT || 'N/A');
+
+        return {
+            "#": index + 1,
+            "N° Guía": g.numero_guia || g.id.substring(0, 8).toUpperCase(),
+            "Fecha Registro": new Date(g.fecha_registro).toLocaleString(),
+            "Origen": g.sucursal,
+            "Destino": g.empresa_nombre,
+            "Dirección": g.direccion,
+            "Link Google Maps": g.link_google_maps || 'N/A',
+            "Transporte": g.transporte,
+            "Estado": g.estado || 'Activo',
+            "Cant. Piezas": g.cantidad,
+            "Tipo Empaque": g.tipo_empaque,
+            "N° Entrega": textoE,
+            "PDF Entrega": g.pdf_entrega || 'N/A',
+            "N° Traspaso": textoT,
+            "PDF Traspaso": g.pdf_traspaso || 'N/A',
+            "Peso (Kg)": g.peso_kg || 0,
+            "Peso Vol": g.peso_volumetrico || 0,
+            "Precio Adicional (Bs)": g.precio_adicional || 0,
+            "Costo Total Estimado (Bs)": g.costo_total || 0,
+            "Modificado por": g.modificado_por || 'N/A',
+            "Fecha Modificación": g.fecha_modificacion ? new Date(g.fecha_modificacion).toLocaleString() : 'N/A'
+        };
+    });
+
+    const ws = XLSX.utils.json_to_sheet(datosExcel);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Reporte Guias");
+    XLSX.writeFile(wb, "Reporte_Historico_Guias.xlsx");
+}
+
+// ==========================================
+// MÓDULO 4: FUNCIONES CRUD EXTRA
+// ==========================================
+window.marcarCompletado = async function(id) {
+    if(!confirm('¿Marcar esta guía como Completada?')) return;
+    try {
+        const { error } = await supabaseClient.from('guias').update({ estado: 'Completado', modificado_por: userSession.user.email, fecha_modificacion: new Date().toISOString() }).eq('id', id);
+        if(error) throw error; cargarGuias(); 
+    } catch(err) { alert('Error: ' + err.message); }
+}
+
+window.eliminarGuia = async function(id) {
+    if(!confirm('¿Estás SEGURO de eliminar este registro? (Quedará en el Histórico para trazabilidad)')) return;
+    try {
+        const { error } = await supabaseClient.from('guias').update({ estado: 'Eliminado', modificado_por: userSession.user.email, fecha_modificacion: new Date().toISOString() }).eq('id', id);
+        if(error) throw error; cargarGuias();
+    } catch(err) { alert('Error: ' + err.message); }
+}
+
+window.editarGuia = function(id) {
+    const guia = listaDeGuias.find(g => g.id === id);
+    if(!guia) return;
+
+    document.getElementById('editando_id').value = guia.id;
+    document.getElementById('numero_guia').value = guia.numero_guia || '';
+    
+    ensureOptionExists('destino', guia.empresa_nombre);
+    ensureOptionExists('direccion', guia.direccion);
+    ensureOptionExists('transporte', guia.transporte);
+    ensureOptionExists('tipo_empaque', guia.tipo_empaque);
+    ensureOptionExists('origen', guia.sucursal);
+
+    document.getElementById('link_google_maps').value = guia.link_google_maps || '';
+    document.getElementById('telefono').value = guia.telefono || '';
+    document.getElementById('attn').value = guia.attn || '';
+    document.getElementById('tipo_empaque').value = guia.tipo_empaque || 'CAJA';
+    document.getElementById('cantidad').value = guia.cantidad || 1;
+    document.getElementById('descripcion_contenido').value = guia.descripcion_contenido || '';
+    document.getElementById('origen').value = guia.sucursal || 'Santa Cruz';
+    
+    document.getElementById('peso_kg').value = guia.peso_kg || 0;
+    document.getElementById('peso_volumetrico').value = guia.peso_volumetrico || 0;
+    document.getElementById('precio_adicional').value = guia.precio_adicional || 0;
+    document.getElementById('costo_total').value = guia.costo_total || 0;
+    
+    document.getElementById('cant_entregas_pdf').value = guia.cant_entregas_pdf || 0;
+    document.getElementById('cant_traspasos_pdf').value = guia.cant_traspasos_pdf || 0;
+
+    entregasArray = guia.numero_entrega ? guia.numero_entrega.split(',').map(s => s.trim()).filter(s => s) : [];
+    traspasosArray = guia.numero_traspaso ? guia.numero_traspaso.split(',').map(s => s.trim()).filter(s => s) : [];
+    renderTags('entrega');
+    renderTags('traspaso');
+    
+    document.getElementById('alerta_pdf_entrega').style.display = 'none';
+    document.getElementById('alerta_pdf_traspaso').style.display = 'none';
+
+    if(window.ejecutarCalculo) window.ejecutarCalculo();
+
+    document.getElementById('titulo-form-registro').innerText = 'Editar Guía N° ' + (guia.numero_guia || '');
+    document.getElementById('btn-guardar-guia').innerText = 'Actualizar Guía';
+    
+    switchView('view-registro-guia');
+}
+
+function ensureOptionExists(selectId, value) {
+    if(!value) return;
+    const select = document.getElementById(selectId);
+    let exists = false;
+    for(let i=0; i<select.options.length; i++) { if(select.options[i].value === value) exists = true; }
+    if(!exists) { const opt = document.createElement('option'); opt.value = value; opt.text = value; select.add(opt, select.options[select.options.length - 1]); }
+    select.value = value;
+}
+
+// ==========================================
+// MÓDULO 5: GUARDAR / ACTUALIZAR
+// ==========================================
+function initRegistroFormListeners() {
+    const registroForm = document.getElementById('registroGuiaForm');
+    if (registroForm) registroForm.addEventListener('submit', manejarEnvioGuia);
+}
+
+async function manejarEnvioGuia(e) {
+    e.preventDefault(); 
+    const btnSubmit = document.getElementById('btn-guardar-guia');
+    const originalText = btnSubmit.innerText;
+    const editandoId = document.getElementById('editando_id').value;
+    
+    btnSubmit.innerText = 'Subiendo Archivos y Guardando...'; btnSubmit.disabled = true;
+
+    try {
+        const fileEntrega = document.getElementById('file_pdf_entrega').files[0];
+        const fileTraspaso = document.getElementById('file_pdf_traspaso').files[0];
+        
+        let urlPdfEntrega = null;
+        let urlPdfTraspaso = null;
+
+        if (fileEntrega) {
+            const fileNameE = `entrega_${Date.now()}_${fileEntrega.name.replace(/\s+/g, '_')}`;
+            const { data: dataE, error: errorE } = await supabaseClient.storage.from('archivos_guias').upload(fileNameE, fileEntrega);
+            if (errorE) throw errorE;
+            urlPdfEntrega = supabaseClient.storage.from('archivos_guias').getPublicUrl(fileNameE).data.publicUrl;
+        }
+
+        if (fileTraspaso) {
+            const fileNameT = `traspaso_${Date.now()}_${fileTraspaso.name.replace(/\s+/g, '_')}`;
+            const { data: dataT, error: errorT } = await supabaseClient.storage.from('archivos_guias').upload(fileNameT, fileTraspaso);
+            if (errorT) throw errorT;
+            urlPdfTraspaso = supabaseClient.storage.from('archivos_guias').getPublicUrl(fileNameT).data.publicUrl;
+        }
+
+        const datosGuia = {
+            empresa_nombre: document.getElementById('destino').value,
+            direccion: document.getElementById('direccion').value,
+            link_google_maps: document.getElementById('link_google_maps').value,
+            sucursal: document.getElementById('origen').value,
+            transporte: document.getElementById('transporte').value,
+            telefono: document.getElementById('telefono').value,
+            attn: document.getElementById('attn').value,
+            tipo_empaque: document.getElementById('tipo_empaque').value,
+            cantidad: parseInt(document.getElementById('cantidad').value),
+            descripcion_contenido: document.getElementById('descripcion_contenido').value,
+            numero_guia: document.getElementById('numero_guia').value,
+            numero_entrega: document.getElementById('numero_entrega').value,
+            numero_traspaso: document.getElementById('numero_traspaso').value,
+            cant_entregas_pdf: parseInt(document.getElementById('cant_entregas_pdf').value) || 0,
+            cant_traspasos_pdf: parseInt(document.getElementById('cant_traspasos_pdf').value) || 0,
+            
+            peso_kg: parseFloat(document.getElementById('peso_kg').value) || 0,
+            peso_volumetrico: parseFloat(document.getElementById('peso_volumetrico').value) || 0,
+            precio_adicional: parseFloat(document.getElementById('precio_adicional').value) || 0,
+            costo_total: parseFloat(document.getElementById('costo_total').value) || 0,
+
+            user_id: userSession.user.id
+        };
+
+        if (urlPdfEntrega) datosGuia.pdf_entrega = urlPdfEntrega;
+        if (urlPdfTraspaso) datosGuia.pdf_traspaso = urlPdfTraspaso;
+
+        let result;
+        if (editandoId) {
+            datosGuia.modificado_por = userSession.user.email;
+            datosGuia.fecha_modificacion = new Date().toISOString();
+            result = await supabaseClient.from('guias').update(datosGuia).eq('id', editandoId);
+        } else {
+            result = await supabaseClient.from('guias').insert([datosGuia]);
+        }
+
+        if (result.error) throw result.error;
+
+        alert(editandoId ? '¡Guía actualizada con éxito!' : '¡Registro exitoso!');
+        document.getElementById('registroGuiaForm').reset();
+        
+        entregasArray = []; traspasosArray = [];
+        renderTags('entrega'); renderTags('traspaso');
+        document.getElementById('alerta_pdf_entrega').style.display = 'none';
+        document.getElementById('alerta_pdf_traspaso').style.display = 'none';
+        
+        if(window.ejecutarCalculo) window.ejecutarCalculo(); 
+
+        cargarGuias();
+        document.querySelector('.btnVolverGeneral').click();
+
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Ocurrió un error: ' + error.message);
+    } finally {
+        btnSubmit.innerText = originalText; btnSubmit.disabled = false;
+    }
+}
+
+// ==========================================
+// MÓDULO 6: DROPDOWNS, CÓDIGOS Y PDF
+// ==========================================
+function initListasDesplegables() {
+    const destinoSelect = document.getElementById('destino');
+    const direccionSelect = document.getElementById('direccion');
+    const transporteSelect = document.getElementById('transporte');
+    const empaqueSelect = document.getElementById('tipo_empaque');
+    const origenSelect = document.getElementById('origen');
+
+    if (destinoSelect && direccionSelect) {
+        destinoSelect.addEventListener('change', (e) => {
+            if (e.target.value === 'Agregar Destino') {
+                const nuevo = prompt("Ingrese el nuevo destino:");
+                if (nuevo) { const opt = document.createElement('option'); opt.value = nuevo; opt.text = nuevo; opt.selected = true; e.target.add(opt, e.target.options[e.target.options.length - 1]); } else { e.target.value = ""; }
+            }
+            const val = e.target.value;
+            direccionSelect.innerHTML = '<option value="">Seleccione una dirección</option>';
+            if (val === 'Santa Cruz') direccionSelect.innerHTML += '<option value="Parque Industrial Latinoamericano U.V. 107, M19">Parque Industrial Latinoamericano U.V. 107, M19</option>';
+            else if (val === 'La Paz') direccionSelect.innerHTML += '<option value="Calle 27 Cota Cota, Zona Sur">Calle 27 Cota Cota, Zona Sur</option>';
+            direccionSelect.innerHTML += '<option value="Agregar Dirección">Agregar Dirección...</option>';
+        });
+        direccionSelect.addEventListener('change', (e) => {
+            if (e.target.value === 'Agregar Dirección') { const nueva = prompt("Ingrese la nueva dirección:"); if (nueva) { const opt = document.createElement('option'); opt.value = nueva; opt.text = nueva; opt.selected = true; e.target.add(opt, e.target.options[e.target.options.length - 1]); } else { e.target.value = ""; } }
+        });
+    }
+
+    if (transporteSelect) {
+        transporteSelect.addEventListener('change', (e) => {
+            if (e.target.value === 'Agregar Transporte') { const nuevoT = prompt("Ingrese la empresa de transporte:"); if (nuevoT) { const opt = document.createElement('option'); opt.value = nuevoT; opt.text = nuevoT; opt.selected = true; e.target.add(opt, e.target.options[e.target.options.length - 1]); } else { e.target.value = ""; } }
+        });
+    }
+
+    if (empaqueSelect) {
+        empaqueSelect.addEventListener('change', (e) => {
+            if (e.target.value === 'Agregar otro') {
+                const nuevoEmpaque = prompt("Ingrese el nuevo tipo de empaque:");
+                if (nuevoEmpaque) {
+                    const valorMayuscula = nuevoEmpaque.toUpperCase();
+                    const opt = document.createElement('option');
+                    opt.value = valorMayuscula;
+                    opt.text = valorMayuscula;
+                    opt.selected = true;
+                    e.target.add(opt, e.target.options[e.target.options.length - 1]);
+                } else { e.target.value = "CAJA"; }
+            }
+        });
+    }
+
+    if (origenSelect) {
+        origenSelect.addEventListener('change', (e) => {
+            if (e.target.value === 'Agregar otro Origen') {
+                const nuevo = prompt("Ingrese la ciudad o punto de Origen:");
+                if (nuevo) { const opt = document.createElement('option'); opt.value = nuevo; opt.text = nuevo; opt.selected = true; e.target.add(opt, e.target.options[e.target.options.length - 1]); } else { e.target.value = "Santa Cruz"; }
+            }
+        });
+    }
+}
+
+function mostrarDetalle(idGuia) {
+    const guia = listaDeGuias.find(g => g.id === idGuia);
+    if(!guia) return;
+    
+    const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
+    
+    document.getElementById('det-titulo').innerText = `Guía N° ${numGuia}`;
+    document.getElementById('det-destinatario').innerText = guia.empresa_nombre || '-';
+    document.getElementById('det-fecha').innerText = new Date(guia.fecha_registro).toLocaleString();
+    document.getElementById('det-sucursal').innerText = guia.sucursal || '-';
+    
+    let badgeEnvio = '<span class="badge badge-warning badge-resplandor">En Camino</span>';
+    if(guia.estado === 'Completado') badgeEnvio = '<span class="badge badge-success">Completado</span>';
+    if(guia.estado === 'Eliminado') badgeEnvio = '<span class="badge badge-danger">Eliminado</span>';
+    document.getElementById('det-estado').innerHTML = badgeEnvio;
+    
+    document.getElementById('det-transporte').innerText = guia.transporte || '-';
+    document.getElementById('det-telefono').innerText = guia.telefono || '-';
+    document.getElementById('det-direccion').innerText = guia.direccion || '-';
+    document.getElementById('det-tipo-empaque').innerText = guia.tipo_empaque || '-';
+    document.getElementById('det-cantidad').innerText = guia.cantidad || '-';
+    
+    document.getElementById('det-costo-total').innerText = guia.costo_total ? `${guia.costo_total} Bs` : '-';
+
+    document.getElementById('det-attn').innerText = guia.attn || '-';
+    document.getElementById('det-descripcion').innerText = guia.descripcion_contenido || '-';
+
+    const msgEntrega = document.getElementById('msg-pdf-entrega');
+    if (guia.cant_entregas_pdf > 0) {
+        msgEntrega.innerText = `Revisar ${guia.cant_entregas_pdf} Contenedores`;
+        msgEntrega.style.display = 'block';
+    } else { msgEntrega.style.display = 'none'; }
+    document.getElementById('det-entrega').innerText = guia.numero_entrega || '-';
+    
+    const btnContainerEntrega = document.getElementById('btn-descargar-pdf-entrega-container');
+    if (guia.pdf_entrega) {
+        btnContainerEntrega.innerHTML = `<a href="${guia.pdf_entrega}" target="_blank" class="btn btn-primary btn-sm">📥 Descargar PDF Entrega</a>`;
+    } else { btnContainerEntrega.innerHTML = ''; }
+
+    const msgTraspaso = document.getElementById('msg-pdf-traspaso');
+    if (guia.cant_traspasos_pdf > 0) {
+        msgTraspaso.innerText = `Revisar ${guia.cant_traspasos_pdf} Traspasos`;
+        msgTraspaso.style.display = 'block';
+    } else { msgTraspaso.style.display = 'none'; }
+    document.getElementById('det-traspaso').innerText = guia.numero_traspaso || '-';
+    
+    const btnContainerTraspaso = document.getElementById('btn-descargar-pdf-traspaso-container');
+    if (guia.pdf_traspaso) {
+        btnContainerTraspaso.innerHTML = `<a href="${guia.pdf_traspaso}" target="_blank" class="btn btn-primary btn-sm">📥 Descargar PDF Traspaso</a>`;
+    } else { btnContainerTraspaso.innerHTML = ''; }
+
+    const txtAuditoria = guia.modificado_por ? `${guia.modificado_por} (${new Date(guia.fecha_modificacion).toLocaleString()})` : 'Sin modificaciones aún.';
+    document.getElementById('det-modificado-por').innerText = txtAuditoria;
+
+    let waPhone = (guia.telefono || '').replace(/\D/g, ''); 
+    if (waPhone.length > 0 && waPhone.length <= 8) waPhone = '591' + waPhone;
+    let urlImagenQR = 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=SinTelefono';
+    if (waPhone.length > 0) { urlImagenQR = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent('https://wa.me/' + waPhone)}`; }
+    const imgQr = document.getElementById('det-qr');
+    if (imgQr) imgQr.src = urlImagenQR;
+
+    let urlImagenQRMaps = 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=SinUbicacion';
+    if (guia.link_google_maps && guia.link_google_maps.trim() !== '') { urlImagenQRMaps = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(guia.link_google_maps)}`; }
+    const imgQrMaps = document.getElementById('det-qr-maps');
+    if (imgQrMaps) imgQrMaps.src = urlImagenQRMaps;
+
+    switchView('view-detalle-guia');
+}
+
+function imprimirGuia(idGuia) {
+    const guia = listaDeGuias.find(g => g.id === idGuia);
+    if(!guia) return;
+
+    const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
+    const fecha = new Date(guia.fecha_registro).toLocaleDateString();
+    
+    // Vista previa dinámica para N° Entrega
+    let arrE = guia.numero_entrega ? guia.numero_entrega.split(',').map(s => s.trim()).filter(s => s) : [];
+    let prevE = arrE.slice(0, 3).join(', ') + (arrE.length > 3 ? '...' : '');
+    let textoEntrega = '-';
+    if (guia.cant_entregas_pdf > 0) {
+        textoEntrega = prevE ? `${prevE} (Revisar ${guia.cant_entregas_pdf} Contenedores)` : `Revisar ${guia.cant_entregas_pdf} Contenedores`;
+    } else {
+        textoEntrega = prevE || '-';
+    }
+
+    // Vista previa dinámica para N° Traspaso
+    let arrT = guia.numero_traspaso ? guia.numero_traspaso.split(',').map(s => s.trim()).filter(s => s) : [];
+    let prevT = arrT.slice(0, 3).join(', ') + (arrT.length > 3 ? '...' : '');
+    let textoTraspaso = '-';
+    if (guia.cant_traspasos_pdf > 0) {
+        textoTraspaso = prevT ? `${prevT} (Revisar ${guia.cant_traspasos_pdf} Traspasos)` : `Revisar ${guia.cant_traspasos_pdf} Traspasos`;
+    } else {
+        textoTraspaso = prevT || '-';
+    }
+
+    let costoFormat = guia.costo_total ? `${guia.costo_total} Bs` : '-';
+
+    let waPhone = (guia.telefono || '').replace(/\D/g, ''); 
+    if (waPhone.length > 0 && waPhone.length <= 8) waPhone = '591' + waPhone;
+    let urlQRPrint = 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=SinTelefono';
+    if (waPhone.length > 0) { urlQRPrint = `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent('https://wa.me/' + waPhone)}`; }
+
+    let urlQRMapsPrint = 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=SinUbicacion';
+    if (guia.link_google_maps && guia.link_google_maps.trim() !== '') { urlQRMapsPrint = `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(guia.link_google_maps)}`; }
+
+    const ticketTemplate = `
+        <div class="print-ticket">
+            <div class="print-header-top">
+                <img src="logo%20chavez%203.png" alt="Farmacias Chávez" style="max-width: 140px; display: inline-block;">
+            </div>
+            
+            <div class="print-section-header">REMITENTE</div>
+            <div class="print-section-body">
+                <p><b>LOCALIDAD ORIGEN:</b> ${guia.sucursal}</p>
+            </div>
+
+            <div class="print-section-header">DESTINATARIO</div>
+            <div class="print-section-body">
+                <p><b>NOMBRE:</b> ${guia.empresa_nombre}</p>
+                <p><b>TELÉFONO:</b> ${guia.telefono || '-'}</p>
+                <p><b>ATTN:</b> ${guia.attn || '-'}</p>
+                <p><b>DIRECCIÓN:</b> ${guia.direccion || '-'}</p>
+                <p><b>TRANSPORTE:</b> ${guia.transporte || '-'}</p>
+            </div>
+
+            <div class="print-section-header">GUÍA DE ENVÍO</div>
+            <div class="print-section-body">
+                <div class="print-flex-row">
+                    <div style="flex: 1;">
+                        <p><b>NRO GUÍA:</b> ${numGuia}</p>
+                        <p><b>FECHA:</b> ${fecha}</p>
+                        <p><b>N° ENTREGA:</b> ${textoEntrega}</p>
+                        <p><b>N° TRASPASO:</b> ${textoTraspaso}</p>
+                        <p><b>COSTO TOTAL:</b> ${costoFormat}</p>
+                        <p><b>ESTADO:</b> ${guia.estado || 'Activo'}</p>
+                    </div>
+                    <div class="print-qr-container">
+                        <div style="text-align: center;">
+                            <img src="${urlQRPrint}" class="print-qr-img" alt="QR WhatsApp">
+                            <div style="font-size: 8px; font-weight: bold; margin-top: 2px;">WhatsApp</div>
+                        </div>
+                        <div style="text-align: center;">
+                            <img src="${urlQRMapsPrint}" class="print-qr-img" alt="QR Maps">
+                            <div style="font-size: 8px; font-weight: bold; margin-top: 2px;">📍 MAPS</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="print-section-header">DETALLE ENVÍO</div>
+            <div style="padding: 5px 10px;">
+                <table class="print-table">
+                    <thead><tr><th>CANT.</th><th>TIPO</th><th>DESCRIPCIÓN</th></tr></thead>
+                    <tbody><tr><td>${guia.cantidad}</td><td>${guia.tipo_empaque}</td><td>${guia.descripcion_contenido || 'S/D'}</td></tr></tbody>
+                </table>
+            </div>
+
+            <div class="print-footer">
+                <div style="border-top: 1px solid #000; padding-top: 3px; display: inline-block; width: 60%; margin-top: 15px;">
+                    <b>FIRMA RESPONSABLE</b>
+                </div>
+            </div>
+        </div>
+    `;
+
+    document.getElementById('ticket-1').innerHTML = ticketTemplate;
+    document.getElementById('ticket-2').innerHTML = ticketTemplate;
+
+    setTimeout(() => { window.print(); }, 800);
+}
