@@ -689,6 +689,8 @@ async function manejarEnvioGuia(e) {
             datosGuia.fecha_modificacion = new Date().toISOString();
             result = await supabaseClient.from('guias').update(datosGuia).eq('id', editandoId);
         } else {
+            // Asocia automáticamente al usuario logueado como creador (sin digitar).
+            datosGuia.creado_por = userSession.user.email;
             result = await supabaseClient.from('guias').insert([datosGuia]);
         }
 
