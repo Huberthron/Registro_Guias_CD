@@ -648,6 +648,13 @@ async function manejarEnvioGuia(e) {
             urlPdfTraspaso = supabaseClient.storage.from('archivos_guias').getPublicUrl(fileNameT).data.publicUrl;
         }
 
+        // Capturar cualquier texto pendiente en los inputs que el usuario no
+        // haya "Agregado" con Enter/➕, para no perder los N° Entrega/Traspaso.
+        ['entrega', 'traspaso'].forEach(t => {
+            const inp = document.getElementById('input_' + t);
+            if (inp && inp.value.trim() !== '') { addTag(t); }
+        });
+
         const datosGuia = {
             empresa_nombre: document.getElementById('destino').value,
             direccion: document.getElementById('direccion').value,
@@ -682,6 +689,7 @@ async function manejarEnvioGuia(e) {
             datosGuia.fecha_modificacion = new Date().toISOString();
             result = await supabaseClient.from('guias').update(datosGuia).eq('id', editandoId);
         } else {
+            datosGuia.creado_por = userSession.user.email;
             result = await supabaseClient.from('guias').insert([datosGuia]);
         }
 
@@ -816,8 +824,19 @@ function mostrarDetalle(idGuia) {
         btnContainerTraspaso.innerHTML = `<a href="${guia.pdf_traspaso}" target="_blank" class="btn btn-primary btn-sm">📥 Descargar PDF Traspaso</a>`;
     } else { btnContainerTraspaso.innerHTML = ''; }
 
-    const txtAuditoria = guia.modificado_por ? `${guia.modificado_por} (${new Date(guia.fecha_modificacion).toLocaleString()})` : 'Sin modificaciones aún.';
-    document.getElementById('det-modificado-por').innerText = txtAuditoria;
+    // "Creado por": siempre visible (usuario que registró la guía).
+    const fechaCreacion = guia.fecha_registro ? new Date(guia.fecha_registro).toLocaleString() : '';
+    const creadoPor = guia.creado_por || 'No disponible';
+    document.getElementById('det-creado-por').innerText = fechaCreacion ? `${creadoPor} (${fechaCreacion})` : creadoPor;
+
+    // "Modificado por": solo se muestra si la guía tuvo alguna modificación.
+    const rowModificado = document.getElementById('row-modificado-por');
+    if (guia.modificado_por) {
+        document.getElementById('det-modificado-por').innerText = `${guia.modificado_por} (${new Date(guia.fecha_modificacion).toLocaleString()})`;
+        rowModificado.style.display = '';
+    } else {
+        rowModificado.style.display = 'none';
+    }
 
     let waPhone = (guia.telefono || '').replace(/\D/g, ''); 
     if (waPhone.length > 0 && waPhone.length <= 8) waPhone = '591' + waPhone;
