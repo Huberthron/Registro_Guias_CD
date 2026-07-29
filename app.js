@@ -689,7 +689,6 @@ async function manejarEnvioGuia(e) {
             datosGuia.fecha_modificacion = new Date().toISOString();
             result = await supabaseClient.from('guias').update(datosGuia).eq('id', editandoId);
         } else {
-            datosGuia.creado_por = userSession.user.email;
             result = await supabaseClient.from('guias').insert([datosGuia]);
         }
 
@@ -824,9 +823,14 @@ function mostrarDetalle(idGuia) {
         btnContainerTraspaso.innerHTML = `<a href="${guia.pdf_traspaso}" target="_blank" class="btn btn-primary btn-sm">📥 Descargar PDF Traspaso</a>`;
     } else { btnContainerTraspaso.innerHTML = ''; }
 
-    // "Creado por": siempre visible (usuario que registró la guía).
+    // "Creado por": informativo, sin columna dedicada en la BD.
+    // Usa 'creado_por' si algún día existe; si no, muestra el correo del usuario
+    // actual cuando él fue quien creó la guía (guia.user_id).
     const fechaCreacion = guia.fecha_registro ? new Date(guia.fecha_registro).toLocaleString() : '';
-    const creadoPor = guia.creado_por || 'No disponible';
+    let creadoPor = guia.creado_por;
+    if (!creadoPor) {
+        creadoPor = (userSession && guia.user_id === userSession.user.id) ? userSession.user.email : 'No disponible';
+    }
     document.getElementById('det-creado-por').innerText = fechaCreacion ? `${creadoPor} (${fechaCreacion})` : creadoPor;
 
     // "Modificado por": solo se muestra si la guía tuvo alguna modificación.
