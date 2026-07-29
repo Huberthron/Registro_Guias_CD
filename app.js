@@ -411,7 +411,7 @@ function renderTablaMisEnvios() {
             <td><b>${guia.sucursal}</b></td>
             <td>${badgeEnvio}</td>
             <td><span class="badge badge-success">Activo</span></td>
-            <td>
+            <td style="white-space: nowrap;">
                 <div class="btn-group dropdown">
                     <button class="btn btn-info btn-sm btn-accion-ver" data-id="${guia.id}">👁</button>
                     <button class="btn btn-info btn-sm" onclick="toggleDropdown(event)">▼</button>
@@ -422,13 +422,8 @@ function renderTablaMisEnvios() {
                         <a href="#" onclick="marcarCompletado('${guia.id}')">✅ Marcar Completado</a>
                     </div>
                 </div>
-                <div class="btn-group dropdown" style="margin-left: 5px;">
-                    <button class="btn btn-danger btn-sm btn-accion-ver-pdf" data-id="${guia.id}">📄</button>
-                    <button class="btn btn-danger btn-sm" onclick="toggleDropdown(event)">▼</button>
-                    <div class="dropdown-menu">
-                        <a href="#" class="btn-accion-ver-pdf" data-id="${guia.id}">👁 Ver / Guardar PDF</a>
-                    </div>
-                </div>
+                <!-- BOTÓN SIMPLE PARA IMPRIMIR O GUARDAR PDF NATIVO -->
+                <button class="btn btn-danger btn-sm btn-accion-ver-pdf" data-id="${guia.id}" style="margin-left: 5px; padding: 6px 12px; font-weight: bold;" title="Imprimir / Guardar como PDF">📄 Imprimir / Guardar PDF</button>
             </td>
         `;
         tbody.appendChild(tr);
@@ -860,7 +855,7 @@ function mostrarDetalle(idGuia) {
 }
 
 // ----------------------------------------------------
-// GENERADOR DE TEMPLATE PARA TICKET
+// GENERADOR DE TEMPLATE PARA TICKET (Reutilizable)
 // ----------------------------------------------------
 function generarTemplateTicket(guia) {
     const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
@@ -989,4 +984,15 @@ async function imprimirGuia(idGuia) {
     await esperarImagenes(document.getElementById('print-section'));
 
     window.print();
+}
+
+// ==========================================
+// REGISTRO DEL SERVICE WORKER PARA PWA
+// ==========================================
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+            .then(reg => console.log('Service Worker registrado con éxito:', reg.scope))
+            .catch(err => console.error('Error al registrar el Service Worker:', err));
+    });
 }
