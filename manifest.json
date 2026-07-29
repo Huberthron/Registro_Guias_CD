@@ -1,0 +1,21 @@
+{
+  "name": "Sistema de Envíos Farmacias Chávez",
+  "short_name": "Envíos Chávez",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#0d2340",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "logo chavez 3.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "logo chavez 3.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
