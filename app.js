@@ -877,12 +877,12 @@ function generarTemplateTicket(guia) {
             
             <div class="print-section-header">REMITENTE</div>
             <div class="print-section-body">
-                <p><b>LOCALIDAD ORIGEN:</b> ${guia.sucursal}</p>
+                <p><b>ORIGEN:</b> ${guia.sucursal}</p>
             </div>
 
             <div class="print-section-header">DESTINATARIO</div>
             <div class="print-section-body">
-                <p><b>NOMBRE:</b> ${guia.empresa_nombre}</p>
+                <p><b>DESTINO:</b> ${guia.empresa_nombre}</p>
                 <p><b>TELÉFONO:</b> ${guia.telefono || '-'}</p>
                 <p><b>ATTN:</b> ${guia.attn || '-'}</p>
                 <p><b>DIRECCIÓN:</b> ${guia.direccion || '-'}</p>
