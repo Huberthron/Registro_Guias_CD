@@ -426,8 +426,7 @@ function renderTablaMisEnvios() {
                     <button class="btn btn-danger btn-sm btn-accion-ver-pdf" data-id="${guia.id}">📄</button>
                     <button class="btn btn-danger btn-sm" onclick="toggleDropdown(event)">▼</button>
                     <div class="dropdown-menu">
-                        <a href="#" class="btn-accion-ver-pdf" data-id="${guia.id}">👁 Ver PDF</a>
-                        <a href="#" class="btn-accion-descargar-pdf" data-id="${guia.id}">📥 Descargar</a>
+                        <a href="#" class="btn-accion-ver-pdf" data-id="${guia.id}">👁 Ver / Guardar PDF</a>
                     </div>
                 </div>
             </td>
@@ -437,7 +436,6 @@ function renderTablaMisEnvios() {
 
     document.querySelectorAll('.btn-accion-ver').forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); mostrarDetalle(e.currentTarget.getAttribute('data-id')); }));
     document.querySelectorAll('.btn-accion-ver-pdf').forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); imprimirGuia(e.currentTarget.getAttribute('data-id')); }));
-    document.querySelectorAll('.btn-accion-descargar-pdf').forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); descargarGuiaPDF(e.currentTarget.getAttribute('data-id')); }));
 
     document.getElementById('pag-mis-envios').innerHTML = generarPaginacionHTML(guiasActivas.length, currentPageMisEnvios, itemsPerPageMisEnvios, 'cambiarPaginaMisEnvios');
 }
@@ -932,19 +930,9 @@ function generarTemplateTicket(guia) {
     `;
 }
 
-function imprimirGuia(idGuia) {
-    const guia = listaDeGuias.find(g => g.id === idGuia);
-    if(!guia) return;
-
-    const template = generarTemplateTicket(guia);
-    document.getElementById('ticket-1').innerHTML = template;
-    document.getElementById('ticket-2').innerHTML = template;
-
-    setTimeout(() => { window.print(); }, 800);
-}
 
 // Espera a que TODAS las imágenes dentro de un contenedor terminen de cargar
-// (o fallen) para que html2canvas no capture el contenido en blanco.
+// (o fallen), para que el diálogo de impresión no se abra con los QR/logo vacíos.
 function esperarImagenes(contenedor) {
     const imgs = Array.from(contenedor.querySelectorAll('img'));
     const promesas = imgs.map(img => new Promise(resolve => {
@@ -959,69 +947,21 @@ function esperarImagenes(contenedor) {
     ]);
 }
 
-async function descargarGuiaPDF(idGuia) {
+// "Ver PDF": arma los dos tickets y abre el diálogo de impresión del navegador.
+// Desde ese diálogo el usuario puede IMPRIMIR o GUARDAR COMO PDF (misma ventana).
+async function imprimirGuia(idGuia) {
     const guia = listaDeGuias.find(g => g.id === idGuia);
     if (!guia) return;
 
-    const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
     const template = generarTemplateTicket(guia);
+    const ticket1 = document.getElementById('ticket-1');
+    const ticket2 = document.getElementById('ticket-2');
+    ticket1.innerHTML = template;
+    ticket2.innerHTML = template;
 
-    // Contenedor idéntico al de "Ver PDF" (dos tickets lado a lado).
-    const tempDiv = document.createElement('div');
-    tempDiv.className = 'print-container';
-    tempDiv.style.width = '1050px';
-    tempDiv.style.padding = '20px';
-    tempDiv.style.background = '#ffffff';
-    tempDiv.innerHTML = `<div>${template}</div><div>${template}</div>`;
+    // Esperar a que el logo y los QR de ambos tickets estén cargados antes de
+    // abrir el diálogo; así el PDF guardado nunca sale en blanco ni sin QR.
+    await esperarImagenes(document.getElementById('print-section'));
 
-    // IMPORTANTE: se coloca DENTRO del viewport (0,0) pero detrás de todo el
-    // contenido (z-index negativo). Así html2canvas lo captura correctamente
-    // sin que el usuario vea un parpadeo, y sin usar left:-9999px (que en
-    // algunas versiones de html2canvas genera capturas en blanco).
-    tempDiv.style.position = 'fixed';
-    tempDiv.style.top = '0';
-    tempDiv.style.left = '0';
-    tempDiv.style.zIndex = '-9999';
-    tempDiv.style.opacity = '1';
-    document.body.appendChild(tempDiv);
-
-    // Forzar CORS en las imágenes externas (QR de api.qrserver.com) reasignando
-    // el src, para que el canvas no quede "tainted" ni salga vacío.
-    tempDiv.querySelectorAll('img').forEach(img => {
-        if (/^https?:\/\//i.test(img.src)) {
-            const src = img.src;
-            img.crossOrigin = 'anonymous';
-            img.src = src;
-        }
-    });
-
-    // Esperar a que el logo y los QR estén cargados antes de renderizar.
-    await esperarImagenes(tempDiv);
-
-    const opciones = {
-        margin:       0.2,
-        filename:     `Guia_Envio_${numGuia}.pdf`,
-        image:        { type: 'jpeg', quality: 0.98 },
-        html2canvas:  {
-            scale: 2,
-            useCORS: true,
-            allowTaint: false,
-            backgroundColor: '#ffffff',
-            logging: false,
-            scrollX: 0,
-            scrollY: 0,
-            windowWidth: tempDiv.scrollWidth,
-            windowHeight: tempDiv.scrollHeight
-        },
-        jsPDF:        { unit: 'in', format: 'a4', orientation: 'landscape' }
-    };
-
-    try {
-        await html2pdf().set(opciones).from(tempDiv).save();
-    } catch (err) {
-        console.error('Error al generar el PDF:', err);
-        alert('No se pudo generar el PDF. Vuelva a intentarlo.');
-    } finally {
-        if (tempDiv.parentNode) document.body.removeChild(tempDiv);
-    }
+    window.print();
 }
