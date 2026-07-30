@@ -403,6 +403,23 @@ function renderTablaMisEnvios() {
         let badgeEnvio = '<span class="badge badge-warning badge-resplandor">En Camino</span>';
         if (guia.estado === 'Completado') badgeEnvio = '<span class="badge badge-success">Completado</span>';
 
+        // LÓGICA DE CONDICIÓN: Bloquear opciones si la guía está completada
+        let opcionesDesplegables = `<a href="#" class="btn-accion-ver" data-id="${guia.id}">👁 Ver Detalle</a>`;
+        
+        if (guia.estado !== 'Completado') {
+            opcionesDesplegables += `
+                <a href="#" onclick="editarGuia('${guia.id}')">✏️ Editar</a>
+                <a href="#" onclick="eliminarGuia('${guia.id}')">🗑️ Eliminar</a>
+                <a href="#" onclick="marcarCompletado('${guia.id}')">✅ Marcar Completado</a>
+            `;
+        } else {
+            opcionesDesplegables += `
+                <span style="padding: 8px 15px; color: #999; font-size: 12px; display: flex; align-items: center; gap: 8px; cursor: not-allowed; background: #f8f9fa;">
+                    <i style="font-style: normal;">🔒</i> Modificación Bloqueada
+                </span>
+            `;
+        }
+
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td><b>${numGuia}</b></td>
@@ -416,10 +433,7 @@ function renderTablaMisEnvios() {
                     <button class="btn btn-info btn-sm btn-accion-ver" data-id="${guia.id}">👁</button>
                     <button class="btn btn-info btn-sm" onclick="toggleDropdown(event)">▼</button>
                     <div class="dropdown-menu">
-                        <a href="#" class="btn-accion-ver" data-id="${guia.id}">👁 Ver Detalle</a>
-                        <a href="#" onclick="editarGuia('${guia.id}')">✏️ Editar</a>
-                        <a href="#" onclick="eliminarGuia('${guia.id}')">🗑️ Eliminar</a>
-                        <a href="#" onclick="marcarCompletado('${guia.id}')">✅ Marcar Completado</a>
+                        ${opcionesDesplegables}
                     </div>
                 </div>
                 <!-- BOTÓN SIMPLE PARA IMPRIMIR O GUARDAR PDF NATIVO -->
@@ -545,6 +559,12 @@ window.marcarCompletado = async function(id) {
 }
 
 window.eliminarGuia = async function(id) {
+    const guia = listaDeGuias.find(g => g.id === id);
+    if(guia && guia.estado === 'Completado') {
+        alert('🔒 Acción denegada: No se puede eliminar una guía que ya está completada.');
+        return;
+    }
+
     if(!confirm('¿Estás SEGURO de eliminar este registro? (Quedará en el Histórico para trazabilidad)')) return;
     try {
         const { error } = await supabaseClient.from('guias').update({ estado: 'Eliminado', modificado_por: userSession.user.email, fecha_modificacion: new Date().toISOString() }).eq('id', id);
@@ -555,6 +575,11 @@ window.eliminarGuia = async function(id) {
 window.editarGuia = function(id) {
     const guia = listaDeGuias.find(g => g.id === id);
     if(!guia) return;
+
+    if(guia.estado === 'Completado') {
+        alert('🔒 Acción denegada: Esta guía ya ha sido completada y no admite modificaciones.');
+        return;
+    }
 
     document.getElementById('editando_id').value = guia.id;
     document.getElementById('numero_guia').value = guia.numero_guia || '';
@@ -973,6 +998,11 @@ async function imprimirGuia(idGuia) {
     const guia = listaDeGuias.find(g => g.id === idGuia);
     if (!guia) return;
 
+    // Cambia el título de la página temporalmente para que el PDF se guarde con el nombre correcto
+    const originalTitle = document.title;
+    const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
+    document.title = `Guia_Envio_${numGuia}`;
+
     const template = generarTemplateTicket(guia);
     const ticket1 = document.getElementById('ticket-1');
     const ticket2 = document.getElementById('ticket-2');
@@ -983,7 +1013,11 @@ async function imprimirGuia(idGuia) {
     // abrir el diálogo; así el PDF guardado nunca sale en blanco ni sin QR.
     await esperarImagenes(document.getElementById('print-section'));
 
-    window.print();
+    setTimeout(() => { 
+        window.print(); 
+        // Restaura el título original cuando se cierra la ventana de impresión
+        document.title = originalTitle;
+    }, 800);
 }
 
 // ==========================================
