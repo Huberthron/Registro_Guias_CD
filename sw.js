@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chavez-guias-v1';
+const CACHE_NAME = 'chavez-guias-v2'; // VERSIÓN ACTUALIZADA
 const urlsToCache = [
   './',
   './index.html',
@@ -14,9 +14,26 @@ self.addEventListener('install', event => {
         return cache.addAll(urlsToCache);
       })
   );
+  self.skipWaiting(); // Fuerza la instalación inmediata
 });
 
-// Intercepta las peticiones de red (necesario para que sea instalable)
+// Borra la caché vieja cuando se activa una nueva versión
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys().then(cacheNames => {
+      return Promise.all(
+        cacheNames.map(cacheName => {
+          if (cacheName !== CACHE_NAME) {
+            return caches.delete(cacheName);
+          }
+        })
+      );
+    })
+  );
+  self.clients.claim(); // Toma el control de inmediato
+});
+
+// Intercepta las peticiones de red
 self.addEventListener('fetch', event => {
   event.respondWith(
     caches.match(event.request)
