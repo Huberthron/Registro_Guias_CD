@@ -88,7 +88,6 @@ function configurarNavegacion() {
     const menuItems = document.querySelectorAll('#mainMenu li');
     const views = document.querySelectorAll('.view-section');
     
-    // --- LÓGICA DEL MENÚ MÓVIL ---
     const btnMenuToggle = document.getElementById('btn-menu-toggle');
     const sidebar = document.querySelector('.sidebar');
     const mobileOverlay = document.getElementById('mobile-overlay');
@@ -106,14 +105,12 @@ function configurarNavegacion() {
             mobileOverlay.classList.remove('show');
         });
     }
-    // -----------------------------
     
     window.switchView = function(targetId) {
         views.forEach(view => view.classList.remove('active'));
         const targetView = document.getElementById(targetId);
         if (targetView) targetView.classList.add('active');
         
-        // Cierra el menú en móvil tras hacer clic
         if (window.innerWidth <= 768) {
             sidebar.classList.remove('open');
             mobileOverlay.classList.remove('show');
@@ -157,17 +154,46 @@ function configurarNavegacion() {
         });
     });
 
+    // Cierra los menús si haces clic en otra parte
     document.addEventListener('click', () => {
-        document.querySelectorAll('.dropdown-menu').forEach(menu => menu.classList.remove('show'));
+        document.querySelectorAll('.dropdown-menu').forEach(menu => {
+            menu.classList.remove('show');
+            menu.classList.remove('dropup');
+        });
     });
 }
 
+// CÁLCULO INTELIGENTE DE MENÚ DESPLEGABLE
 window.toggleDropdown = function(e) {
     e.preventDefault(); e.stopPropagation();
-    document.querySelectorAll('.dropdown-menu').forEach(menu => {
-        if (menu !== e.currentTarget.nextElementSibling) menu.classList.remove('show');
+    const btn = e.currentTarget;
+    const menu = btn.nextElementSibling;
+    
+    // Cierra cualquier otro menú abierto
+    document.querySelectorAll('.dropdown-menu').forEach(m => {
+        if (m !== menu) { 
+            m.classList.remove('show'); 
+            m.classList.remove('dropup'); 
+        }
     });
-    e.currentTarget.nextElementSibling.classList.toggle('show');
+    
+    if (!menu.classList.contains('show')) {
+        menu.classList.add('show');
+        
+        // Magia: Calcula si hay espacio en la pantalla para abrir hacia abajo
+        const rect = menu.getBoundingClientRect();
+        const espaciadoInferior = window.innerHeight - btn.getBoundingClientRect().bottom;
+        
+        // Si el menú es más alto que el espacio disponible abajo, lo tira para arriba
+        if (rect.height > espaciadoInferior && espaciadoInferior < 200) {
+            menu.classList.add('dropup');
+        } else {
+            menu.classList.remove('dropup');
+        }
+    } else {
+        menu.classList.remove('show');
+        menu.classList.remove('dropup');
+    }
 };
 
 // ==========================================
@@ -400,13 +426,17 @@ function renderTablaMisEnvios() {
         const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
         const fecha = new Date(guia.fecha_registro).toLocaleDateString();
         
+        // VALIDACIÓN ESTRICTA DE ESTADO
+        const estadoGuia = (guia.estado || '').toLowerCase();
+        const isCompletado = estadoGuia === 'completado';
+        
         let badgeEnvio = '<span class="badge badge-warning badge-resplandor">En Camino</span>';
-        if (guia.estado === 'Completado') badgeEnvio = '<span class="badge badge-success">Completado</span>';
+        if (isCompletado) badgeEnvio = '<span class="badge badge-success">Completado</span>';
 
-        // LÓGICA DE CONDICIÓN: Bloquear opciones si la guía está completada
+        // LÓGICA DE CONDICIÓN: Bloquear opciones y cambiar el HTML
         let opcionesDesplegables = `<a href="#" class="btn-accion-ver" data-id="${guia.id}">👁 Ver Detalle</a>`;
         
-        if (guia.estado !== 'Completado') {
+        if (!isCompletado) {
             opcionesDesplegables += `
                 <a href="#" onclick="editarGuia('${guia.id}')">✏️ Editar</a>
                 <a href="#" onclick="eliminarGuia('${guia.id}')">🗑️ Eliminar</a>
@@ -560,7 +590,9 @@ window.marcarCompletado = async function(id) {
 
 window.eliminarGuia = async function(id) {
     const guia = listaDeGuias.find(g => g.id === id);
-    if(guia && guia.estado === 'Completado') {
+    const estadoGuia = (guia.estado || '').toLowerCase();
+    
+    if(guia && estadoGuia === 'completado') {
         alert('🔒 Acción denegada: No se puede eliminar una guía que ya está completada.');
         return;
     }
@@ -576,7 +608,9 @@ window.editarGuia = function(id) {
     const guia = listaDeGuias.find(g => g.id === id);
     if(!guia) return;
 
-    if(guia.estado === 'Completado') {
+    const estadoGuia = (guia.estado || '').toLowerCase();
+    
+    if(estadoGuia === 'completado') {
         alert('🔒 Acción denegada: Esta guía ya ha sido completada y no admite modificaciones.');
         return;
     }
@@ -975,9 +1009,7 @@ function generarTemplateTicket(guia) {
     `;
 }
 
-
 // Espera a que TODAS las imágenes dentro de un contenedor terminen de cargar
-// (o fallen), para que el diálogo de impresión no se abra con los QR/logo vacíos.
 function esperarImagenes(contenedor) {
     const imgs = Array.from(contenedor.querySelectorAll('img'));
     const promesas = imgs.map(img => new Promise(resolve => {
@@ -985,20 +1017,16 @@ function esperarImagenes(contenedor) {
         img.onload  = () => resolve();
         img.onerror = () => resolve(); // no bloquear si una imagen concreta falla
     }));
-    // Respaldo: nunca esperar más de 6s aunque algún onload no dispare.
     return Promise.race([
         Promise.all(promesas),
         new Promise(resolve => setTimeout(resolve, 6000))
     ]);
 }
 
-// "Ver PDF": arma los dos tickets y abre el diálogo de impresión del navegador.
-// Desde ese diálogo el usuario puede IMPRIMIR o GUARDAR COMO PDF (misma ventana).
 async function imprimirGuia(idGuia) {
     const guia = listaDeGuias.find(g => g.id === idGuia);
     if (!guia) return;
 
-    // Cambia el título de la página temporalmente para que el PDF se guarde con el nombre correcto
     const originalTitle = document.title;
     const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
     document.title = `Guia_Envio_${numGuia}`;
@@ -1009,13 +1037,10 @@ async function imprimirGuia(idGuia) {
     ticket1.innerHTML = template;
     ticket2.innerHTML = template;
 
-    // Esperar a que el logo y los QR de ambos tickets estén cargados antes de
-    // abrir el diálogo; así el PDF guardado nunca sale en blanco ni sin QR.
     await esperarImagenes(document.getElementById('print-section'));
 
     setTimeout(() => { 
         window.print(); 
-        // Restaura el título original cuando se cierra la ventana de impresión
         document.title = originalTitle;
     }, 800);
 }
