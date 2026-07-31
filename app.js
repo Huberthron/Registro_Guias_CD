@@ -178,15 +178,12 @@ window.toggleDropdown = function(e) {
     if (!menu.classList.contains('show')) {
         menu.classList.add('show');
         
-        // Verifica en qué fila de la tabla está el botón presionado
         const tr = btn.closest('tr');
         if (tr) {
             const tbody = tr.parentElement;
             const rows = Array.from(tbody.children);
             const rowIndex = rows.indexOf(tr);
             
-            // Si es una de las últimas 2 filas (y la tabla tiene más de 2 elementos)
-            // forzamos a que se abra hacia arriba para que siempre se vea.
             if (rowIndex >= rows.length - 2 && rows.length > 2) {
                 menu.classList.add('dropup');
             } else {
@@ -429,7 +426,6 @@ function renderTablaMisEnvios() {
         const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
         const fecha = new Date(guia.fecha_registro).toLocaleDateString();
         
-        // VALIDACIÓN ESTRICTA DE ESTADO
         const estadoGuia = (guia.estado || '').toLowerCase();
         const isCompletado = estadoGuia === 'completado';
         
@@ -790,7 +786,7 @@ function initListasDesplegables() {
             
             const val = e.target.value;
             direccionSelect.innerHTML = '<option value="">Seleccione una dirección</option>';
-            linkInput.value = ''; // Limpiar el enlace al cambiar de destino
+            linkInput.value = ''; 
             
             if (val === 'La Paz') {
                 direccionSelect.innerHTML += '<option value="Calle 27 Cota Cota, Zona Sur">Calle 27 Cota Cota, Zona Sur</option>';
@@ -806,7 +802,6 @@ function initListasDesplegables() {
         direccionSelect.addEventListener('change', (e) => {
             const val = e.target.value;
             
-            // Lógica de llenado automático de Link Maps
             if (val === 'Calle 27 Cota Cota, Zona Sur') {
                 linkInput.value = 'https://maps.app.goo.gl/58Wa1YXmUwqtSqym6';
             } else if (val === 'Av. Ballivián C/N°16 Suc. Autofarmacia') {
@@ -822,7 +817,7 @@ function initListasDesplegables() {
                 } else { 
                     e.target.value = ""; 
                 }
-                linkInput.value = ''; // Si agrega dirección manual, limpiamos el mapa para que lo pegue
+                linkInput.value = ''; 
             }
         });
     }
@@ -882,8 +877,6 @@ function mostrarDetalle(idGuia) {
     document.getElementById('det-cantidad').innerText = guia.cantidad || '-';
     
     document.getElementById('det-costo-total').innerText = guia.costo_total ? `${guia.costo_total} Bs` : '-';
-    
-    // Asignación del nuevo campo Observaciones
     document.getElementById('det-observaciones').innerText = guia.observaciones || '-';
 
     document.getElementById('det-attn').innerText = guia.attn || '-';
@@ -972,16 +965,18 @@ function generarTemplateTicket(guia) {
 
     let waPhone = (guia.telefono || '').replace(/\D/g, ''); 
     if (waPhone.length > 0 && waPhone.length <= 8) waPhone = '591' + waPhone;
-    let urlQRPrint = 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=SinTelefono';
-    if (waPhone.length > 0) { urlQRPrint = `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent('https://wa.me/' + waPhone)}`; }
+    
+    // TAMAÑO DEL QR ACHICADO (DE 120 A 100) PARA QUE ENTREN 3 COLUMNAS
+    let urlQRPrint = 'https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=SinTelefono';
+    if (waPhone.length > 0) { urlQRPrint = `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent('https://wa.me/' + waPhone)}`; }
 
-    let urlQRMapsPrint = 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=SinUbicacion';
-    if (guia.link_google_maps && guia.link_google_maps.trim() !== '') { urlQRMapsPrint = `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(guia.link_google_maps)}`; }
+    let urlQRMapsPrint = 'https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=SinUbicacion';
+    if (guia.link_google_maps && guia.link_google_maps.trim() !== '') { urlQRMapsPrint = `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(guia.link_google_maps)}`; }
 
     return `
         <div class="print-ticket">
             <div class="print-header-top">
-                <img src="logo%20chavez%203.png" alt="Farmacias Chávez" style="max-width: 140px; display: inline-block;">
+                <img src="logo%20chavez%203.png" alt="Farmacias Chávez" style="max-width: 110px; display: inline-block;">
             </div>
             
             <div class="print-section-header">REMITENTE</div>
@@ -1062,10 +1057,15 @@ async function imprimirGuia(idGuia) {
     document.title = `Guia_Envio_${numGuia}`;
 
     const template = generarTemplateTicket(guia);
+    
+    // POBLAMOS LOS 3 TICKETS (ETIQUETAS)
     const ticket1 = document.getElementById('ticket-1');
     const ticket2 = document.getElementById('ticket-2');
-    ticket1.innerHTML = template;
-    ticket2.innerHTML = template;
+    const ticket3 = document.getElementById('ticket-3');
+    
+    if (ticket1) ticket1.innerHTML = template;
+    if (ticket2) ticket2.innerHTML = template;
+    if (ticket3) ticket3.innerHTML = template;
 
     await esperarImagenes(document.getElementById('print-section'));
 
