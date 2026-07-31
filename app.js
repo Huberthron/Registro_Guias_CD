@@ -154,7 +154,6 @@ function configurarNavegacion() {
         });
     });
 
-    // Cierra los menús si haces clic en otra parte
     document.addEventListener('click', () => {
         document.querySelectorAll('.dropdown-menu').forEach(menu => {
             menu.classList.remove('show');
@@ -163,13 +162,12 @@ function configurarNavegacion() {
     });
 }
 
-// CÁLCULO INTELIGENTE DE MENÚ DESPLEGABLE
+// CÁLCULO INTELIGENTE DE MENÚ DESPLEGABLE BASADO EN LA FILA
 window.toggleDropdown = function(e) {
     e.preventDefault(); e.stopPropagation();
     const btn = e.currentTarget;
     const menu = btn.nextElementSibling;
     
-    // Cierra cualquier otro menú abierto
     document.querySelectorAll('.dropdown-menu').forEach(m => {
         if (m !== menu) { 
             m.classList.remove('show'); 
@@ -180,15 +178,20 @@ window.toggleDropdown = function(e) {
     if (!menu.classList.contains('show')) {
         menu.classList.add('show');
         
-        // Magia: Calcula si hay espacio en la pantalla para abrir hacia abajo
-        const rect = menu.getBoundingClientRect();
-        const espaciadoInferior = window.innerHeight - btn.getBoundingClientRect().bottom;
-        
-        // Si el menú es más alto que el espacio disponible abajo, lo tira para arriba
-        if (rect.height > espaciadoInferior && espaciadoInferior < 200) {
-            menu.classList.add('dropup');
-        } else {
-            menu.classList.remove('dropup');
+        // Verifica en qué fila de la tabla está el botón presionado
+        const tr = btn.closest('tr');
+        if (tr) {
+            const tbody = tr.parentElement;
+            const rows = Array.from(tbody.children);
+            const rowIndex = rows.indexOf(tr);
+            
+            // Si es una de las últimas 2 filas (y la tabla tiene más de 2 elementos)
+            // forzamos a que se abra hacia arriba para que siempre se vea.
+            if (rowIndex >= rows.length - 2 && rows.length > 2) {
+                menu.classList.add('dropup');
+            } else {
+                menu.classList.remove('dropup');
+            }
         }
     } else {
         menu.classList.remove('show');
@@ -433,7 +436,6 @@ function renderTablaMisEnvios() {
         let badgeEnvio = '<span class="badge badge-warning badge-resplandor">En Camino</span>';
         if (isCompletado) badgeEnvio = '<span class="badge badge-success">Completado</span>';
 
-        // LÓGICA DE CONDICIÓN: Bloquear opciones y cambiar el HTML
         let opcionesDesplegables = `<a href="#" class="btn-accion-ver" data-id="${guia.id}">👁 Ver Detalle</a>`;
         
         if (!isCompletado) {
@@ -466,7 +468,6 @@ function renderTablaMisEnvios() {
                         ${opcionesDesplegables}
                     </div>
                 </div>
-                <!-- BOTÓN SIMPLE PARA IMPRIMIR O GUARDAR PDF NATIVO -->
                 <button class="btn btn-danger btn-sm btn-accion-ver-pdf" data-id="${guia.id}" style="margin-left: 5px; padding: 6px 12px; font-weight: bold;" title="Imprimir / Guardar como PDF">📄 Imprimir / Guardar PDF</button>
             </td>
         `;
@@ -566,6 +567,7 @@ function exportarExcel() {
             "Peso Vol": g.peso_volumetrico || 0,
             "Precio Adicional (Bs)": g.precio_adicional || 0,
             "Costo Total Estimado (Bs)": g.costo_total || 0,
+            "Observaciones": g.observaciones || 'N/A',
             "Modificado por": g.modificado_por || 'N/A',
             "Fecha Modificación": g.fecha_modificacion ? new Date(g.fecha_modificacion).toLocaleString() : 'N/A'
         };
@@ -630,6 +632,7 @@ window.editarGuia = function(id) {
     document.getElementById('tipo_empaque').value = guia.tipo_empaque || 'CAJA';
     document.getElementById('cantidad').value = guia.cantidad || 1;
     document.getElementById('descripcion_contenido').value = guia.descripcion_contenido || '';
+    document.getElementById('observaciones').value = guia.observaciones || '';
     document.getElementById('origen').value = guia.sucursal || 'Santa Cruz';
     
     document.getElementById('peso_kg').value = guia.peso_kg || 0;
@@ -702,8 +705,6 @@ async function manejarEnvioGuia(e) {
             urlPdfTraspaso = supabaseClient.storage.from('archivos_guias').getPublicUrl(fileNameT).data.publicUrl;
         }
 
-        // Capturar cualquier texto pendiente en los inputs que el usuario no
-        // haya "Agregado" con Enter/➕, para no perder los N° Entrega/Traspaso.
         ['entrega', 'traspaso'].forEach(t => {
             const inp = document.getElementById('input_' + t);
             if (inp && inp.value.trim() !== '') { addTag(t); }
@@ -720,6 +721,7 @@ async function manejarEnvioGuia(e) {
             tipo_empaque: document.getElementById('tipo_empaque').value,
             cantidad: parseInt(document.getElementById('cantidad').value),
             descripcion_contenido: document.getElementById('descripcion_contenido').value,
+            observaciones: document.getElementById('observaciones').value,
             numero_guia: document.getElementById('numero_guia').value,
             numero_entrega: document.getElementById('numero_entrega').value,
             numero_traspaso: document.getElementById('numero_traspaso').value,
@@ -743,7 +745,6 @@ async function manejarEnvioGuia(e) {
             datosGuia.fecha_modificacion = new Date().toISOString();
             result = await supabaseClient.from('guias').update(datosGuia).eq('id', editandoId);
         } else {
-            // Asocia automáticamente al usuario logueado como creador (sin digitar).
             datosGuia.creado_por = userSession.user.email;
             result = await supabaseClient.from('guias').insert([datosGuia]);
         }
@@ -770,11 +771,12 @@ async function manejarEnvioGuia(e) {
 }
 
 // ==========================================
-// MÓDULO 6: DROPDOWNS, CÓDIGOS Y PDF
+// MÓDULO 6: DROPDOWNS INTELIGENTES
 // ==========================================
 function initListasDesplegables() {
     const destinoSelect = document.getElementById('destino');
     const direccionSelect = document.getElementById('direccion');
+    const linkInput = document.getElementById('link_google_maps');
     const transporteSelect = document.getElementById('transporte');
     const empaqueSelect = document.getElementById('tipo_empaque');
     const origenSelect = document.getElementById('origen');
@@ -785,14 +787,43 @@ function initListasDesplegables() {
                 const nuevo = prompt("Ingrese el nuevo destino:");
                 if (nuevo) { const opt = document.createElement('option'); opt.value = nuevo; opt.text = nuevo; opt.selected = true; e.target.add(opt, e.target.options[e.target.options.length - 1]); } else { e.target.value = ""; }
             }
+            
             const val = e.target.value;
             direccionSelect.innerHTML = '<option value="">Seleccione una dirección</option>';
-            if (val === 'Santa Cruz') direccionSelect.innerHTML += '<option value="Parque Industrial Latinoamericano U.V. 107, M19">Parque Industrial Latinoamericano U.V. 107, M19</option>';
-            else if (val === 'La Paz') direccionSelect.innerHTML += '<option value="Calle 27 Cota Cota, Zona Sur">Calle 27 Cota Cota, Zona Sur</option>';
+            linkInput.value = ''; // Limpiar el enlace al cambiar de destino
+            
+            if (val === 'La Paz') {
+                direccionSelect.innerHTML += '<option value="Calle 27 Cota Cota, Zona Sur">Calle 27 Cota Cota, Zona Sur</option>';
+                direccionSelect.innerHTML += '<option value="Av. Ballivián C/N°16 Suc. Autofarmacia">Av. Ballivián C/N°16 Suc. Autofarmacia</option>';
+            } else if (val === 'Santa Cruz') {
+                direccionSelect.innerHTML += '<option value="Parque Industrial Latinoamericano U.V. 107, M19">Parque Industrial Latinoamericano U.V. 107, M19</option>';
+                direccionSelect.innerHTML += '<option value="Av. banzer 4to y 5to anillo, Suc. Cristo Redentor">Av. banzer 4to y 5to anillo, Suc. Cristo Redentor</option>';
+            }
+            
             direccionSelect.innerHTML += '<option value="Agregar Dirección">Agregar Dirección...</option>';
         });
+        
         direccionSelect.addEventListener('change', (e) => {
-            if (e.target.value === 'Agregar Dirección') { const nueva = prompt("Ingrese la nueva dirección:"); if (nueva) { const opt = document.createElement('option'); opt.value = nueva; opt.text = nueva; opt.selected = true; e.target.add(opt, e.target.options[e.target.options.length - 1]); } else { e.target.value = ""; } }
+            const val = e.target.value;
+            
+            // Lógica de llenado automático de Link Maps
+            if (val === 'Calle 27 Cota Cota, Zona Sur') {
+                linkInput.value = 'https://maps.app.goo.gl/58Wa1YXmUwqtSqym6';
+            } else if (val === 'Av. Ballivián C/N°16 Suc. Autofarmacia') {
+                linkInput.value = 'https://maps.app.goo.gl/AysYnedA4Eas9iHH6';
+            } else if (val === 'Parque Industrial Latinoamericano U.V. 107, M19') {
+                linkInput.value = 'https://maps.app.goo.gl/xVKgoSjXbgRk1t7E8';
+            } else if (val === 'Av. banzer 4to y 5to anillo, Suc. Cristo Redentor') {
+                linkInput.value = 'https://maps.app.goo.gl/a8chzDH3MK9BHKpS9';
+            } else if (val === 'Agregar Dirección') { 
+                const nueva = prompt("Ingrese la nueva dirección:"); 
+                if (nueva) { 
+                    const opt = document.createElement('option'); opt.value = nueva; opt.text = nueva; opt.selected = true; e.target.add(opt, e.target.options[e.target.options.length - 1]); 
+                } else { 
+                    e.target.value = ""; 
+                }
+                linkInput.value = ''; // Si agrega dirección manual, limpiamos el mapa para que lo pegue
+            }
         });
     }
 
@@ -851,6 +882,9 @@ function mostrarDetalle(idGuia) {
     document.getElementById('det-cantidad').innerText = guia.cantidad || '-';
     
     document.getElementById('det-costo-total').innerText = guia.costo_total ? `${guia.costo_total} Bs` : '-';
+    
+    // Asignación del nuevo campo Observaciones
+    document.getElementById('det-observaciones').innerText = guia.observaciones || '-';
 
     document.getElementById('det-attn').innerText = guia.attn || '-';
     document.getElementById('det-descripcion').innerText = guia.descripcion_contenido || '-';
@@ -879,9 +913,6 @@ function mostrarDetalle(idGuia) {
         btnContainerTraspaso.innerHTML = `<a href="${guia.pdf_traspaso}" target="_blank" class="btn btn-primary btn-sm">📥 Descargar PDF Traspaso</a>`;
     } else { btnContainerTraspaso.innerHTML = ''; }
 
-    // "Creado por": informativo, sin columna dedicada en la BD.
-    // Usa 'creado_por' si algún día existe; si no, muestra el correo del usuario
-    // actual cuando él fue quien creó la guía (guia.user_id).
     const fechaCreacion = guia.fecha_registro ? new Date(guia.fecha_registro).toLocaleString() : '';
     let creadoPor = guia.creado_por;
     if (!creadoPor) {
@@ -889,7 +920,6 @@ function mostrarDetalle(idGuia) {
     }
     document.getElementById('det-creado-por').innerText = fechaCreacion ? `${creadoPor} (${fechaCreacion})` : creadoPor;
 
-    // "Modificado por": solo se muestra si la guía tuvo alguna modificación.
     const rowModificado = document.getElementById('row-modificado-por');
     if (guia.modificado_por) {
         document.getElementById('det-modificado-por').innerText = `${guia.modificado_por} (${new Date(guia.fecha_modificacion).toLocaleString()})`;
@@ -978,6 +1008,7 @@ function generarTemplateTicket(guia) {
                         <p><b>N° TRASPASO:</b> ${textoTraspaso}</p>
                         <p><b>COSTO TOTAL:</b> ${costoFormat}</p>
                         <p><b>ESTADO:</b> ${guia.estado || 'Activo'}</p>
+                        <p><b>OBSERVACIONES:</b> ${guia.observaciones || '-'}</p>
                     </div>
                     <div class="print-qr-container">
                         <div style="text-align: center;">
@@ -1009,13 +1040,12 @@ function generarTemplateTicket(guia) {
     `;
 }
 
-// Espera a que TODAS las imágenes dentro de un contenedor terminen de cargar
 function esperarImagenes(contenedor) {
     const imgs = Array.from(contenedor.querySelectorAll('img'));
     const promesas = imgs.map(img => new Promise(resolve => {
         if (img.complete && img.naturalWidth !== 0) return resolve();
         img.onload  = () => resolve();
-        img.onerror = () => resolve(); // no bloquear si una imagen concreta falla
+        img.onerror = () => resolve(); 
     }));
     return Promise.race([
         Promise.all(promesas),
