@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Registro de Guías - Farmacias Chávez</title>
     
-    <!-- ETIQUETAS PWA PARA INSTALACIÓN MÓVIL -->
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d2340">
     <link rel="apple-touch-icon" href="logo chavez 3.png">
@@ -76,16 +75,7 @@
         .dropdown { position: relative; }
         .dropdown-menu { display: none; position: absolute; top: 100%; right: 0; background-color: #fff; min-width: 150px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); z-index: 100; border-radius: 4px; border: 1px solid #dee2e6; margin-top: 2px;}
         .dropdown-menu.show { display: block; }
-        
-        /* Modificador para abrir hacia arriba */
-        .dropdown-menu.dropup {
-            top: auto;
-            bottom: 100%;
-            margin-bottom: 2px;
-            margin-top: 0;
-            box-shadow: 0 -4px 12px rgba(0,0,0,0.2);
-        }
-
+        .dropdown-menu.dropup { top: auto; bottom: 100%; margin-bottom: 2px; margin-top: 0; box-shadow: 0 -4px 12px rgba(0,0,0,0.2); }
         .dropdown-menu a { color: #333; padding: 8px 15px; text-decoration: none; display: flex; align-items: center; gap: 8px; font-size: 13px;}
         .dropdown-menu a:hover { background-color: #f8f9fa; }
         
@@ -109,7 +99,6 @@
         .pdf-detail-msg { font-size: 13px; font-weight: bold; color: #198754; margin-bottom: 5px; display: block; }
 
         /* Tablas, Filtros y Paginación */
-        /* Margen de seguridad agregado a la tabla para el menú */
         .table-responsive { width: 100%; overflow-x: auto; overflow-y: visible; -webkit-overflow-scrolling: touch; padding-bottom: 80px;}
         .table-controls { display: flex; gap: 15px; margin-bottom: 15px; align-items: flex-end; flex-wrap: wrap;}
         .data-table { width: 100%; border-collapse: collapse; font-size: 13px; background: white; min-width: 700px;}
@@ -164,32 +153,24 @@
             #print-section * { visibility: visible; }
         }
 
-        /* =========================================
-           DISEÑO RESPONSIVE (MÓVILES Y TABLETS)
-           ========================================= */
+        /* DISEÑO RESPONSIVE */
         .mobile-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 998; }
         .mobile-overlay.show { display: block; }
 
         @media (max-width: 768px) {
             .sidebar { position: fixed; left: -250px; height: 100%; transition: left 0.3s ease; }
             .sidebar.open { left: 0; box-shadow: 4px 0 15px rgba(0,0,0,0.2); }
-            
             .content-wrapper { padding: 15px 15px; }
             .form-card { padding: 15px; }
             .page-header { flex-direction: column; align-items: flex-start; gap: 15px; }
-            
             .grid-2, .grid-3 { grid-template-columns: 1fr; gap: 15px; }
-            
             .table-controls { flex-direction: column; align-items: stretch; gap: 10px; }
             .table-controls > div { width: 100%; display: flex; flex-direction: column; }
-            
             .detalle-grid { grid-template-columns: 1fr; gap: 20px; }
             .detalle-row { flex-direction: column; gap: 5px; }
             .detalle-label { width: 100%; border-bottom: 1px solid #eee; padding-bottom: 3px;}
-            
             .detalle-qr-bar { border-left: none; border-top: 1px dashed #ccc; padding-top: 20px; padding-left: 0; flex-direction: row; justify-content: center; gap: 30px;}
             .qr-img { width: 90px; height: 90px; }
-            
             .form-group { width: 100% !important; } 
             .input-with-btn { flex-direction: column; }
             .input-with-btn button { width: 100%; }
@@ -198,7 +179,6 @@
 </head>
 <body>
 
-    <!-- OVERLAY DE LOGIN -->
     <div id="login-overlay">
         <div class="login-card">
             <img src="logo%20chavez%203.png" alt="Farmacias Chávez">
@@ -212,7 +192,6 @@
         </div>
     </div>
 
-    <!-- OVERLAY PARA MÓVILES -->
     <div id="mobile-overlay" class="mobile-overlay"></div>
 
     <aside class="sidebar">
@@ -227,7 +206,6 @@
 
     <main class="main-content">
         <header class="topbar">
-            <!-- Botón ID añadido para el menú móvil -->
             <div id="btn-menu-toggle" style="cursor: pointer; font-size: 24px; padding: 0 10px;">☰</div>
             <div class="user-info">
                 <span id="user-email-display">Usuario</span>
@@ -254,7 +232,6 @@
                             </select>
                         </div>
                     </div>
-                    <!-- CONTENEDOR RESPONSIVO PARA LA TABLA -->
                     <div class="table-responsive">
                         <table class="data-table">
                             <thead>
@@ -290,7 +267,6 @@
                             <button class="btn btn-success" id="btn-exportar-excel" style="height: 35px; flex: 1;">📊 Excel</button>
                         </div>
                     </div>
-                    <!-- CONTENEDOR RESPONSIVO PARA LA TABLA -->
                     <div class="table-responsive">
                         <table class="data-table" id="tabla-historico">
                             <thead>
@@ -321,6 +297,13 @@
                                 <div class="detalle-label">Costo Total:</div>
                                 <div id="det-costo-total" style="font-weight: bold; color: #198754; font-size: 16px;"></div>
                             </div>
+                            
+                            <!-- CAJA DE OBSERVACIONES RECIÉN AGREGADA -->
+                            <div class="detalle-row" style="margin-top: 25px; flex-direction: column; gap: 5px;">
+                                <div class="detalle-label" style="width: 100%;">Observaciones:</div>
+                                <div id="det-observaciones" style="font-style: italic; color: #555; background: #f8f9fa; padding: 10px; border-radius: 4px; border: 1px dashed #ccc; width: 100%;"></div>
+                            </div>
+
                         </div>
                         
                         <div>
@@ -389,7 +372,7 @@
                             <div class="form-group">
                                 <label>Dirección:</label>
                                 <select class="form-control" id="direccion">
-                                    <option value="">Seleccione dirección</option><option value="Agregar Dirección">Agregar Dirección...</option>
+                                    <option value="">Seleccione una dirección</option>
                                 </select>
                             </div>
                             <div class="form-group">
@@ -475,6 +458,12 @@
                                 <input type="hidden" id="numero_traspaso">
                                 <input type="hidden" id="cant_traspasos_pdf">
                             </div>
+                        </div>
+
+                        <!-- SECCIÓN DE OBSERVACIONES Y ORIGEN RECIÉN AGREGADA -->
+                        <div class="form-group" style="width: 100%; margin-top: 15px;">
+                            <label>Observaciones:</label>
+                            <textarea class="form-control" id="observaciones" rows="2" placeholder="Notas, comentarios o instrucciones adicionales..."></textarea>
                         </div>
 
                         <div class="form-group" style="width: 50%; margin-top: 15px;">
