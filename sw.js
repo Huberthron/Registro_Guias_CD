@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chavez-guias-v2'; // VERSIÓN ACTUALIZADA
+const CACHE_NAME = 'chavez-guias-v3'; // VERSIÓN ACTUALIZADA
 const urlsToCache = [
   './',
   './index.html',
@@ -6,15 +6,12 @@ const urlsToCache = [
   './logo chavez 3.png'
 ];
 
-// Instala el Service Worker y guarda en caché los archivos básicos
+// Instala el Service Worker y guarda en caché
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => {
-        return cache.addAll(urlsToCache);
-      })
+    caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache))
   );
-  self.skipWaiting(); // Fuerza la instalación inmediata
+  self.skipWaiting();
 });
 
 // Borra la caché vieja cuando se activa una nueva versión
@@ -23,22 +20,19 @@ self.addEventListener('activate', event => {
     caches.keys().then(cacheNames => {
       return Promise.all(
         cacheNames.map(cacheName => {
-          if (cacheName !== CACHE_NAME) {
-            return caches.delete(cacheName);
-          }
+          if (cacheName !== CACHE_NAME) return caches.delete(cacheName);
         })
       );
     })
   );
-  self.clients.claim(); // Toma el control de inmediato
+  self.clients.claim();
 });
 
 // Intercepta las peticiones de red
 self.addEventListener('fetch', event => {
   event.respondWith(
-    caches.match(event.request)
-      .then(response => {
-        return response || fetch(event.request);
-      })
+    caches.match(event.request).then(response => {
+      return response || fetch(event.request);
+    })
   );
 });
