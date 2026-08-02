@@ -6,7 +6,7 @@
     <title>Registro de Guías - Farmacias Chávez</title>
     
     <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#DDFB7C">
+    <meta name="theme-color" content="#05B2B4">
     <link rel="apple-touch-icon" href="logo chavez 3.png">
     
     <!-- FUENTE ELEGANTE Y MODERNA -->
@@ -16,22 +16,22 @@
 
     <style>
         :root {
-            /* PALETA DE COLORES "SOFT UI" */
-            --bg-sidebar: #DDFB7C; /* Verde Lima Vibrante */
-            --bg-sidebar-hover: rgba(255, 255, 255, 0.4);
+            /* NUEVA PALETA CELESTE VERDOSO (TEAL) */
+            --bg-sidebar: #05B2B4; /* Celeste medio verdoso moderno */
+            --bg-sidebar-hover: rgba(255, 255, 255, 0.15);
             --bg-active: #F4F7F6; /* Se iguala al fondo del body para el efecto desborde */
             --bg-body: #F4F7F6; /* Fondo general gris/azulado súper claro */
             
             --text-light: #ffffff;
             --text-dark: #121417; /* Casi negro para alto contraste */
-            --text-sidebar: #2A3600; /* Verde oscuro para el texto del menú */
+            --text-sidebar: #ffffff; /* Texto blanco para contrastar con el fondo celeste */
             --text-muted: #6F767E; /* Gris elegante para subtítulos */
             
             --border-color: #EFEFEF;
             
             /* BOTONES MODERNOS */
             --btn-primary: #1A1D1F; 
-            --btn-success: #3E945D;
+            --btn-success: #05B2B4; /* Ajustado al nuevo color principal */
             --btn-cancel: #E25E66;
             --btn-info: #2B7A4B;
             
@@ -47,17 +47,17 @@
         body { display: flex; height: 100vh; background-color: var(--bg-body); overflow: hidden; color: var(--text-dark); }
 
         /* LOGIN OVERLAY MODERNO */
-        #login-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(221, 251, 124, 0.95); backdrop-filter: blur(10px); display: flex; justify-content: center; align-items: center; z-index: 9999; padding: 20px;}
+        #login-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(5, 178, 180, 0.95); backdrop-filter: blur(10px); display: flex; justify-content: center; align-items: center; z-index: 9999; padding: 20px;}
         .login-card { background: white; padding: 50px 40px; border-radius: var(--card-radius); box-shadow: var(--shadow-hover); width: 100%; max-width: 420px; text-align: center; border: 1px solid rgba(255,255,255,0.5); }
         .login-card img { max-width: 200px; margin-bottom: 25px; filter: drop-shadow(0px 4px 6px rgba(0,0,0,0.05));}
         .login-card h2 { font-weight: 800; color: var(--text-dark); margin-bottom: 25px; font-size: 24px; letter-spacing: -0.5px;}
         .login-card input { width: 100%; padding: 16px; margin-bottom: 15px; border: 2px solid #F0F2F4; border-radius: var(--input-radius); font-size: 15px; font-weight: 600; background: #FAFBFC; transition: 0.3s;}
-        .login-card input:focus { outline: none; border-color: var(--bg-sidebar); background: white; box-shadow: 0 0 0 4px rgba(221, 251, 124, 0.3); }
+        .login-card input:focus { outline: none; border-color: var(--bg-sidebar); background: white; box-shadow: 0 0 0 4px rgba(5, 178, 180, 0.2); }
         .login-card button { width: 100%; padding: 16px; background: var(--btn-primary); color: white; border: none; border-radius: var(--btn-radius); font-size: 16px; font-weight: 800; cursor: pointer; transition: 0.3s; margin-top: 10px;}
         .login-card button:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(26, 29, 31, 0.2); }
 
         /* =========================================
-           SIDEBAR Y EFECTO DE DESBORDE AL BLANCO
+           SIDEBAR Y EFECTO DE DESBORDE AL BLANCO (CORREGIDO)
            ========================================= */
         .sidebar { 
             width: 270px; 
@@ -66,15 +66,15 @@
             flex-direction: column; 
             flex-shrink: 0; 
             z-index: 1000; 
-            /* Se quita el borde derecho para que sea plano contra el contenido */
-            box-shadow: 4px 0 24px rgba(0,0,0,0.03);
+            /* Sombra lateral eliminada para evitar los "parches" grises en las curvas */
         }
         .sidebar-header { padding: 40px 20px 20px 20px; text-align: center; }
-        .sidebar-header img { max-width: 170px; filter: brightness(0) opacity(0.85); }
+        /* Volvemos el logo blanco/claro para que contraste bien con el celeste */
+        .sidebar-header img { max-width: 170px; filter: brightness(0) invert(1) opacity(0.95); }
         
         .nav-menu { 
             list-style: none; 
-            padding: 10px 0 10px 15px; /* Empuja los ítems desde la izquierda */
+            padding: 10px 0 10px 15px; 
         }
         .nav-menu li { 
             padding: 14px 20px; 
@@ -85,16 +85,16 @@
             display: flex; 
             align-items: center; 
             gap: 12px; 
-            margin: 8px 0; /* Cero margen a la derecha para que toque el borde */
-            border-radius: 25px 0 0 25px; /* Redondo solo a la izquierda */
+            margin: 8px 0; 
+            border-radius: 25px 0 0 25px; 
             transition: background-color 0.3s ease, color 0.3s ease;
-            position: relative; /* Necesario para los pseudo-elementos */
+            position: relative; 
         }
         .nav-menu li:hover:not(.active) { background-color: var(--bg-sidebar-hover); }
         
-        /* Ítem Activo con !important para anular cualquier estilo en línea */
+        /* Ítem Activo con degradado de izquierda a derecha para fusionarse suavemente */
         .nav-menu li.active { 
-            background-color: var(--bg-active) !important; 
+            background: linear-gradient(90deg, rgba(244, 247, 246, 0.5) 0%, var(--bg-active) 100%) !important;
             color: var(--text-dark) !important; 
         }
 
@@ -122,7 +122,20 @@
 
         /* CONTENIDO PRINCIPAL */
         .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; position: relative;}
-        .topbar { background-color: transparent; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100;}
+        
+        /* CORRECCIÓN TOPBAR: Fondo vidrio esmerilado para que no choque el texto al hacer scroll */
+        .topbar { 
+            background-color: rgba(244, 247, 246, 0.92); 
+            backdrop-filter: blur(8px);
+            padding: 15px 40px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            position: sticky; 
+            top: 0; 
+            z-index: 900; 
+            border-bottom: 1px solid rgba(0,0,0,0.03);
+        }
         .topbar .user-info { color: var(--text-muted); font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 15px;}
         .content-wrapper { padding: 10px 40px 40px 40px; max-width: 1400px; margin: 0 auto; width: 100%;}
         
@@ -141,7 +154,7 @@
         .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.12); }
         .btn:active { transform: translateY(0); }
         .btn-primary { background-color: var(--btn-primary); } 
-        .btn-success { background-color: var(--bg-sidebar); color: var(--text-sidebar); } 
+        .btn-success { background-color: var(--bg-sidebar); color: var(--text-light); } /* Celeste y texto blanco */
         .btn-danger { background-color: var(--btn-cancel); }
         .btn-info { background-color: #E8F0FE; color: #1C4D82; box-shadow: none;} 
         .btn-info:hover { background-color: #D2E3FC; box-shadow: none;}
@@ -154,18 +167,16 @@
         .btn-sm { padding: 6px 14px; font-size: 12px; }
 
         /* =========================================
-           CORRECCIÓN DEL MENÚ DROPDOWN
+           MENÚ DROPDOWN DE LA TABLA
            ========================================= */
         .btn-group { 
             display: inline-flex; 
             align-items: stretch; 
             border-radius: var(--btn-radius); 
             box-shadow: 0 4px 12px rgba(0,0,0,0.06);
-            position: relative; /* Asegura el drop down */
+            position: relative; 
         }
         .btn-group .btn { border-radius: 0; box-shadow: none; }
-        
-        /* Devolvemos las curvas a los bordes exteriores de los botones */
         .btn-group .btn:first-child {
             border-top-left-radius: var(--btn-radius);
             border-bottom-left-radius: var(--btn-radius);
@@ -185,13 +196,12 @@
         .dropdown-menu.dropup { top: auto; bottom: 100%; margin-bottom: 8px; margin-top: 0; box-shadow: 0 -15px 35px rgba(0,0,0,0.1); }
         .dropdown-menu a { color: var(--text-dark); padding: 10px 15px; text-decoration: none; display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; border-radius: 10px; transition: 0.2s;}
         .dropdown-menu a:hover { background-color: #F4F7F6; color: var(--btn-primary);}
-        /* ========================================= */
         
         /* FORMULARIOS BURBUJEANTES */
         .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px;}
         .form-group label { font-size: 12px; font-weight: 800; color: #8C949D; text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: center; gap: 5px; margin-left: 4px;}
         .form-control { padding: 14px 18px; border: 2px solid #EAECEF; border-radius: var(--input-radius); font-size: 15px; font-weight: 600; width: 100%; background-color: #FAFBFC; transition: all 0.2s; color: var(--text-dark);}
-        .form-control:focus { outline: none; border-color: var(--bg-sidebar); background-color: #fff; box-shadow: 0 0 0 4px rgba(221, 251, 124, 0.2); }
+        .form-control:focus { outline: none; border-color: var(--bg-sidebar); background-color: #fff; box-shadow: 0 0 0 4px rgba(5, 178, 180, 0.2); }
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; }
         .grid-3 { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 25px; }
         
@@ -243,7 +253,7 @@
         .qr-title { font-size: 11px; font-weight: 800; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;}
         .qr-img { width: 110px; height: 110px; border-radius: 12px; }
 
-        .app-footer { text-align: center; padding: 30px; color: #A0AAB5; font-size: 13px; font-weight: 700; margin-top: auto; }
+        .app-footer { text-align: center; padding: 30px; color: #A0AAB5; font-size: 13px; font-weight: 600; margin-top: auto; }
 
         /* ESTILOS GLOBALES PARA EL TICKET (Se mantienen para impresión) */
         .print-container { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; font-family: Arial, sans-serif; }
@@ -271,7 +281,7 @@
         .mobile-overlay.show { display: block; }
 
         @media (max-width: 768px) {
-            .sidebar { position: fixed; left: -280px; height: 100%; transition: left 0.4s cubic-bezier(0.16, 1, 0.3, 1); border-radius: 0; border-top-right-radius: 30px; border-bottom-right-radius: 30px;}
+            .sidebar { position: fixed; left: -280px; height: 100%; transition: left 0.4s cubic-bezier(0.16, 1, 0.3, 1); border-radius: 0;}
             .sidebar.open { left: 0; box-shadow: 10px 0 30px rgba(0,0,0,0.1); }
             .content-wrapper { padding: 10px 20px 30px 20px; }
             .form-card { padding: 20px; border-radius: 20px;}
@@ -315,7 +325,6 @@
         <ul class="nav-menu" id="mainMenu">
             <li class="active" data-target="view-mis-envios">📦 Mis envíos</li>
             <li data-target="view-historico">📋 Historico de Guías</li>
-            <!-- BOTÓN DE AUDITORÍA SIN ESTILOS INLINE -->
             <li id="menu-auditoria" data-target="view-auditoria" style="display: none;">🕵️‍♂️ Auditoría (Admin)</li>
         </ul>
     </aside>
@@ -395,7 +404,6 @@
                 </div>
             </div>
 
-            <!-- VISTA DE AUDITORÍA -->
             <div id="view-auditoria" class="view-section">
                 <h1 class="page-title" style="margin-bottom: 25px;">🕵️‍♂️ Auditoría del Sistema</h1>
                 <div class="form-card">
@@ -565,7 +573,7 @@
                             </div>
                             <div class="form-group">
                                 <label style="color: var(--btn-success);">Costo Total Aprobado (Bs)</label>
-                                <input type="text" class="form-control" id="costo_total" readonly style="font-weight: 900; color: var(--btn-success); background: #fff; font-size: 20px; border-color: #C3E6CB; box-shadow: 0 4px 10px rgba(43,122,75,0.1);">
+                                <input type="text" class="form-control" id="costo_total" readonly style="font-weight: 900; color: var(--btn-success); background: #fff; font-size: 20px; border-color: #C3E6CB; box-shadow: 0 4px 10px rgba(5,178,180,0.1);">
                             </div>
                         </div>
 
