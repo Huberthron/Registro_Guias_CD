@@ -393,6 +393,9 @@ function configurarNavegacion() {
     });
 }
 
+// ====================================================
+// ARREGLO AQUÍ: SOLO SE ABRE HACIA ARRIBA EN EL ÚLTIMO REGISTRO
+// ====================================================
 window.toggleDropdown = function(e) {
     e.preventDefault(); e.stopPropagation();
     const btn = e.currentTarget;
@@ -414,7 +417,8 @@ window.toggleDropdown = function(e) {
             const rows = Array.from(tbody.children);
             const rowIndex = rows.indexOf(tr);
             
-            if (rowIndex >= rows.length - 2 && rows.length > 2) {
+            // Condición estricta: únicamente en la última fila (rows.length - 1)
+            if (rowIndex === rows.length - 1 && rows.length > 1) {
                 menu.classList.add('dropup');
             } else {
                 menu.classList.remove('dropup');
