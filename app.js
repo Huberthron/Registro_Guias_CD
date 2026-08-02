@@ -66,6 +66,33 @@ function handleSession(session) {
 }
 
 // ==========================================
+// REGLAS DE UI PARA TRANSPORTISTAS EXTERNOS
+// ==========================================
+function aplicarReglasTransporte() {
+    if (!userSession) return;
+    const email = userSession.user.email.toLowerCase();
+    const selectTransporte = document.getElementById('transporte');
+    
+    // Si es una empresa externa, fijar su nombre y bloquear el selector
+    if (email.includes('@bc-plus.com')) {
+        ensureOptionExists('transporte', 'BC plus');
+        selectTransporte.value = 'BC plus';
+        selectTransporte.disabled = true;
+    } else if (email.includes('@moxbor.com')) {
+        ensureOptionExists('transporte', 'Moxbor (Osyuaa)');
+        selectTransporte.value = 'Moxbor (Osyuaa)';
+        selectTransporte.disabled = true;
+    } else if (email.includes('@thunupaxpress.com')) {
+        ensureOptionExists('transporte', 'Thunuppa Xpress');
+        selectTransporte.value = 'Thunuppa Xpress';
+        selectTransporte.disabled = true;
+    } else {
+        // Personal interno de Chávez o Admin tienen libertad total
+        selectTransporte.disabled = false;
+    }
+}
+
+// ==========================================
 // INICIALIZACIÓN DE LA APLICACIÓN
 // ==========================================
 function iniciarApp() {
@@ -138,6 +165,9 @@ function configurarNavegacion() {
         document.getElementById('cant_entregas_pdf').value = 0;
         document.getElementById('cant_traspasos_pdf').value = 0;
         
+        // Aplica el candado a la empresa de transporte si es externo
+        aplicarReglasTransporte();
+        
         if(window.ejecutarCalculo) window.ejecutarCalculo();
 
         menuItems.forEach(i => i.classList.remove('active')); 
@@ -162,7 +192,6 @@ function configurarNavegacion() {
     });
 }
 
-// CÁLCULO INTELIGENTE DE MENÚ DESPLEGABLE BASADO EN LA FILA
 window.toggleDropdown = function(e) {
     e.preventDefault(); e.stopPropagation();
     const btn = e.currentTarget;
@@ -413,7 +442,7 @@ function renderTablaMisEnvios() {
     const guiasActivas = listaDeGuias.filter(g => g.estado !== 'Eliminado');
 
     if (guiasActivas.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No hay guías activas.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No hay guías activas para mostrar.</td></tr>';
         document.getElementById('pag-mis-envios').innerHTML = '';
         return;
     }
@@ -429,22 +458,32 @@ function renderTablaMisEnvios() {
         const estadoGuia = (guia.estado || '').toLowerCase();
         const isCompletado = estadoGuia === 'completado';
         
+        const isOwner = userSession && guia.user_id === userSession.user.id;
+        const isAdmin = userSession && userSession.user.email === 'hanez@farmaciaschavez.com.bo';
+        const canEdit = isOwner || isAdmin;
+        
         let badgeEnvio = '<span class="badge badge-warning badge-resplandor">En Camino</span>';
         if (isCompletado) badgeEnvio = '<span class="badge badge-success">Completado</span>';
 
         let opcionesDesplegables = `<a href="#" class="btn-accion-ver" data-id="${guia.id}">👁 Ver Detalle</a>`;
         
-        if (!isCompletado) {
+        if (!canEdit) {
             opcionesDesplegables += `
-                <a href="#" onclick="editarGuia('${guia.id}')">✏️ Editar</a>
-                <a href="#" onclick="eliminarGuia('${guia.id}')">🗑️ Eliminar</a>
-                <a href="#" onclick="marcarCompletado('${guia.id}')">✅ Marcar Completado</a>
+                <span style="padding: 8px 15px; color: #999; font-size: 12px; display: flex; align-items: center; gap: 8px; cursor: not-allowed; background: #f8f9fa;">
+                    <i style="font-style: normal;">🔒</i> Solo Vista (No es tuya)
+                </span>
             `;
-        } else {
+        } else if (isCompletado) {
             opcionesDesplegables += `
                 <span style="padding: 8px 15px; color: #999; font-size: 12px; display: flex; align-items: center; gap: 8px; cursor: not-allowed; background: #f8f9fa;">
                     <i style="font-style: normal;">🔒</i> Modificación Bloqueada
                 </span>
+            `;
+        } else {
+            opcionesDesplegables += `
+                <a href="#" onclick="editarGuia('${guia.id}')">✏️ Editar</a>
+                <a href="#" onclick="eliminarGuia('${guia.id}')">🗑️ Eliminar</a>
+                <a href="#" onclick="marcarCompletado('${guia.id}')">✅ Marcar Completado</a>
             `;
         }
 
@@ -579,6 +618,16 @@ function exportarExcel() {
 // MÓDULO 4: FUNCIONES CRUD EXTRA
 // ==========================================
 window.marcarCompletado = async function(id) {
+    const guia = listaDeGuias.find(g => g.id === id);
+    if(!guia) return;
+    
+    const isOwner = userSession && guia.user_id === userSession.user.id;
+    const isAdmin = userSession && userSession.user.email === 'hanez@farmaciaschavez.com.bo';
+    if(!isOwner && !isAdmin) {
+        alert('🔒 Acción denegada: Solo el creador de la guía o el administrador general pueden marcarla como completada.');
+        return;
+    }
+
     if(!confirm('¿Marcar esta guía como Completada?')) return;
     try {
         const { error } = await supabaseClient.from('guias').update({ estado: 'Completado', modificado_por: userSession.user.email, fecha_modificacion: new Date().toISOString() }).eq('id', id);
@@ -588,9 +637,17 @@ window.marcarCompletado = async function(id) {
 
 window.eliminarGuia = async function(id) {
     const guia = listaDeGuias.find(g => g.id === id);
+    if(!guia) return;
+
+    const isOwner = userSession && guia.user_id === userSession.user.id;
+    const isAdmin = userSession && userSession.user.email === 'hanez@farmaciaschavez.com.bo';
+    if(!isOwner && !isAdmin) {
+        alert('🔒 Acción denegada: Solo el creador de la guía o el administrador general pueden eliminarla.');
+        return;
+    }
+
     const estadoGuia = (guia.estado || '').toLowerCase();
-    
-    if(guia && estadoGuia === 'completado') {
+    if(estadoGuia === 'completado') {
         alert('🔒 Acción denegada: No se puede eliminar una guía que ya está completada.');
         return;
     }
@@ -606,8 +663,14 @@ window.editarGuia = function(id) {
     const guia = listaDeGuias.find(g => g.id === id);
     if(!guia) return;
 
+    const isOwner = userSession && guia.user_id === userSession.user.id;
+    const isAdmin = userSession && userSession.user.email === 'hanez@farmaciaschavez.com.bo';
+    if(!isOwner && !isAdmin) {
+        alert('🔒 Acción denegada: Solo el creador de la guía o el administrador general pueden editarla.');
+        return;
+    }
+
     const estadoGuia = (guia.estado || '').toLowerCase();
-    
     if(estadoGuia === 'completado') {
         alert('🔒 Acción denegada: Esta guía ya ha sido completada y no admite modificaciones.');
         return;
@@ -646,6 +709,9 @@ window.editarGuia = function(id) {
     
     document.getElementById('alerta_pdf_entrega').style.display = 'none';
     document.getElementById('alerta_pdf_traspaso').style.display = 'none';
+
+    // Aplica el candado si el editor es un transportista
+    aplicarReglasTransporte();
 
     if(window.ejecutarCalculo) window.ejecutarCalculo();
 
@@ -711,7 +777,7 @@ async function manejarEnvioGuia(e) {
             direccion: document.getElementById('direccion').value,
             link_google_maps: document.getElementById('link_google_maps').value,
             sucursal: document.getElementById('origen').value,
-            transporte: document.getElementById('transporte').value,
+            transporte: document.getElementById('transporte').value, // Lee correctamente aunque esté "disabled"
             telefono: document.getElementById('telefono').value,
             attn: document.getElementById('attn').value,
             tipo_empaque: document.getElementById('tipo_empaque').value,
@@ -966,7 +1032,6 @@ function generarTemplateTicket(guia) {
     let waPhone = (guia.telefono || '').replace(/\D/g, ''); 
     if (waPhone.length > 0 && waPhone.length <= 8) waPhone = '591' + waPhone;
     
-    // TAMAÑO DEL QR ACHICADO (DE 120 A 100) PARA QUE ENTREN 3 COLUMNAS
     let urlQRPrint = 'https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=SinTelefono';
     if (waPhone.length > 0) { urlQRPrint = `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent('https://wa.me/' + waPhone)}`; }
 
@@ -1058,7 +1123,6 @@ async function imprimirGuia(idGuia) {
 
     const template = generarTemplateTicket(guia);
     
-    // POBLAMOS LOS 3 TICKETS (ETIQUETAS)
     const ticket1 = document.getElementById('ticket-1');
     const ticket2 = document.getElementById('ticket-2');
     const ticket3 = document.getElementById('ticket-3');
