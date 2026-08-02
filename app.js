@@ -11,6 +11,9 @@ if (window.pdfjsLib) {
 
 let listaDeGuias = [];
 let userSession = null;
+let perfilUsuario = null; // NUEVA VARIABLE PARA EL PERFIL (Rol y Empresa)
+let transportesActivos = []; // PARA ALMACENAR EL CATÁLOGO DE LA BD
+
 let currentPageMisEnvios = 1; let itemsPerPageMisEnvios = 10;
 let currentPageHistorico = 1; let itemsPerPageHistorico = 10;
 
@@ -19,7 +22,7 @@ let traspasosArray = [];
 let alertasDeRetrasoMostradas = false; 
 
 // ==========================================
-// MÓDULO DE AUTENTICACIÓN (LOGIN)
+// MÓDULO DE AUTENTICACIÓN Y PERFIL DINÁMICO
 // ==========================================
 document.addEventListener('DOMContentLoaded', async () => {
     const { data: { session } } = await supabaseClient.auth.getSession();
@@ -50,12 +53,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 });
 
-function handleSession(session) {
+async function handleSession(session) {
     userSession = session;
     const overlay = document.getElementById('login-overlay');
     if (session) {
         overlay.style.display = 'none';
         document.getElementById('user-email-display').innerText = session.user.email;
+        
+        // MAGIA: Obtenemos el ROL y la EMPRESA del usuario desde nuestra nueva tabla maestra
+        const { data: perfil } = await supabaseClient
+            .from('perfiles_usuarios')
+            .select('*, proveedores_transporte(nombre_empresa)')
+            .eq('id', session.user.id)
+            .single();
+            
+        perfilUsuario = perfil || { rol: 'Desconocido' };
+        
         iniciarApp();
     } else {
         overlay.style.display = 'flex';
@@ -64,6 +77,35 @@ function handleSession(session) {
         document.getElementById('btn-submit-login').innerText = 'Iniciar Sesión';
         document.getElementById('btn-submit-login').disabled = false;
         alertasDeRetrasoMostradas = false;
+        perfilUsuario = null;
+    }
+}
+
+// ==========================================
+// DESCARGAR TRANSPORTES DESDE LA BASE DE DATOS
+// ==========================================
+async function cargarTransportes() {
+    const { data, error } = await supabaseClient.from('proveedores_transporte').select('*').eq('estado', 'Activo');
+    if (!error && data) {
+        transportesActivos = data;
+        const select = document.getElementById('transporte');
+        select.innerHTML = '<option value="">Seleccione empresa</option>';
+        
+        // Rellenar dinámicamente
+        data.forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t.nombre_empresa;
+            opt.text = t.nombre_empresa;
+            select.appendChild(opt);
+        });
+        
+        // Solo el Admin y Farmacia pueden agregar nuevas flotas
+        if (perfilUsuario && (perfilUsuario.rol === 'Admin' || perfilUsuario.rol === 'Farmacia')) {
+            const optNueva = document.createElement('option');
+            optNueva.value = 'Agregar Transporte';
+            optNueva.text = 'Agregar Transporte...';
+            select.appendChild(optNueva);
+        }
     }
 }
 
@@ -119,24 +161,18 @@ function verificarRetrasos(guias) {
 }
 
 // ==========================================
-// REGLAS DE UI PARA TRANSPORTISTAS EXTERNOS
+// REGLAS DE UI PARA TRANSPORTISTAS (DINÁMICO)
 // ==========================================
 function aplicarReglasTransporte() {
-    if (!userSession) return;
-    const email = userSession.user.email.toLowerCase();
+    if (!perfilUsuario) return;
     const selectTransporte = document.getElementById('transporte');
     
-    if (email.includes('@bc-plus.com')) {
-        ensureOptionExists('transporte', 'BC plus');
-        selectTransporte.value = 'BC plus';
-        selectTransporte.disabled = true;
-    } else if (email.includes('@moxbor.com')) {
-        ensureOptionExists('transporte', 'Moxbor (Osyuaa)');
-        selectTransporte.value = 'Moxbor (Osyuaa)';
-        selectTransporte.disabled = true;
-    } else if (email.includes('@thunupaxpress.com')) {
-        ensureOptionExists('transporte', 'Thunuppa Xpress');
-        selectTransporte.value = 'Thunuppa Xpress';
+    // Si el sistema detecta que el usuario tiene el Rol de Transportista
+    // busca su empresa en el catálogo y bloquea la casilla automáticamente
+    if (perfilUsuario.rol === 'Transportista' && perfilUsuario.proveedores_transporte) {
+        const nombreEmpresa = perfilUsuario.proveedores_transporte.nombre_empresa;
+        ensureOptionExists('transporte', nombreEmpresa);
+        selectTransporte.value = nombreEmpresa;
         selectTransporte.disabled = true;
     } else {
         selectTransporte.disabled = false;
@@ -146,8 +182,9 @@ function aplicarReglasTransporte() {
 // ==========================================
 // INICIALIZACIÓN DE LA APLICACIÓN
 // ==========================================
-function iniciarApp() {
+async function iniciarApp() {
     solicitarPermisoNotificaciones();
+    await cargarTransportes(); // Esperamos a que baje el catálogo de la BD
     configurarNavegacion();
     initListasDesplegables();
     initCalculadoraTarifas();
@@ -306,6 +343,7 @@ function initCalculadoraTarifas() {
         let total = 0;
         let pesoAUsar = Math.max(pesoKg, pesoVol); 
 
+        // Puedes dinamizar estas tarifas más adelante creando otra tabla DIM
         if (transporte === 'Thunuppa Xpress') {
             containerPesos.style.display = 'none';
             total = (cant * 55);
@@ -334,7 +372,7 @@ function initCalculadoraTarifas() {
 }
 
 // ==========================================
-// MÓDULO DE LISTAS INTERACTIVAS (TAGS)
+// MÓDULO DE LISTAS INTERACTIVAS Y DROPDOWNS
 // ==========================================
 function initTagsInteractivos() {
     const btnEntrega = document.getElementById('btn_add_entrega');
@@ -391,8 +429,111 @@ function renderTags(type) {
     hiddenInput.value = array.join(', ');
 }
 
+// INYECCIÓN DINÁMICA DE NUEVOS TRANSPORTES A LA BD
+function initListasDesplegables() {
+    const destinoSelect = document.getElementById('destino');
+    const direccionSelect = document.getElementById('direccion');
+    const linkInput = document.getElementById('link_google_maps');
+    const transporteSelect = document.getElementById('transporte');
+    const empaqueSelect = document.getElementById('tipo_empaque');
+    const origenSelect = document.getElementById('origen');
+
+    if (destinoSelect && direccionSelect) {
+        destinoSelect.addEventListener('change', (e) => {
+            if (e.target.value === 'Agregar Destino') {
+                const nuevo = prompt("Ingrese el nuevo destino:");
+                if (nuevo) { const opt = document.createElement('option'); opt.value = nuevo; opt.text = nuevo; opt.selected = true; e.target.add(opt, e.target.options[e.target.options.length - 1]); } else { e.target.value = ""; }
+            }
+            
+            const val = e.target.value;
+            direccionSelect.innerHTML = '<option value="">Seleccione una dirección</option>';
+            linkInput.value = ''; 
+            
+            if (val === 'La Paz') {
+                direccionSelect.innerHTML += '<option value="Calle 27 Cota Cota, Zona Sur">Calle 27 Cota Cota, Zona Sur</option>';
+                direccionSelect.innerHTML += '<option value="Av. Ballivián C/N°16 Suc. Autofarmacia">Av. Ballivián C/N°16 Suc. Autofarmacia</option>';
+            } else if (val === 'Santa Cruz') {
+                direccionSelect.innerHTML += '<option value="Parque Industrial Latinoamericano U.V. 107, M19">Parque Industrial Latinoamericano U.V. 107, M19</option>';
+                direccionSelect.innerHTML += '<option value="Av. banzer 4to y 5to anillo, Suc. Cristo Redentor">Av. banzer 4to y 5to anillo, Suc. Cristo Redentor</option>';
+            }
+            
+            direccionSelect.innerHTML += '<option value="Agregar Dirección">Agregar Dirección...</option>';
+        });
+        
+        direccionSelect.addEventListener('change', (e) => {
+            const val = e.target.value;
+            
+            if (val === 'Calle 27 Cota Cota, Zona Sur') {
+                linkInput.value = 'https://maps.app.goo.gl/58Wa1YXmUwqtSqym6';
+            } else if (val === 'Av. Ballivián C/N°16 Suc. Autofarmacia') {
+                linkInput.value = 'https://maps.app.goo.gl/AysYnedA4Eas9iHH6';
+            } else if (val === 'Parque Industrial Latinoamericano U.V. 107, M19') {
+                linkInput.value = 'https://maps.app.goo.gl/xVKgoSjXbgRk1t7E8';
+            } else if (val === 'Av. banzer 4to y 5to anillo, Suc. Cristo Redentor') {
+                linkInput.value = 'https://maps.app.goo.gl/a8chzDH3MK9BHKpS9';
+            } else if (val === 'Agregar Dirección') { 
+                const nueva = prompt("Ingrese la nueva dirección:"); 
+                if (nueva) { 
+                    const opt = document.createElement('option'); opt.value = nueva; opt.text = nueva; opt.selected = true; e.target.add(opt, e.target.options[e.target.options.length - 1]); 
+                } else { 
+                    e.target.value = ""; 
+                }
+                linkInput.value = ''; 
+            }
+        });
+    }
+
+    if (transporteSelect) {
+        transporteSelect.addEventListener('change', async (e) => {
+            if (e.target.value === 'Agregar Transporte') { 
+                const nuevoT = prompt("Ingrese el nombre de la nueva empresa de transporte:"); 
+                if (nuevoT) { 
+                    const dominio = prompt(`Ingrese el dominio de correo para ${nuevoT} (ej: transportesrapidos.com):`);
+                    if (dominio) {
+                        // INSERTA DIRECTAMENTE EN LA BASE DE DATOS MAESTRA
+                        const { error } = await supabaseClient.from('proveedores_transporte').insert([{nombre_empresa: nuevoT, dominio_autorizado: dominio}]);
+                        if (!error) {
+                            await cargarTransportes(); // Refresca la lista
+                            document.getElementById('transporte').value = nuevoT;
+                            alert("Transporte agregado exitosamente al catálogo oficial.");
+                        } else {
+                            alert("Error al guardar en BD: " + error.message);
+                            e.target.value = "";
+                        }
+                    } else { e.target.value = ""; }
+                } else { e.target.value = ""; } 
+            }
+        });
+    }
+
+    if (empaqueSelect) {
+        empaqueSelect.addEventListener('change', (e) => {
+            if (e.target.value === 'Agregar otro') {
+                const nuevoEmpaque = prompt("Ingrese el nuevo tipo de empaque:");
+                if (nuevoEmpaque) {
+                    const valorMayuscula = nuevoEmpaque.toUpperCase();
+                    const opt = document.createElement('option');
+                    opt.value = valorMayuscula;
+                    opt.text = valorMayuscula;
+                    opt.selected = true;
+                    e.target.add(opt, e.target.options[e.target.options.length - 1]);
+                } else { e.target.value = "CAJA"; }
+            }
+        });
+    }
+
+    if (origenSelect) {
+        origenSelect.addEventListener('change', (e) => {
+            if (e.target.value === 'Agregar otro Origen') {
+                const nuevo = prompt("Ingrese la ciudad o punto de Origen:");
+                if (nuevo) { const opt = document.createElement('option'); opt.value = nuevo; opt.text = nuevo; opt.selected = true; e.target.add(opt, e.target.options[e.target.options.length - 1]); } else { e.target.value = "Santa Cruz"; }
+            }
+        });
+    }
+}
+
 // ==========================================
-// MÓDULO DE LECTURA DE PDFs EN NAVEGADOR
+// LECTURA DE PDF
 // ==========================================
 function initLecturaPDFs() {
     const fileEntrega = document.getElementById('file_pdf_entrega');
@@ -528,8 +669,9 @@ function renderTablaMisEnvios() {
         const estadoGuia = (guia.estado || '').toLowerCase();
         const isCompletado = estadoGuia === 'completado';
         
+        // EVALUACIÓN DE ROLES DESDE EL PERFIL DE SUPABASE
         const isOwner = userSession && guia.user_id === userSession.user.id;
-        const isAdmin = userSession && userSession.user.email === 'hanez@farmaciaschavez.com.bo';
+        const isAdmin = perfilUsuario && perfilUsuario.rol === 'Admin';
         const canEdit = isOwner || isAdmin;
         
         let badgeEnvio = '<span class="badge badge-warning badge-resplandor">En Camino</span>';
@@ -537,8 +679,6 @@ function renderTablaMisEnvios() {
 
         let opcionesDesplegables = `<a href="#" class="btn-accion-ver" data-id="${guia.id}">👁 Ver Detalle</a>`;
         
-        // LÓGICA REVISADA: Cualquiera que pueda verla, puede RECIBIRLA, 
-        // pero los botones de Editar y Eliminar solo los ve el dueño/admin.
         if (isCompletado) {
             opcionesDesplegables += `
                 <span style="padding: 8px 15px; color: #999; font-size: 12px; display: flex; align-items: center; gap: 8px; cursor: not-allowed; background: #f8f9fa;">
@@ -546,13 +686,12 @@ function renderTablaMisEnvios() {
                 </span>
             `;
         } else if (!canEdit) {
-            // No es el dueño, pero como puede verla, puede RECIBIRLA. 
-            // Ocultamos Editar y Eliminar.
+            // Si el perfil no es Admin ni Creador, pero tiene acceso (por RLS), puede recibirla
             opcionesDesplegables += `
                 <a href="#" onclick="marcarCompletado('${guia.id}')">✅ Recibir y Completar</a>
             `;
         } else {
-            // Eres el creador o Admin: Ves todo.
+            // Si es Admin o Creador, control total
             opcionesDesplegables += `
                 <a href="#" onclick="editarGuia('${guia.id}')">✏️ Editar</a>
                 <a href="#" onclick="eliminarGuia('${guia.id}')">🗑️ Eliminar</a>
@@ -700,16 +839,13 @@ window.marcarCompletado = async function(id) {
         return;
     }
 
-    // ABRIR POP-UP PARA OBSERVACIONES
     let textoObservacion = prompt(
         "¿Deseas registrar alguna observación al recibir la guía? (Ej: 'Cajas rotas', 'Faltó mercancía').\n\nDeja el espacio en blanco y presiona Aceptar si todo llegó perfecto.\nPresiona Cancelar para abortar.", 
         guia.observaciones || ""
     );
 
-    // Si el usuario presiona el botón "Cancelar" del pop-up, abortamos la función
     if (textoObservacion === null) return; 
 
-    // Concatenamos si ya había un comentario previo, para no borrar la historia
     let obsFinal = guia.observaciones || '';
     if (textoObservacion.trim() !== '') {
         if (obsFinal !== '' && obsFinal !== textoObservacion) {
@@ -735,7 +871,7 @@ window.eliminarGuia = async function(id) {
     if(!guia) return;
 
     const isOwner = userSession && guia.user_id === userSession.user.id;
-    const isAdmin = userSession && userSession.user.email === 'hanez@farmaciaschavez.com.bo';
+    const isAdmin = perfilUsuario && perfilUsuario.rol === 'Admin';
     if(!isOwner && !isAdmin) {
         alert('🔒 Acción denegada: Solo el creador de la guía o el administrador general pueden eliminarla.');
         return;
@@ -759,7 +895,7 @@ window.editarGuia = function(id) {
     if(!guia) return;
 
     const isOwner = userSession && guia.user_id === userSession.user.id;
-    const isAdmin = userSession && userSession.user.email === 'hanez@farmaciaschavez.com.bo';
+    const isAdmin = perfilUsuario && perfilUsuario.rol === 'Admin';
     if(!isOwner && !isAdmin) {
         alert('🔒 Acción denegada: Solo el creador de la guía o el administrador general pueden editarla.');
         return;
@@ -923,94 +1059,6 @@ async function manejarEnvioGuia(e) {
         alert('Ocurrió un error: ' + error.message);
     } finally {
         btnSubmit.innerText = originalText; btnSubmit.disabled = false;
-    }
-}
-
-// ==========================================
-// MÓDULO 6: DROPDOWNS INTELIGENTES
-// ==========================================
-function initListasDesplegables() {
-    const destinoSelect = document.getElementById('destino');
-    const direccionSelect = document.getElementById('direccion');
-    const linkInput = document.getElementById('link_google_maps');
-    const transporteSelect = document.getElementById('transporte');
-    const empaqueSelect = document.getElementById('tipo_empaque');
-    const origenSelect = document.getElementById('origen');
-
-    if (destinoSelect && direccionSelect) {
-        destinoSelect.addEventListener('change', (e) => {
-            if (e.target.value === 'Agregar Destino') {
-                const nuevo = prompt("Ingrese el nuevo destino:");
-                if (nuevo) { const opt = document.createElement('option'); opt.value = nuevo; opt.text = nuevo; opt.selected = true; e.target.add(opt, e.target.options[e.target.options.length - 1]); } else { e.target.value = ""; }
-            }
-            
-            const val = e.target.value;
-            direccionSelect.innerHTML = '<option value="">Seleccione una dirección</option>';
-            linkInput.value = ''; 
-            
-            if (val === 'La Paz') {
-                direccionSelect.innerHTML += '<option value="Calle 27 Cota Cota, Zona Sur">Calle 27 Cota Cota, Zona Sur</option>';
-                direccionSelect.innerHTML += '<option value="Av. Ballivián C/N°16 Suc. Autofarmacia">Av. Ballivián C/N°16 Suc. Autofarmacia</option>';
-            } else if (val === 'Santa Cruz') {
-                direccionSelect.innerHTML += '<option value="Parque Industrial Latinoamericano U.V. 107, M19">Parque Industrial Latinoamericano U.V. 107, M19</option>';
-                direccionSelect.innerHTML += '<option value="Av. banzer 4to y 5to anillo, Suc. Cristo Redentor">Av. banzer 4to y 5to anillo, Suc. Cristo Redentor</option>';
-            }
-            
-            direccionSelect.innerHTML += '<option value="Agregar Dirección">Agregar Dirección...</option>';
-        });
-        
-        direccionSelect.addEventListener('change', (e) => {
-            const val = e.target.value;
-            
-            if (val === 'Calle 27 Cota Cota, Zona Sur') {
-                linkInput.value = 'https://maps.app.goo.gl/58Wa1YXmUwqtSqym6';
-            } else if (val === 'Av. Ballivián C/N°16 Suc. Autofarmacia') {
-                linkInput.value = 'https://maps.app.goo.gl/AysYnedA4Eas9iHH6';
-            } else if (val === 'Parque Industrial Latinoamericano U.V. 107, M19') {
-                linkInput.value = 'https://maps.app.goo.gl/xVKgoSjXbgRk1t7E8';
-            } else if (val === 'Av. banzer 4to y 5to anillo, Suc. Cristo Redentor') {
-                linkInput.value = 'https://maps.app.goo.gl/a8chzDH3MK9BHKpS9';
-            } else if (val === 'Agregar Dirección') { 
-                const nueva = prompt("Ingrese la nueva dirección:"); 
-                if (nueva) { 
-                    const opt = document.createElement('option'); opt.value = nueva; opt.text = nueva; opt.selected = true; e.target.add(opt, e.target.options[e.target.options.length - 1]); 
-                } else { 
-                    e.target.value = ""; 
-                }
-                linkInput.value = ''; 
-            }
-        });
-    }
-
-    if (transporteSelect) {
-        transporteSelect.addEventListener('change', (e) => {
-            if (e.target.value === 'Agregar Transporte') { const nuevoT = prompt("Ingrese la empresa de transporte:"); if (nuevoT) { const opt = document.createElement('option'); opt.value = nuevoT; opt.text = nuevoT; opt.selected = true; e.target.add(opt, e.target.options[e.target.options.length - 1]); } else { e.target.value = ""; } }
-        });
-    }
-
-    if (empaqueSelect) {
-        empaqueSelect.addEventListener('change', (e) => {
-            if (e.target.value === 'Agregar otro') {
-                const nuevoEmpaque = prompt("Ingrese el nuevo tipo de empaque:");
-                if (nuevoEmpaque) {
-                    const valorMayuscula = nuevoEmpaque.toUpperCase();
-                    const opt = document.createElement('option');
-                    opt.value = valorMayuscula;
-                    opt.text = valorMayuscula;
-                    opt.selected = true;
-                    e.target.add(opt, e.target.options[e.target.options.length - 1]);
-                } else { e.target.value = "CAJA"; }
-            }
-        });
-    }
-
-    if (origenSelect) {
-        origenSelect.addEventListener('change', (e) => {
-            if (e.target.value === 'Agregar otro Origen') {
-                const nuevo = prompt("Ingrese la ciudad o punto de Origen:");
-                if (nuevo) { const opt = document.createElement('option'); opt.value = nuevo; opt.text = nuevo; opt.selected = true; e.target.add(opt, e.target.options[e.target.options.length - 1]); } else { e.target.value = "Santa Cruz"; }
-            }
-        });
     }
 }
 
