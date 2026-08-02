@@ -10,9 +10,10 @@ if (window.pdfjsLib) {
 }
 
 let listaDeGuias = [];
+let listaAuditoria = []; // NUEVA LISTA PARA AUDITORÍA
 let userSession = null;
-let perfilUsuario = null; // NUEVA VARIABLE PARA EL PERFIL (Rol y Empresa)
-let transportesActivos = []; // PARA ALMACENAR EL CATÁLOGO DE LA BD
+let perfilUsuario = null; 
+let transportesActivos = []; 
 
 let currentPageMisEnvios = 1; let itemsPerPageMisEnvios = 10;
 let currentPageHistorico = 1; let itemsPerPageHistorico = 10;
@@ -51,6 +52,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         await supabaseClient.auth.signOut();
         handleSession(null);
     });
+    
+    // Listeners Auditoría
+    const btnActAuditoria = document.getElementById('btn-actualizar-auditoria');
+    if(btnActAuditoria) btnActAuditoria.addEventListener('click', cargarAuditoria);
+    
+    const btnExpAuditoria = document.getElementById('btn-exportar-auditoria');
+    if(btnExpAuditoria) btnExpAuditoria.addEventListener('click', exportarAuditoria);
 });
 
 async function handleSession(session) {
@@ -60,7 +68,6 @@ async function handleSession(session) {
         overlay.style.display = 'none';
         document.getElementById('user-email-display').innerText = session.user.email;
         
-        // MAGIA: Obtenemos el ROL y la EMPRESA del usuario desde nuestra nueva tabla maestra
         const { data: perfil } = await supabaseClient
             .from('perfiles_usuarios')
             .select('*, proveedores_transporte(nombre_empresa)')
@@ -68,6 +75,15 @@ async function handleSession(session) {
             .single();
             
         perfilUsuario = perfil || { rol: 'Desconocido' };
+        
+        // MOSTRAR PESTAÑA AUDITORÍA SOLO SI ES ADMIN
+        const menuAuditoria = document.getElementById('menu-auditoria');
+        if (perfilUsuario.rol === 'Admin') {
+            if(menuAuditoria) menuAuditoria.style.display = 'flex';
+            cargarAuditoria(); // Carga la tabla inicial
+        } else {
+            if(menuAuditoria) menuAuditoria.style.display = 'none';
+        }
         
         iniciarApp();
     } else {
@@ -78,7 +94,96 @@ async function handleSession(session) {
         document.getElementById('btn-submit-login').disabled = false;
         alertasDeRetrasoMostradas = false;
         perfilUsuario = null;
+        if(document.getElementById('menu-auditoria')) document.getElementById('menu-auditoria').style.display = 'none';
     }
+}
+
+// ==========================================
+// MÓDULO DE AUDITORÍA (NUEVO)
+// ==========================================
+async function cargarAuditoria() {
+    try {
+        const btn = document.getElementById('btn-actualizar-auditoria');
+        if(btn) btn.innerText = 'Cargando...';
+        
+        const { data, error } = await supabaseClient
+            .from('historial_guias')
+            .select('*')
+            .order('fecha_cambio', { ascending: false })
+            .limit(200); // Traemos los últimos 200
+
+        if (error) throw error;
+        listaAuditoria = data;
+        renderTablaAuditoria();
+        
+        if(btn) btn.innerText = '🔄 Actualizar';
+    } catch (error) { 
+        console.error('Error al cargar auditoría:', error); 
+        alert('Error cargando historial: ' + error.message);
+    }
+}
+
+function renderTablaAuditoria() {
+    const tbody = document.getElementById('tablaAuditoriaBody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    if (listaAuditoria.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No hay registros de auditoría aún.</td></tr>';
+        return;
+    }
+
+    listaAuditoria.forEach(reg => {
+        const tr = document.createElement('tr');
+        
+        let badgeAccion = `<span class="badge" style="background:#6c757d; color:white;">${reg.accion}</span>`;
+        if (reg.accion === 'MODIFICAR') badgeAccion = `<span class="badge badge-warning">${reg.accion}</span>`;
+        if (reg.accion === 'CREAR') badgeAccion = `<span class="badge badge-success">${reg.accion}</span>`;
+        if (reg.accion === 'ELIMINAR') badgeAccion = `<span class="badge badge-danger">${reg.accion}</span>`;
+
+        tr.innerHTML = `
+            <td>${new Date(reg.fecha_cambio).toLocaleString()}</td>
+            <td><b>${reg.numero_guia || '-'}</b></td>
+            <td>${reg.usuario || '-'}</td>
+            <td>${badgeAccion}</td>
+            <td>${reg.campo_modificado || '-'}</td>
+            <td style="color:#dc3545; font-size:12px;">${reg.valor_anterior || '-'}</td>
+            <td style="color:#198754; font-size:12px; font-weight:bold;">${reg.valor_nuevo || '-'}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+window.exportarAuditoria = function() {
+    if(listaAuditoria.length === 0) return alert("No hay datos para exportar");
+
+    const datosExcel = listaAuditoria.map(reg => {
+        return {
+            "Fecha y Hora": new Date(reg.fecha_cambio).toLocaleString(),
+            "N° Guía": reg.numero_guia || '-',
+            "Usuario que modificó": reg.usuario || '-',
+            "Acción": reg.accion || '-',
+            "Campo Modificado": reg.campo_modificado || '-',
+            "Valor Anterior": reg.valor_anterior || '-',
+            "Valor Nuevo": reg.valor_nuevo || '-'
+        };
+    });
+
+    const ws = XLSX.utils.json_to_sheet(datosExcel);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Auditoria");
+    
+    const ahora = new Date();
+    const fechaStr = ahora.getFullYear() + "-" + 
+                    String(ahora.getMonth() + 1).padStart(2, '0') + "-" + 
+                    String(ahora.getDate()).padStart(2, '0') + "_" + 
+                    String(ahora.getHours()).padStart(2, '0') + "-" + 
+                    String(ahora.getMinutes()).padStart(2, '0') + "-" + 
+                    String(ahora.getSeconds()).padStart(2, '0');
+                    
+    const nombreArchivo = `Reporte_Auditoria_${fechaStr}.xlsx`;
+    
+    XLSX.writeFile(wb, nombreArchivo);
 }
 
 // ==========================================
@@ -91,7 +196,6 @@ async function cargarTransportes() {
         const select = document.getElementById('transporte');
         select.innerHTML = '<option value="">Seleccione empresa</option>';
         
-        // Rellenar dinámicamente
         data.forEach(t => {
             const opt = document.createElement('option');
             opt.value = t.nombre_empresa;
@@ -99,7 +203,6 @@ async function cargarTransportes() {
             select.appendChild(opt);
         });
         
-        // Solo el Admin y Farmacia pueden agregar nuevas flotas
         if (perfilUsuario && (perfilUsuario.rol === 'Admin' || perfilUsuario.rol === 'Farmacia')) {
             const optNueva = document.createElement('option');
             optNueva.value = 'Agregar Transporte';
@@ -167,8 +270,6 @@ function aplicarReglasTransporte() {
     if (!perfilUsuario) return;
     const selectTransporte = document.getElementById('transporte');
     
-    // Si el sistema detecta que el usuario tiene el Rol de Transportista
-    // busca su empresa en el catálogo y bloquea la casilla automáticamente
     if (perfilUsuario.rol === 'Transportista' && perfilUsuario.proveedores_transporte) {
         const nombreEmpresa = perfilUsuario.proveedores_transporte.nombre_empresa;
         ensureOptionExists('transporte', nombreEmpresa);
@@ -184,7 +285,7 @@ function aplicarReglasTransporte() {
 // ==========================================
 async function iniciarApp() {
     solicitarPermisoNotificaciones();
-    await cargarTransportes(); // Esperamos a que baje el catálogo de la BD
+    await cargarTransportes(); 
     configurarNavegacion();
     initListasDesplegables();
     initCalculadoraTarifas();
@@ -343,7 +444,6 @@ function initCalculadoraTarifas() {
         let total = 0;
         let pesoAUsar = Math.max(pesoKg, pesoVol); 
 
-        // Puedes dinamizar estas tarifas más adelante creando otra tabla DIM
         if (transporte === 'Thunuppa Xpress') {
             containerPesos.style.display = 'none';
             total = (cant * 55);
@@ -490,10 +590,9 @@ function initListasDesplegables() {
                 if (nuevoT) { 
                     const dominio = prompt(`Ingrese el dominio de correo para ${nuevoT} (ej: transportesrapidos.com):`);
                     if (dominio) {
-                        // INSERTA DIRECTAMENTE EN LA BASE DE DATOS MAESTRA
                         const { error } = await supabaseClient.from('proveedores_transporte').insert([{nombre_empresa: nuevoT, dominio_autorizado: dominio}]);
                         if (!error) {
-                            await cargarTransportes(); // Refresca la lista
+                            await cargarTransportes(); 
                             document.getElementById('transporte').value = nuevoT;
                             alert("Transporte agregado exitosamente al catálogo oficial.");
                         } else {
@@ -669,7 +768,6 @@ function renderTablaMisEnvios() {
         const estadoGuia = (guia.estado || '').toLowerCase();
         const isCompletado = estadoGuia === 'completado';
         
-        // EVALUACIÓN DE ROLES DESDE EL PERFIL DE SUPABASE
         const isOwner = userSession && guia.user_id === userSession.user.id;
         const isAdmin = perfilUsuario && perfilUsuario.rol === 'Admin';
         const canEdit = isOwner || isAdmin;
@@ -686,12 +784,10 @@ function renderTablaMisEnvios() {
                 </span>
             `;
         } else if (!canEdit) {
-            // Si el perfil no es Admin ni Creador, pero tiene acceso (por RLS), puede recibirla
             opcionesDesplegables += `
                 <a href="#" onclick="marcarCompletado('${guia.id}')">✅ Recibir y Completar</a>
             `;
         } else {
-            // Si es Admin o Creador, control total
             opcionesDesplegables += `
                 <a href="#" onclick="editarGuia('${guia.id}')">✏️ Editar</a>
                 <a href="#" onclick="eliminarGuia('${guia.id}')">🗑️ Eliminar</a>
@@ -823,7 +919,18 @@ function exportarExcel() {
     const ws = XLSX.utils.json_to_sheet(datosExcel);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Reporte Guias");
-    XLSX.writeFile(wb, "Reporte_Historico_Guias.xlsx");
+    
+    const ahora = new Date();
+    const fechaStr = ahora.getFullYear() + "-" + 
+                    String(ahora.getMonth() + 1).padStart(2, '0') + "-" + 
+                    String(ahora.getDate()).padStart(2, '0') + "_" + 
+                    String(ahora.getHours()).padStart(2, '0') + "-" + 
+                    String(ahora.getMinutes()).padStart(2, '0') + "-" + 
+                    String(ahora.getSeconds()).padStart(2, '0');
+                    
+    const nombreArchivo = `Reporte_Historico_Guias_${fechaStr}.xlsx`;
+    
+    XLSX.writeFile(wb, nombreArchivo);
 }
 
 // ==========================================
