@@ -190,6 +190,8 @@
         <ul class="nav-menu" id="mainMenu">
             <li class="active" data-target="view-mis-envios">📦 Mis envíos</li>
             <li data-target="view-historico">📋 Historico de Guías</li>
+            <!-- NUEVO BOTÓN DE AUDITORÍA (Oculto por defecto) -->
+            <li id="menu-auditoria" data-target="view-auditoria" style="display: none; background-color: #2a3454; border-left: 4px solid #0dcaf0;">🕵️‍♂️ Auditoría (Admin)</li>
         </ul>
     </aside>
 
@@ -265,6 +267,36 @@
                         </table>
                     </div>
                     <ul class="pagination" id="pag-historico"></ul>
+                </div>
+            </div>
+
+            <!-- NUEVA VISTA DE AUDITORÍA -->
+            <div id="view-auditoria" class="view-section">
+                <h1 class="page-title" style="margin-bottom: 20px; color: #0dcaf0;">🕵️‍♂️ Historial de Cambios (Auditoría)</h1>
+                <div class="form-card">
+                    <div class="table-controls" style="justify-content: flex-end;">
+                        <div style="display: flex; gap: 10px;">
+                            <button class="btn btn-info" id="btn-actualizar-auditoria">🔄 Actualizar</button>
+                            <button class="btn btn-success" id="btn-exportar-auditoria">📊 Exportar Excel</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Fecha y Hora</th>
+                                    <th>N° Guía</th>
+                                    <th>Usuario que modificó</th>
+                                    <th>Acción</th>
+                                    <th>Campo</th>
+                                    <th>Valor Anterior</th>
+                                    <th>Valor Nuevo</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaAuditoriaBody"></tbody>
+                        </table>
+                    </div>
+                    <p style="font-size: 12px; color: #888; margin-top: 10px; text-align: center;">Mostrando los últimos 200 registros. Solo visible para perfil Administrador.</p>
                 </div>
             </div>
 
