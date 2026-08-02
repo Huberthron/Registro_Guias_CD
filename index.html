@@ -31,7 +31,7 @@
             
             /* BOTONES MODERNOS */
             --btn-primary: #1A1D1F; 
-            --btn-success: #05B2B4; /* Ajustado al nuevo color principal */
+            --btn-success: #05B2B4; 
             --btn-cancel: #E25E66;
             --btn-info: #2B7A4B;
             
@@ -57,7 +57,7 @@
         .login-card button:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(26, 29, 31, 0.2); }
 
         /* =========================================
-           SIDEBAR Y EFECTO DE DESBORDE AL BLANCO (CORREGIDO)
+           SIDEBAR Y DEGRADADO BLANCO A GRIS (CORREGIDO)
            ========================================= */
         .sidebar { 
             width: 270px; 
@@ -66,10 +66,8 @@
             flex-direction: column; 
             flex-shrink: 0; 
             z-index: 1000; 
-            /* Sombra lateral eliminada para evitar los "parches" grises en las curvas */
         }
         .sidebar-header { padding: 40px 20px 20px 20px; text-align: center; }
-        /* Volvemos el logo blanco/claro para que contraste bien con el celeste */
         .sidebar-header img { max-width: 170px; filter: brightness(0) invert(1) opacity(0.95); }
         
         .nav-menu { 
@@ -92,9 +90,9 @@
         }
         .nav-menu li:hover:not(.active) { background-color: var(--bg-sidebar-hover); }
         
-        /* Ítem Activo con degradado de izquierda a derecha para fusionarse suavemente */
+        /* Degradado sólido: blanco (#ffffff) a gris (#F4F7F6) para camuflar el efecto píldora */
         .nav-menu li.active { 
-            background: linear-gradient(90deg, rgba(244, 247, 246, 0.5) 0%, var(--bg-active) 100%) !important;
+            background: linear-gradient(90deg, #ffffff 0%, var(--bg-active) 100%) !important;
             color: var(--text-dark) !important; 
         }
 
@@ -123,7 +121,7 @@
         /* CONTENIDO PRINCIPAL */
         .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; position: relative;}
         
-        /* CORRECCIÓN TOPBAR: Fondo vidrio esmerilado para que no choque el texto al hacer scroll */
+        /* TOPBAR: Fondo vidrio esmerilado para que no choque el texto al hacer scroll */
         .topbar { 
             background-color: rgba(244, 247, 246, 0.92); 
             backdrop-filter: blur(8px);
@@ -154,7 +152,7 @@
         .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.12); }
         .btn:active { transform: translateY(0); }
         .btn-primary { background-color: var(--btn-primary); } 
-        .btn-success { background-color: var(--bg-sidebar); color: var(--text-light); } /* Celeste y texto blanco */
+        .btn-success { background-color: var(--bg-sidebar); color: var(--text-light); } 
         .btn-danger { background-color: var(--btn-cancel); }
         .btn-info { background-color: #E8F0FE; color: #1C4D82; box-shadow: none;} 
         .btn-info:hover { background-color: #D2E3FC; box-shadow: none;}
@@ -253,7 +251,7 @@
         .qr-title { font-size: 11px; font-weight: 800; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;}
         .qr-img { width: 110px; height: 110px; border-radius: 12px; }
 
-        .app-footer { text-align: center; padding: 30px; color: #A0AAB5; font-size: 13px; font-weight: 600; margin-top: auto; }
+        .app-footer { text-align: center; padding: 30px; color: #A0AAB5; font-size: 13px; font-weight: 700; margin-top: auto; }
 
         /* ESTILOS GLOBALES PARA EL TICKET (Se mantienen para impresión) */
         .print-container { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; font-family: Arial, sans-serif; }
