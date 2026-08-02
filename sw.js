@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chavez-guias-v3'; // VERSIÓN ACTUALIZADA
+const CACHE_NAME = 'chavez-guias-v5'; // SUBIMOS A v5
 const urlsToCache = [
   './',
   './index.html',
@@ -6,7 +6,6 @@ const urlsToCache = [
   './logo chavez 3.png'
 ];
 
-// Instala el Service Worker y guarda en caché
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache))
@@ -14,7 +13,6 @@ self.addEventListener('install', event => {
   self.skipWaiting();
 });
 
-// Borra la caché vieja cuando se activa una nueva versión
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(cacheNames => {
@@ -28,7 +26,6 @@ self.addEventListener('activate', event => {
   self.clients.claim();
 });
 
-// Intercepta las peticiones de red
 self.addEventListener('fetch', event => {
   event.respondWith(
     caches.match(event.request).then(response => {
