@@ -92,10 +92,10 @@
         }
         .nav-menu li:hover:not(.active) { background-color: var(--bg-sidebar-hover); }
         
-        /* Ítem Activo */
+        /* Ítem Activo con !important para anular cualquier estilo en línea */
         .nav-menu li.active { 
-            background-color: var(--bg-active); 
-            color: var(--text-dark); 
+            background-color: var(--bg-active) !important; 
+            color: var(--text-dark) !important; 
         }
 
         /* Sombras invertidas para las curvas de conexión */
@@ -146,8 +146,11 @@
         .btn-info { background-color: #E8F0FE; color: #1C4D82; box-shadow: none;} 
         .btn-info:hover { background-color: #D2E3FC; box-shadow: none;}
         .btn-warning { background-color: #FFD166; color: #332700; }
-        .btn-volver { background: #F0F2F4; color: var(--text-muted); margin-bottom: 25px; box-shadow: none;}
-        .btn-volver:hover { background: #E6E8EA; }
+        
+        /* BOTONES DE REGRESO (Mayor contraste) */
+        .btn-volver { background: #D1D5DB; color: var(--text-dark); margin-bottom: 25px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); font-weight: 900;}
+        .btn-volver:hover { background: #9CA3AF; color: #000; box-shadow: 0 6px 15px rgba(0,0,0,0.1);}
+        
         .btn-sm { padding: 6px 14px; font-size: 12px; }
 
         /* =========================================
@@ -159,7 +162,6 @@
             border-radius: var(--btn-radius); 
             box-shadow: 0 4px 12px rgba(0,0,0,0.06);
             position: relative; /* Asegura el drop down */
-            /* Eliminado: overflow: hidden; */
         }
         .btn-group .btn { border-radius: 0; box-shadow: none; }
         
@@ -207,7 +209,6 @@
         .pdf-detail-msg { font-size: 13px; font-weight: 800; color: var(--btn-success); margin-bottom: 5px; display: block; background: #E8F8EE; padding: 4px 10px; border-radius: 12px; width: fit-content;}
 
         /* TABLAS ELEGANTES */
-        /* Aumentamos el padding inferior a 120px para que el dropdown no corte la tabla abajo */
         .table-responsive { width: 100%; overflow-x: auto; overflow-y: visible; -webkit-overflow-scrolling: touch; padding-bottom: 120px;}
         .table-controls { display: flex; gap: 20px; margin-bottom: 20px; align-items: flex-end; flex-wrap: wrap;}
         .data-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; min-width: 800px;}
@@ -242,7 +243,7 @@
         .qr-title { font-size: 11px; font-weight: 800; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;}
         .qr-img { width: 110px; height: 110px; border-radius: 12px; }
 
-        .app-footer { text-align: center; padding: 30px; color: #A0AAB5; font-size: 13px; font-weight: 600; margin-top: auto; }
+        .app-footer { text-align: center; padding: 30px; color: #A0AAB5; font-size: 13px; font-weight: 700; margin-top: auto; }
 
         /* ESTILOS GLOBALES PARA EL TICKET (Se mantienen para impresión) */
         .print-container { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; font-family: Arial, sans-serif; }
@@ -270,7 +271,7 @@
         .mobile-overlay.show { display: block; }
 
         @media (max-width: 768px) {
-            .sidebar { position: fixed; left: -280px; height: 100%; transition: left 0.4s cubic-bezier(0.16, 1, 0.3, 1); border-radius: 0;}
+            .sidebar { position: fixed; left: -280px; height: 100%; transition: left 0.4s cubic-bezier(0.16, 1, 0.3, 1); border-radius: 0; border-top-right-radius: 30px; border-bottom-right-radius: 30px;}
             .sidebar.open { left: 0; box-shadow: 10px 0 30px rgba(0,0,0,0.1); }
             .content-wrapper { padding: 10px 20px 30px 20px; }
             .form-card { padding: 20px; border-radius: 20px;}
@@ -314,8 +315,8 @@
         <ul class="nav-menu" id="mainMenu">
             <li class="active" data-target="view-mis-envios">📦 Mis envíos</li>
             <li data-target="view-historico">📋 Historico de Guías</li>
-            <!-- BOTÓN DE AUDITORÍA -->
-            <li id="menu-auditoria" data-target="view-auditoria" style="display: none; background-color: rgba(0,0,0,0.05);">🕵️‍♂️ Auditoría (Admin)</li>
+            <!-- BOTÓN DE AUDITORÍA SIN ESTILOS INLINE -->
+            <li id="menu-auditoria" data-target="view-auditoria" style="display: none;">🕵️‍♂️ Auditoría (Admin)</li>
         </ul>
     </aside>
 
@@ -625,7 +626,7 @@
         </div>
 
         <footer class="app-footer">
-            Sistema CEDIS 2026 | Logística Farmacias Chávez
+            Registro de Guías 2026 | Desarrollado por Hubert Añez D (Farmacias Chávez S.A.)
         </footer>
     </main>
 
