@@ -16,10 +16,10 @@
 
     <style>
         :root {
-            /* PALETA DE COLORES "SOFT UI" (Inspirada en la imagen) */
+            /* PALETA DE COLORES "SOFT UI" */
             --bg-sidebar: #DDFB7C; /* Verde Lima Vibrante */
             --bg-sidebar-hover: rgba(255, 255, 255, 0.4);
-            --bg-active: #ffffff; /* Burbuja blanca */
+            --bg-active: #F4F7F6; /* Se iguala al fondo del body para el efecto desborde */
             --bg-body: #F4F7F6; /* Fondo general gris/azulado súper claro */
             
             --text-light: #ffffff;
@@ -30,12 +30,12 @@
             --border-color: #EFEFEF;
             
             /* BOTONES MODERNOS */
-            --btn-primary: #1A1D1F; /* Botón oscuro principal como en la imagen */
+            --btn-primary: #1A1D1F; 
             --btn-success: #3E945D;
             --btn-cancel: #E25E66;
             --btn-info: #2B7A4B;
             
-            /* RADIOS Y SOMBRAS (Elegancia) */
+            /* RADIOS Y SOMBRAS */
             --card-radius: 24px;
             --btn-radius: 50px; /* Estilo Píldora */
             --input-radius: 16px;
@@ -56,14 +56,69 @@
         .login-card button { width: 100%; padding: 16px; background: var(--btn-primary); color: white; border: none; border-radius: var(--btn-radius); font-size: 16px; font-weight: 800; cursor: pointer; transition: 0.3s; margin-top: 10px;}
         .login-card button:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(26, 29, 31, 0.2); }
 
-        /* SIDEBAR - VERDE LIMA */
-        .sidebar { width: 270px; background-color: var(--bg-sidebar); display: flex; flex-direction: column; flex-shrink: 0; z-index: 1000; border-top-right-radius: 35px; border-bottom-right-radius: 35px; box-shadow: 4px 0 24px rgba(0,0,0,0.03);}
+        /* =========================================
+           SIDEBAR Y EFECTO DE DESBORDE AL BLANCO
+           ========================================= */
+        .sidebar { 
+            width: 270px; 
+            background-color: var(--bg-sidebar); 
+            display: flex; 
+            flex-direction: column; 
+            flex-shrink: 0; 
+            z-index: 1000; 
+            /* Se quita el borde derecho para que sea plano contra el contenido */
+            box-shadow: 4px 0 24px rgba(0,0,0,0.03);
+        }
         .sidebar-header { padding: 40px 20px 20px 20px; text-align: center; }
-        .sidebar-header img { max-width: 170px; filter: brightness(0) opacity(0.85); /* Vuelve el logo oscuro para contrastar con el lima */ }
-        .nav-menu { list-style: none; padding: 10px 0; }
-        .nav-menu li { padding: 14px 20px; cursor: pointer; color: var(--text-sidebar); font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 12px; margin: 8px 20px; border-radius: 18px; transition: all 0.3s ease;}
-        .nav-menu li:hover { background-color: var(--bg-sidebar-hover); }
-        .nav-menu li.active { background-color: var(--bg-active); color: var(--text-dark); box-shadow: 0 8px 20px rgba(0,0,0,0.05); transform: translateX(5px); }
+        .sidebar-header img { max-width: 170px; filter: brightness(0) opacity(0.85); }
+        
+        .nav-menu { 
+            list-style: none; 
+            padding: 10px 0 10px 15px; /* Empuja los ítems desde la izquierda */
+        }
+        .nav-menu li { 
+            padding: 14px 20px; 
+            cursor: pointer; 
+            color: var(--text-sidebar); 
+            font-size: 15px; 
+            font-weight: 800; 
+            display: flex; 
+            align-items: center; 
+            gap: 12px; 
+            margin: 8px 0; /* Cero margen a la derecha para que toque el borde */
+            border-radius: 25px 0 0 25px; /* Redondo solo a la izquierda */
+            transition: background-color 0.3s ease, color 0.3s ease;
+            position: relative; /* Necesario para los pseudo-elementos */
+        }
+        .nav-menu li:hover:not(.active) { background-color: var(--bg-sidebar-hover); }
+        
+        /* Ítem Activo */
+        .nav-menu li.active { 
+            background-color: var(--bg-active); 
+            color: var(--text-dark); 
+        }
+
+        /* Sombras invertidas para las curvas de conexión */
+        .nav-menu li.active::before,
+        .nav-menu li.active::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            width: 40px;
+            height: 40px;
+            background-color: transparent;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .nav-menu li.active::before {
+            top: -40px;
+            box-shadow: 20px 20px 0 var(--bg-active);
+        }
+        .nav-menu li.active::after {
+            bottom: -40px;
+            box-shadow: 20px -20px 0 var(--bg-active);
+        }
+        /* ========================================= */
 
         /* CONTENIDO PRINCIPAL */
         .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; position: relative;}
@@ -85,21 +140,42 @@
         .btn { padding: 12px 24px; border: none; border-radius: var(--btn-radius); cursor: pointer; font-size: 14px; font-weight: 800; color: white; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; box-shadow: 0 4px 12px rgba(0,0,0,0.06); letter-spacing: 0.3px;}
         .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.12); }
         .btn:active { transform: translateY(0); }
-        .btn-primary { background-color: var(--btn-primary); } /* Negro elegante */
-        .btn-success { background-color: var(--bg-sidebar); color: var(--text-sidebar); } /* Lima */
+        .btn-primary { background-color: var(--btn-primary); } 
+        .btn-success { background-color: var(--bg-sidebar); color: var(--text-sidebar); } 
         .btn-danger { background-color: var(--btn-cancel); }
-        .btn-info { background-color: #E8F0FE; color: #1C4D82; box-shadow: none;} /* Azul claro suave */
+        .btn-info { background-color: #E8F0FE; color: #1C4D82; box-shadow: none;} 
         .btn-info:hover { background-color: #D2E3FC; box-shadow: none;}
         .btn-warning { background-color: #FFD166; color: #332700; }
         .btn-volver { background: #F0F2F4; color: var(--text-muted); margin-bottom: 25px; box-shadow: none;}
         .btn-volver:hover { background: #E6E8EA; }
         .btn-sm { padding: 6px 14px; font-size: 12px; }
 
-        /* DROPDOWNS SUAVES */
-        .btn-group { display: inline-flex; align-items: stretch; border-radius: var(--btn-radius); overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.06);}
+        /* =========================================
+           CORRECCIÓN DEL MENÚ DROPDOWN
+           ========================================= */
+        .btn-group { 
+            display: inline-flex; 
+            align-items: stretch; 
+            border-radius: var(--btn-radius); 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+            position: relative; /* Asegura el drop down */
+            /* Eliminado: overflow: hidden; */
+        }
         .btn-group .btn { border-radius: 0; box-shadow: none; }
+        
+        /* Devolvemos las curvas a los bordes exteriores de los botones */
+        .btn-group .btn:first-child {
+            border-top-left-radius: var(--btn-radius);
+            border-bottom-left-radius: var(--btn-radius);
+        }
+        .btn-group .btn:last-child {
+            border-top-right-radius: var(--btn-radius);
+            border-bottom-right-radius: var(--btn-radius);
+            border-left: 1px solid rgba(0,0,0,0.05); 
+            padding: 0 12px;
+        }
         .btn-group .btn:hover { transform: none; box-shadow: none; background: #d3e2f5;}
-        .btn-group .btn:last-child { border-left: 1px solid rgba(0,0,0,0.05); padding: 0 12px;}
+        
         .dropdown { position: relative; }
         .dropdown-menu { display: none; position: absolute; top: 100%; right: 0; background-color: #fff; min-width: 180px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); z-index: 100; border-radius: 16px; border: 1px solid var(--border-color); margin-top: 8px; padding: 8px;}
         .dropdown-menu.show { display: block; animation: dropFade 0.2s ease;}
@@ -107,6 +183,7 @@
         .dropdown-menu.dropup { top: auto; bottom: 100%; margin-bottom: 8px; margin-top: 0; box-shadow: 0 -15px 35px rgba(0,0,0,0.1); }
         .dropdown-menu a { color: var(--text-dark); padding: 10px 15px; text-decoration: none; display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; border-radius: 10px; transition: 0.2s;}
         .dropdown-menu a:hover { background-color: #F4F7F6; color: var(--btn-primary);}
+        /* ========================================= */
         
         /* FORMULARIOS BURBUJEANTES */
         .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px;}
@@ -130,7 +207,8 @@
         .pdf-detail-msg { font-size: 13px; font-weight: 800; color: var(--btn-success); margin-bottom: 5px; display: block; background: #E8F8EE; padding: 4px 10px; border-radius: 12px; width: fit-content;}
 
         /* TABLAS ELEGANTES */
-        .table-responsive { width: 100%; overflow-x: auto; overflow-y: visible; -webkit-overflow-scrolling: touch; padding-bottom: 80px;}
+        /* Aumentamos el padding inferior a 120px para que el dropdown no corte la tabla abajo */
+        .table-responsive { width: 100%; overflow-x: auto; overflow-y: visible; -webkit-overflow-scrolling: touch; padding-bottom: 120px;}
         .table-controls { display: flex; gap: 20px; margin-bottom: 20px; align-items: flex-end; flex-wrap: wrap;}
         .data-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; min-width: 800px;}
         .data-table th, .data-table td { padding: 16px 20px; text-align: left; border-bottom: 1px solid #F0F2F4; }
@@ -192,7 +270,7 @@
         .mobile-overlay.show { display: block; }
 
         @media (max-width: 768px) {
-            .sidebar { position: fixed; left: -280px; height: 100%; transition: left 0.4s cubic-bezier(0.16, 1, 0.3, 1); border-radius: 0; border-top-right-radius: 30px; border-bottom-right-radius: 30px;}
+            .sidebar { position: fixed; left: -280px; height: 100%; transition: left 0.4s cubic-bezier(0.16, 1, 0.3, 1); border-radius: 0;}
             .sidebar.open { left: 0; box-shadow: 10px 0 30px rgba(0,0,0,0.1); }
             .content-wrapper { padding: 10px 20px 30px 20px; }
             .form-card { padding: 20px; border-radius: 20px;}
