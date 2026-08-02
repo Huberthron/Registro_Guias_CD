@@ -16,6 +16,7 @@ let currentPageHistorico = 1; let itemsPerPageHistorico = 10;
 
 let entregasArray = [];
 let traspasosArray = [];
+let alertasDeRetrasoMostradas = false; // Para no enviar la alerta de 5 días a cada rato
 
 // ==========================================
 // MÓDULO DE AUTENTICACIÓN (LOGIN)
@@ -62,6 +63,61 @@ function handleSession(session) {
         document.getElementById('login-password').value = '';
         document.getElementById('btn-submit-login').innerText = 'Iniciar Sesión';
         document.getElementById('btn-submit-login').disabled = false;
+        alertasDeRetrasoMostradas = false; // Resetear banderas de notificaciones al salir
+    }
+}
+
+// ==========================================
+// SISTEMA DE NOTIFICACIONES PUSH (LOCAL)
+// ==========================================
+function solicitarPermisoNotificaciones() {
+    if ("Notification" in window) {
+        if (Notification.permission !== "granted" && Notification.permission !== "denied") {
+            Notification.requestPermission().then(permission => {
+                if (permission === "granted") console.log("Notificaciones activadas.");
+            });
+        }
+    }
+}
+
+function mostrarNotificacion(titulo, cuerpo) {
+    if ("Notification" in window && Notification.permission === "granted") {
+        navigator.serviceWorker.ready.then(registration => {
+            registration.showNotification(titulo, {
+                body: cuerpo,
+                icon: 'logo chavez 3.png', // Tu logo
+                badge: 'logo chavez 3.png',
+                vibrate: [200, 100, 200] // Vibración en celulares
+            });
+        });
+    }
+}
+
+function verificarRetrasos(guias) {
+    const hoy = new Date();
+    let cantidadRetrasadas = 0;
+
+    guias.forEach(guia => {
+        const estadoGuia = (guia.estado || '').toLowerCase();
+        // Solo evaluamos las que siguen "En Camino" (no están completadas ni eliminadas)
+        if (estadoGuia !== 'completado' && estadoGuia !== 'eliminado') {
+            const fechaRegistro = new Date(guia.fecha_registro);
+            
+            // Calculamos la diferencia en milisegundos y la convertimos a días
+            const diferenciaMilisegundos = hoy - fechaRegistro;
+            const diferenciaDias = Math.floor(diferenciaMilisegundos / (1000 * 60 * 60 * 24));
+            
+            if (diferenciaDias >= 5) {
+                cantidadRetrasadas++;
+            }
+        }
+    });
+
+    if (cantidadRetrasadas > 0) {
+        mostrarNotificacion(
+            '⚠️ Alerta Logística', 
+            `Tienes ${cantidadRetrasadas} guía(s) con más de 5 días de retraso en estado "En Camino".`
+        );
     }
 }
 
@@ -73,7 +129,6 @@ function aplicarReglasTransporte() {
     const email = userSession.user.email.toLowerCase();
     const selectTransporte = document.getElementById('transporte');
     
-    // Si es una empresa externa, fijar su nombre y bloquear el selector
     if (email.includes('@bc-plus.com')) {
         ensureOptionExists('transporte', 'BC plus');
         selectTransporte.value = 'BC plus';
@@ -87,7 +142,6 @@ function aplicarReglasTransporte() {
         selectTransporte.value = 'Thunuppa Xpress';
         selectTransporte.disabled = true;
     } else {
-        // Personal interno de Chávez o Admin tienen libertad total
         selectTransporte.disabled = false;
     }
 }
@@ -96,6 +150,7 @@ function aplicarReglasTransporte() {
 // INICIALIZACIÓN DE LA APLICACIÓN
 // ==========================================
 function iniciarApp() {
+    solicitarPermisoNotificaciones(); // Pedimos permiso al iniciar sesión
     configurarNavegacion();
     initListasDesplegables();
     initCalculadoraTarifas();
@@ -108,7 +163,21 @@ function iniciarApp() {
 }
 
 function activarTiempoReal() {
-    supabaseClient.channel('cambios-en-guias').on('postgres_changes', { event: '*', schema: 'public', table: 'guias' }, (payload) => { cargarGuias(); }).subscribe();
+    supabaseClient.channel('cambios-en-guias').on('postgres_changes', { event: '*', schema: 'public', table: 'guias' }, (payload) => { 
+        cargarGuias(); 
+        
+        // REGLA PARA NOTIFICACIÓN DE NUEVA GUÍA
+        if (payload.eventType === 'INSERT') {
+            const nuevaGuia = payload.new;
+            // Solo notificamos si la guía la creó otra persona, no nosotros mismos
+            if (userSession && nuevaGuia.user_id !== userSession.user.id) {
+                mostrarNotificacion(
+                    '📦 Nueva Guía Registrada', 
+                    `N°: ${nuevaGuia.numero_guia || 'S/N'}\nDestino: ${nuevaGuia.empresa_nombre}\nTransporte: ${nuevaGuia.transporte}`
+                );
+            }
+        }
+    }).subscribe();
 }
 
 function configurarNavegacion() {
@@ -165,7 +234,6 @@ function configurarNavegacion() {
         document.getElementById('cant_entregas_pdf').value = 0;
         document.getElementById('cant_traspasos_pdf').value = 0;
         
-        // Aplica el candado a la empresa de transporte si es externo
         aplicarReglasTransporte();
         
         if(window.ejecutarCalculo) window.ejecutarCalculo();
@@ -398,8 +466,16 @@ async function cargarGuias() {
         const { data, error } = await supabaseClient.from('guias').select('*').order('fecha_registro', { ascending: false });
         if (error) throw error;
         listaDeGuias = data; 
+        
         renderTablaMisEnvios();
         renderTablaHistorico();
+        
+        // Verificamos retrasos la primera vez que carga (si no lo hemos hecho en esta sesión)
+        if (!alertasDeRetrasoMostradas) {
+            verificarRetrasos(listaDeGuias);
+            alertasDeRetrasoMostradas = true; 
+        }
+
     } catch (error) { console.error('Error al cargar:', error); }
 }
 
@@ -710,7 +786,6 @@ window.editarGuia = function(id) {
     document.getElementById('alerta_pdf_entrega').style.display = 'none';
     document.getElementById('alerta_pdf_traspaso').style.display = 'none';
 
-    // Aplica el candado si el editor es un transportista
     aplicarReglasTransporte();
 
     if(window.ejecutarCalculo) window.ejecutarCalculo();
@@ -777,7 +852,7 @@ async function manejarEnvioGuia(e) {
             direccion: document.getElementById('direccion').value,
             link_google_maps: document.getElementById('link_google_maps').value,
             sucursal: document.getElementById('origen').value,
-            transporte: document.getElementById('transporte').value, // Lee correctamente aunque esté "disabled"
+            transporte: document.getElementById('transporte').value,
             telefono: document.getElementById('telefono').value,
             attn: document.getElementById('attn').value,
             tipo_empaque: document.getElementById('tipo_empaque').value,
