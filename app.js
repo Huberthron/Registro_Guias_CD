@@ -16,7 +16,7 @@ let currentPageHistorico = 1; let itemsPerPageHistorico = 10;
 
 let entregasArray = [];
 let traspasosArray = [];
-let alertasDeRetrasoMostradas = false; // Para no enviar la alerta de 5 días a cada rato
+let alertasDeRetrasoMostradas = false; 
 
 // ==========================================
 // MÓDULO DE AUTENTICACIÓN (LOGIN)
@@ -63,7 +63,7 @@ function handleSession(session) {
         document.getElementById('login-password').value = '';
         document.getElementById('btn-submit-login').innerText = 'Iniciar Sesión';
         document.getElementById('btn-submit-login').disabled = false;
-        alertasDeRetrasoMostradas = false; // Resetear banderas de notificaciones al salir
+        alertasDeRetrasoMostradas = false;
     }
 }
 
@@ -85,9 +85,9 @@ function mostrarNotificacion(titulo, cuerpo) {
         navigator.serviceWorker.ready.then(registration => {
             registration.showNotification(titulo, {
                 body: cuerpo,
-                icon: 'logo chavez 3.png', // Tu logo
+                icon: 'logo chavez 3.png', 
                 badge: 'logo chavez 3.png',
-                vibrate: [200, 100, 200] // Vibración en celulares
+                vibrate: [200, 100, 200] 
             });
         });
     }
@@ -99,11 +99,8 @@ function verificarRetrasos(guias) {
 
     guias.forEach(guia => {
         const estadoGuia = (guia.estado || '').toLowerCase();
-        // Solo evaluamos las que siguen "En Camino" (no están completadas ni eliminadas)
         if (estadoGuia !== 'completado' && estadoGuia !== 'eliminado') {
             const fechaRegistro = new Date(guia.fecha_registro);
-            
-            // Calculamos la diferencia en milisegundos y la convertimos a días
             const diferenciaMilisegundos = hoy - fechaRegistro;
             const diferenciaDias = Math.floor(diferenciaMilisegundos / (1000 * 60 * 60 * 24));
             
@@ -150,7 +147,7 @@ function aplicarReglasTransporte() {
 // INICIALIZACIÓN DE LA APLICACIÓN
 // ==========================================
 function iniciarApp() {
-    solicitarPermisoNotificaciones(); // Pedimos permiso al iniciar sesión
+    solicitarPermisoNotificaciones();
     configurarNavegacion();
     initListasDesplegables();
     initCalculadoraTarifas();
@@ -166,10 +163,8 @@ function activarTiempoReal() {
     supabaseClient.channel('cambios-en-guias').on('postgres_changes', { event: '*', schema: 'public', table: 'guias' }, (payload) => { 
         cargarGuias(); 
         
-        // REGLA PARA NOTIFICACIÓN DE NUEVA GUÍA
         if (payload.eventType === 'INSERT') {
             const nuevaGuia = payload.new;
-            // Solo notificamos si la guía la creó otra persona, no nosotros mismos
             if (userSession && nuevaGuia.user_id !== userSession.user.id) {
                 mostrarNotificacion(
                     '📦 Nueva Guía Registrada', 
@@ -470,7 +465,6 @@ async function cargarGuias() {
         renderTablaMisEnvios();
         renderTablaHistorico();
         
-        // Verificamos retrasos la primera vez que carga (si no lo hemos hecho en esta sesión)
         if (!alertasDeRetrasoMostradas) {
             verificarRetrasos(listaDeGuias);
             alertasDeRetrasoMostradas = true; 
@@ -543,19 +537,22 @@ function renderTablaMisEnvios() {
 
         let opcionesDesplegables = `<a href="#" class="btn-accion-ver" data-id="${guia.id}">👁 Ver Detalle</a>`;
         
-        if (!canEdit) {
+        // LÓGICA REVISADA: Cualquiera que pueda verla, puede RECIBIRLA, 
+        // pero los botones de Editar y Eliminar solo los ve el dueño/admin.
+        if (isCompletado) {
             opcionesDesplegables += `
                 <span style="padding: 8px 15px; color: #999; font-size: 12px; display: flex; align-items: center; gap: 8px; cursor: not-allowed; background: #f8f9fa;">
-                    <i style="font-style: normal;">🔒</i> Solo Vista (No es tuya)
+                    <i style="font-style: normal;">🔒</i> Completado / Bloqueado
                 </span>
             `;
-        } else if (isCompletado) {
+        } else if (!canEdit) {
+            // No es el dueño, pero como puede verla, puede RECIBIRLA. 
+            // Ocultamos Editar y Eliminar.
             opcionesDesplegables += `
-                <span style="padding: 8px 15px; color: #999; font-size: 12px; display: flex; align-items: center; gap: 8px; cursor: not-allowed; background: #f8f9fa;">
-                    <i style="font-style: normal;">🔒</i> Modificación Bloqueada
-                </span>
+                <a href="#" onclick="marcarCompletado('${guia.id}')">✅ Recibir y Completar</a>
             `;
         } else {
+            // Eres el creador o Admin: Ves todo.
             opcionesDesplegables += `
                 <a href="#" onclick="editarGuia('${guia.id}')">✏️ Editar</a>
                 <a href="#" onclick="eliminarGuia('${guia.id}')">🗑️ Eliminar</a>
@@ -697,16 +694,38 @@ window.marcarCompletado = async function(id) {
     const guia = listaDeGuias.find(g => g.id === id);
     if(!guia) return;
     
-    const isOwner = userSession && guia.user_id === userSession.user.id;
-    const isAdmin = userSession && userSession.user.email === 'hanez@farmaciaschavez.com.bo';
-    if(!isOwner && !isAdmin) {
-        alert('🔒 Acción denegada: Solo el creador de la guía o el administrador general pueden marcarla como completada.');
+    const estadoGuia = (guia.estado || '').toLowerCase();
+    if(estadoGuia === 'completado') {
+        alert('🔒 Acción denegada: La guía ya está completada.');
         return;
     }
 
-    if(!confirm('¿Marcar esta guía como Completada?')) return;
+    // ABRIR POP-UP PARA OBSERVACIONES
+    let textoObservacion = prompt(
+        "¿Deseas registrar alguna observación al recibir la guía? (Ej: 'Cajas rotas', 'Faltó mercancía').\n\nDeja el espacio en blanco y presiona Aceptar si todo llegó perfecto.\nPresiona Cancelar para abortar.", 
+        guia.observaciones || ""
+    );
+
+    // Si el usuario presiona el botón "Cancelar" del pop-up, abortamos la función
+    if (textoObservacion === null) return; 
+
+    // Concatenamos si ya había un comentario previo, para no borrar la historia
+    let obsFinal = guia.observaciones || '';
+    if (textoObservacion.trim() !== '') {
+        if (obsFinal !== '' && obsFinal !== textoObservacion) {
+            obsFinal = obsFinal + " | Recepción: " + textoObservacion;
+        } else {
+            obsFinal = textoObservacion;
+        }
+    }
+
     try {
-        const { error } = await supabaseClient.from('guias').update({ estado: 'Completado', modificado_por: userSession.user.email, fecha_modificacion: new Date().toISOString() }).eq('id', id);
+        const { error } = await supabaseClient.from('guias').update({ 
+            estado: 'Completado', 
+            observaciones: obsFinal,
+            modificado_por: userSession.user.email, 
+            fecha_modificacion: new Date().toISOString() 
+        }).eq('id', id);
         if(error) throw error;
     } catch(err) { alert('Error: ' + err.message); }
 }
@@ -852,7 +871,7 @@ async function manejarEnvioGuia(e) {
             direccion: document.getElementById('direccion').value,
             link_google_maps: document.getElementById('link_google_maps').value,
             sucursal: document.getElementById('origen').value,
-            transporte: document.getElementById('transporte').value,
+            transporte: document.getElementById('transporte').value, 
             telefono: document.getElementById('telefono').value,
             attn: document.getElementById('attn').value,
             tipo_empaque: document.getElementById('tipo_empaque').value,
