@@ -16,7 +16,7 @@
 
     <style>
         :root {
-            /* PALETA CELESTE VERDOSO Y COLORES VIBRANTES */
+            /* PALETA CELESTE VERDOSO ORIGINAL (Para el resto de la app) */
             --bg-sidebar: #05B2B4; 
             --bg-sidebar-hover: rgba(255, 255, 255, 0.15);
             --bg-active: #F4F7F6; 
@@ -35,10 +35,14 @@
             --btn-cancel: #E25E66;
             --btn-info: #2B7A4B;
 
-            /* COLORES KPI VIBRANTES */
-            --color-kpi-1: #3B82F6; /* Azul brillante */
-            --color-kpi-2: #10B981; /* Verde esmeralda */
-            --color-kpi-3: #F59E0B; /* Naranja cálido */
+            /* COLORES DASHBOARD DARK NEON */
+            --dash-bg: #0D1117;
+            --dash-card: #13171C;
+            --dash-border: #2A3439;
+            --dash-neon: #A4F622;
+            --dash-neon-dim: rgba(164, 246, 34, 0.15);
+            --dash-text-main: #FFFFFF;
+            --dash-text-muted: #8B949E;
             
             --card-radius: 20px;
             --btn-radius: 50px; 
@@ -50,7 +54,7 @@
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Nunito', sans-serif; }
         body { display: flex; height: 100vh; background-color: var(--bg-body); overflow: hidden; color: var(--text-dark); }
 
-        /* LOGIN OVERLAY MODERNO */
+        /* LOGIN OVERLAY */
         #login-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(5, 178, 180, 0.95); backdrop-filter: blur(10px); display: flex; justify-content: center; align-items: center; z-index: 9999; padding: 20px;}
         .login-card { background: white; padding: 50px 40px; border-radius: var(--card-radius); box-shadow: var(--shadow-hover); width: 100%; max-width: 420px; text-align: center; border: 1px solid rgba(255,255,255,0.5); }
         .login-card img { max-width: 200px; margin-bottom: 25px; filter: drop-shadow(0px 4px 6px rgba(0,0,0,0.05));}
@@ -88,58 +92,86 @@
         .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
         .page-title { font-size: 28px; color: var(--text-dark); font-weight: 900; letter-spacing: -0.5px;}
         .form-card { background: #ffffff; border-radius: var(--card-radius); border: none; box-shadow: var(--shadow-soft); padding: 35px; margin-bottom: 25px; transition: all 0.3s;}
-        
-        /* =========================================
-           DASHBOARD VIBRANTE Y FILTROS ESTILO CORTINA
-           ========================================= */
-        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
-        
-        .kpi-card { padding: 20px; border-radius: var(--card-radius); background: #ffffff; box-shadow: var(--shadow-soft); display: flex; flex-direction: column; justify-content: center; position: relative; overflow: hidden; border: 1px solid var(--border-color); transition: 0.3s;}
-        .kpi-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
-        .kpi-title { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; z-index: 2;}
-        .kpi-value { font-size: 32px; font-weight: 900; color: var(--text-dark); margin-top: 5px; z-index: 2;}
-        
-        /* Iconos de fondo con colores vivos transparentes */
-        .kpi-icon-bg { position: absolute; right: -20px; bottom: -20px; font-size: 85px; z-index: 1; transform: rotate(-15deg); opacity: 0.1;}
-        .kpi-card-1 .kpi-value { color: var(--color-kpi-1); }
-        .kpi-card-1 .kpi-icon-bg { color: var(--color-kpi-1); }
-        .kpi-card-2 .kpi-value { color: var(--color-kpi-2); }
-        .kpi-card-2 .kpi-icon-bg { color: var(--color-kpi-2); }
-        .kpi-card-3 .kpi-value { color: var(--color-kpi-3); }
-        .kpi-card-3 .kpi-icon-bg { color: var(--color-kpi-3); }
-        .kpi-card-dark { background: linear-gradient(135deg, #1E232B, #2C3136); border: none;}
-        .kpi-card-dark .kpi-title { color: rgba(255,255,255,0.7); }
-        .kpi-card-dark .kpi-value { color: #ffffff; }
 
-        /* NUEVOS FILTROS CORTINA (Idéntico a la imagen referencial) */
+        /* =========================================
+           DASHBOARD DARK UI (ESTILO IMAGEN ADJUNTA)
+           ========================================= */
+        .dark-dashboard {
+            background: var(--dash-bg);
+            padding: 20px;
+            border-radius: var(--card-radius);
+            margin-bottom: 30px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+        }
+        .dark-dashboard .page-title { color: var(--dash-text-main); }
+        
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+        
+        .dark-card { 
+            padding: 20px; 
+            border-radius: var(--card-radius); 
+            background: var(--dash-card); 
+            border: 1px solid var(--dash-border); 
+            display: flex; flex-direction: column; justify-content: center; 
+            position: relative; overflow: hidden; transition: 0.3s;
+        }
+        .dark-card:hover { border-color: var(--dash-neon); transform: translateY(-3px); box-shadow: 0 8px 25px var(--dash-neon-dim);}
+        
+        .dark-card .kpi-title { font-size: 11px; font-weight: 800; color: var(--dash-text-muted); text-transform: uppercase; letter-spacing: 0.8px; z-index: 2;}
+        .dark-card .kpi-value { font-size: 34px; font-weight: 900; color: var(--dash-text-main); margin-top: 5px; z-index: 2;}
+        .dark-card .kpi-icon-bg { position: absolute; right: -15px; bottom: -25px; font-size: 85px; z-index: 1; transform: rotate(-15deg); color: var(--dash-neon); opacity: 0.05;}
+
+        /* FILTROS CORTINA CENTRADOS Y DARK */
+        .dark-dashboard .form-group label { color: var(--dash-text-muted); }
         .custom-select-wrapper { position: relative; width: 100%; font-family: 'Nunito', sans-serif; }
-        .custom-select-header { background: #ffffff; border: 2px solid var(--bg-sidebar); border-radius: 50px; padding: 10px 18px; font-size: 14px; font-weight: 800; color: var(--text-dark); cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: 0.2s;}
-        .custom-select-header:hover { box-shadow: 0 4px 12px rgba(5, 178, 180, 0.15); }
-        .custom-select-body { display: none; position: absolute; top: 100%; left: 0; width: 100%; background: #fff; border: 1px solid var(--border-color); border-radius: 16px; box-shadow: 0 15px 35px rgba(0,0,0,0.15); z-index: 999; margin-top: 8px; overflow: hidden;}
+        
+        /* Ajuste solicitado: texto centrado y triángulo a la derecha */
+        .custom-select-header { 
+            background: transparent; 
+            border: 2px solid var(--dash-neon); 
+            border-radius: 50px; 
+            padding: 10px 18px; 
+            font-size: 14px; 
+            font-weight: 800; 
+            color: var(--dash-neon); 
+            cursor: pointer; 
+            display: flex; 
+            justify-content: center; /* Centra el texto */
+            align-items: center; 
+            transition: 0.2s;
+            position: relative;
+        }
+        .custom-select-header:hover { box-shadow: 0 0 15px var(--dash-neon-dim); background: var(--dash-neon-dim); }
+        .custom-select-header .triangle { position: absolute; right: 18px; font-size: 10px; }
+
+        .custom-select-body { display: none; position: absolute; top: 100%; left: 0; width: 100%; background: var(--dash-card); border: 1px solid var(--dash-neon); border-radius: 16px; box-shadow: 0 15px 35px rgba(0,0,0,0.5); z-index: 999; margin-top: 8px; overflow: hidden;}
         .custom-select-body.show { display: block; animation: dropFade 0.2s ease;}
         
-        .custom-select-search { width: 100%; padding: 12px 15px; border: none; border-bottom: 1px solid #EAECEF; font-size: 13px; font-weight: 600; outline: none; background: #FAFBFC;}
-        .custom-select-search:focus { background: #fff;}
+        .custom-select-search { width: 100%; padding: 12px 15px; border: none; border-bottom: 1px solid var(--dash-border); font-size: 13px; font-weight: 600; outline: none; background: var(--dash-bg); color: var(--dash-text-main);}
+        .custom-select-search::placeholder { color: var(--dash-text-muted); }
         
-        /* Botones Marcar/Desmarcar dentro del filtro */
-        .custom-select-actions { display: flex; gap: 8px; padding: 10px; background: #F4F7F6; border-bottom: 1px solid #EAECEF;}
-        .custom-select-actions button { flex: 1; padding: 6px; font-size: 11px; font-weight: 800; border: none; border-radius: 8px; cursor: pointer; transition: 0.2s; background: #E8F0FE; color: #1C4D82;}
-        .custom-select-actions button:hover { background: #D2E3FC;}
-        .custom-select-actions button.btn-desmarcar { background: #FDEDEE; color: #D34551;}
-        .custom-select-actions button.btn-desmarcar:hover { background: #FAD1D4;}
-
+        .custom-select-actions { display: flex; gap: 8px; padding: 10px; background: var(--dash-bg); border-bottom: 1px solid var(--dash-border);}
+        .custom-select-actions button { flex: 1; padding: 8px; font-size: 11px; font-weight: 800; border: none; border-radius: 8px; cursor: pointer; transition: 0.2s; background: var(--dash-card); color: var(--dash-text-main); border: 1px solid var(--dash-border);}
+        .custom-select-actions button:hover { background: var(--dash-neon); color: #000; border-color: var(--dash-neon);}
+        
         .custom-select-list { max-height: 180px; overflow-y: auto; padding: 5px 0;}
+        .custom-select-list::-webkit-scrollbar { width: 6px; }
+        .custom-select-list::-webkit-scrollbar-thumb { background: var(--dash-border); border-radius: 10px; }
         .custom-select-item { padding: 8px 15px; display: flex; align-items: center; gap: 10px; cursor: pointer; transition: 0.2s;}
-        .custom-select-item:hover { background: #F8FAFC; }
-        .custom-select-item input[type="checkbox"] { cursor: pointer; width: 16px; height: 16px; accent-color: var(--bg-sidebar); }
-        .custom-select-item label { font-size: 13px; font-weight: 700; cursor: pointer; margin: 0; color: var(--text-dark); flex: 1;}
+        .custom-select-item:hover { background: var(--dash-border); }
+        .custom-select-item input[type="checkbox"] { cursor: pointer; width: 16px; height: 16px; accent-color: var(--dash-neon); }
+        .custom-select-item label { font-size: 13px; font-weight: 700; cursor: pointer; margin: 0; color: var(--dash-text-main); flex: 1;}
 
-        /* BOTONES ELEGANTES ESTILO PÍLDORA */
+        /* BOTONES GLOBALES */
         .btn { padding: 10px 20px; border: none; border-radius: var(--btn-radius); cursor: pointer; font-size: 13px; font-weight: 800; color: white; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; box-shadow: 0 4px 12px rgba(0,0,0,0.06); letter-spacing: 0.3px;}
         .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.12); }
         .btn:active { transform: translateY(0); }
         .btn-primary { background-color: var(--btn-primary); } 
         .btn-success { background-color: var(--bg-sidebar); color: var(--text-light); } 
+        .btn-neon { background-color: var(--dash-neon); color: #000; box-shadow: 0 0 15px var(--dash-neon-dim); }
+        .btn-neon:hover { box-shadow: 0 0 25px rgba(164, 246, 34, 0.4); }
         .btn-danger { background-color: var(--btn-cancel); }
         .btn-volver { background: #D1D5DB; color: var(--text-dark); margin-bottom: 25px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); font-weight: 900;}
         .btn-volver:hover { background: #9CA3AF; color: #000; box-shadow: 0 6px 15px rgba(0,0,0,0.1);}
@@ -163,8 +195,6 @@
         .form-group label { font-size: 11px; font-weight: 800; color: #8C949D; text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: center; gap: 5px; margin-left: 4px;}
         .form-control { padding: 14px 18px; border: 2px solid #EAECEF; border-radius: var(--input-radius); font-size: 15px; font-weight: 600; width: 100%; background-color: #FAFBFC; transition: all 0.2s; color: var(--text-dark);}
         .form-control:focus { outline: none; border-color: var(--bg-sidebar); background-color: #fff; box-shadow: 0 0 0 4px rgba(5, 178, 180, 0.2); }
-        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
         
         /* TAGS Y ARCHIVOS */
         .input-with-btn { display: flex; gap: 10px; }
@@ -185,6 +215,7 @@
         .data-table tbody tr { transition: all 0.2s; }
         .data-table tbody tr:hover { background-color: #F8FAFC; }
         
+        /* BADGES PASTEL */
         .badge { padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap;}
         .badge-warning { background-color: #FFF4E5; color: #D98C00; }
         .badge-success { background-color: #E8F8EE; color: #2B7A4B; }
@@ -234,9 +265,9 @@
         .mobile-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.3); backdrop-filter: blur(5px); z-index: 998; }
         .mobile-overlay.show { display: block; }
 
-        /* RESPONSIVE MEJORADO PARA DASHBOARD */
+        /* RESPONSIVE MEJORADO */
         @media (max-width: 900px) {
-            .grid-4 { grid-template-columns: 1fr 1fr; } /* 2x2 en Tablets/Móviles */
+            .grid-4 { grid-template-columns: 1fr 1fr; } /* Tarjetas 2x2 en Tablets/Móviles */
             .grid-2 { grid-template-columns: 1fr; }
         }
         @media (max-width: 768px) {
@@ -245,13 +276,18 @@
             .content-wrapper { padding: 10px 20px 30px 20px; }
             .form-card { padding: 20px; border-radius: 20px;}
             .page-header { flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 15px;}
-            .grid-3 { grid-template-columns: 1fr; gap: 15px; } /* Apilar filtros en vertical */
+            .grid-3 { grid-template-columns: 1fr; gap: 15px; } 
             .table-controls { flex-direction: column; align-items: stretch; gap: 15px; }
             .table-controls > div { width: 100%; display: flex; flex-direction: column; }
             .detalle-grid { grid-template-columns: 1fr; gap: 20px; }
             .detalle-row { flex-direction: column; gap: 5px; }
             .detalle-label { width: 100%; }
             .detalle-qr-bar { border-left: none; border-top: 2px dashed #EAECEF; padding-top: 25px; padding-left: 0; flex-direction: row; justify-content: center; gap: 20px;}
+            .qr-wrapper { padding: 10px; }
+            .qr-img { width: 90px; height: 90px; }
+            .input-with-btn { flex-direction: column; }
+            .input-with-btn button { width: 100%; }
+            .topbar { padding: 15px 20px; }
         }
     </style>
 </head>
@@ -296,110 +332,124 @@
         <div class="content-wrapper">
 
             <!-- =========================================
-                 VISTA DASHBOARD (FILTROS CORTINA Y LÍNEAS) 
+                 VISTA DASHBOARD DARK UI NEON
                  ========================================= -->
             <div id="view-dashboard" class="view-section">
-                <div class="page-header" style="margin-bottom: 15px;">
-                    <h1 class="page-title" style="font-size: 26px;">Dashboard de Envíos</h1>
-                    <button class="btn btn-primary btn-sm" onclick="window.cargarDatosDashboard()">🔄 Actualizar Datos</button>
-                </div>
-
-                <!-- FILTROS CORTINA -->
-                <div class="form-card" style="padding: 15px 25px; margin-bottom: 15px; border-radius: 20px;">
-                    <div class="grid-3" style="gap: 15px;">
-                        
-                        <div class="form-group" style="margin-bottom: 0;">
-                            <label style="color: #A0AAB5; letter-spacing: 1px; font-size: 10px;">FILTRAR POR MES</label>
-                            <div class="custom-select-wrapper" id="wrap-mes">
-                                <div class="custom-select-header">Todos los meses <span style="font-size: 10px; color:#A0AAB5;">▼</span></div>
-                                <div class="custom-select-body">
-                                    <input type="text" class="custom-select-search" placeholder="Buscar mes...">
-                                    <div class="custom-select-actions">
-                                        <button type="button" onclick="window.marcarTodosFiltro('list-mes', true)">Marcar todos</button>
-                                        <button type="button" class="btn-desmarcar" onclick="window.marcarTodosFiltro('list-mes', false)">Desmarcar</button>
-                                    </div>
-                                    <div class="custom-select-list" id="list-mes"></div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="form-group" style="margin-bottom: 0;">
-                            <label style="color: #A0AAB5; letter-spacing: 1px; font-size: 10px;">TRANSPORTE</label>
-                            <div class="custom-select-wrapper" id="wrap-transporte">
-                                <div class="custom-select-header">Todas las empresas <span style="font-size: 10px; color:#A0AAB5;">▼</span></div>
-                                <div class="custom-select-body">
-                                    <input type="text" class="custom-select-search" placeholder="Buscar empresa...">
-                                    <div class="custom-select-actions">
-                                        <button type="button" onclick="window.marcarTodosFiltro('list-transporte', true)">Marcar todos</button>
-                                        <button type="button" class="btn-desmarcar" onclick="window.marcarTodosFiltro('list-transporte', false)">Desmarcar</button>
-                                    </div>
-                                    <div class="custom-select-list" id="list-transporte"></div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="form-group" style="margin-bottom: 0;">
-                            <label style="color: #A0AAB5; letter-spacing: 1px; font-size: 10px;">DESTINO</label>
-                            <div class="custom-select-wrapper" id="wrap-destino">
-                                <div class="custom-select-header">Todas las ciudades <span style="font-size: 10px; color:#A0AAB5;">▼</span></div>
-                                <div class="custom-select-body">
-                                    <input type="text" class="custom-select-search" placeholder="Buscar ciudad...">
-                                    <div class="custom-select-actions">
-                                        <button type="button" onclick="window.marcarTodosFiltro('list-destino', true)">Marcar todos</button>
-                                        <button type="button" class="btn-desmarcar" onclick="window.marcarTodosFiltro('list-destino', false)">Desmarcar</button>
-                                    </div>
-                                    <div class="custom-select-list" id="list-destino"></div>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
                 
-                <!-- 4 TARJETAS KPI VIBRANTES -->
-                <div class="grid-4" style="margin-bottom: 15px;">
-                    <div class="kpi-card kpi-card-1">
-                        <div class="kpi-icon-bg">📦</div>
-                        <div class="kpi-title">Envíos Totales</div>
-                        <div class="kpi-value" id="kpi-totales">0</div>
+                <!-- Burbuja Dark Theme -->
+                <div class="dark-dashboard">
+                    <div class="page-header" style="margin-bottom: 20px;">
+                        <h1 class="page-title">Dashboard Operativo</h1>
+                        <button class="btn btn-neon btn-sm" onclick="window.cargarDatosDashboard()">🔄 Actualizar Datos</button>
                     </div>
-                    <div class="kpi-card kpi-card-2">
-                        <div class="kpi-icon-bg">✅</div>
-                        <div class="kpi-title">Completados</div>
-                        <div class="kpi-value" id="kpi-completados">0</div>
-                    </div>
-                    <div class="kpi-card kpi-card-3">
-                        <div class="kpi-icon-bg">🚚</div>
-                        <div class="kpi-title">En Camino</div>
-                        <div class="kpi-value" id="kpi-encamino">0</div>
-                    </div>
-                    <div class="kpi-card kpi-card-dark">
-                        <div class="kpi-icon-bg" style="color: #ffffff; opacity:0.05;">💰</div>
-                        <div class="kpi-title">Costo Total (Bs)</div>
-                        <div class="kpi-value" id="kpi-costo">0.00</div>
-                    </div>
-                </div>
 
-                <!-- GRÁFICOS (ANILLO Y LÍNEA OSCURA) -->
-                <div class="grid-2">
-                    <div class="form-card" style="display: flex; flex-direction: column; align-items: center; padding: 20px; margin-bottom: 0;">
-                        <h3 style="margin-bottom: 15px; font-size: 12px; color: var(--text-dark); text-transform: uppercase; font-weight: 800; letter-spacing:1px;">Estado de Operación</h3>
-                        <div style="position: relative; width: 100%; height: 250px; display: flex; justify-content: center;">
-                            <canvas id="chartAnillo"></canvas>
+                    <!-- FILTROS CORTINA CENTRADOS -->
+                    <div class="dark-card" style="padding: 15px 25px; margin-bottom: 15px; border-radius: 20px;">
+                        <div class="grid-3" style="gap: 15px;">
+                            
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label style="letter-spacing: 1px; font-size: 10px; font-weight: 800;">FILTRAR POR MES</label>
+                                <div class="custom-select-wrapper" id="wrap-mes">
+                                    <div class="custom-select-header">
+                                        <span class="text">Todos los meses</span>
+                                        <span class="triangle">▼</span>
+                                    </div>
+                                    <div class="custom-select-body">
+                                        <input type="text" class="custom-select-search" placeholder="Buscar mes...">
+                                        <div class="custom-select-actions">
+                                            <button type="button" onclick="window.marcarTodosFiltro('list-mes', true)">Marcar todos</button>
+                                            <button type="button" onclick="window.marcarTodosFiltro('list-mes', false)">Desmarcar</button>
+                                        </div>
+                                        <div class="custom-select-list" id="list-mes"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label style="letter-spacing: 1px; font-size: 10px; font-weight: 800;">TRANSPORTE</label>
+                                <div class="custom-select-wrapper" id="wrap-transporte">
+                                    <div class="custom-select-header">
+                                        <span class="text">Todas las empresas</span>
+                                        <span class="triangle">▼</span>
+                                    </div>
+                                    <div class="custom-select-body">
+                                        <input type="text" class="custom-select-search" placeholder="Buscar empresa...">
+                                        <div class="custom-select-actions">
+                                            <button type="button" onclick="window.marcarTodosFiltro('list-transporte', true)">Marcar todos</button>
+                                            <button type="button" onclick="window.marcarTodosFiltro('list-transporte', false)">Desmarcar</button>
+                                        </div>
+                                        <div class="custom-select-list" id="list-transporte"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label style="letter-spacing: 1px; font-size: 10px; font-weight: 800;">DESTINO</label>
+                                <div class="custom-select-wrapper" id="wrap-destino">
+                                    <div class="custom-select-header">
+                                        <span class="text">Todas las ciudades</span>
+                                        <span class="triangle">▼</span>
+                                    </div>
+                                    <div class="custom-select-body">
+                                        <input type="text" class="custom-select-search" placeholder="Buscar ciudad...">
+                                        <div class="custom-select-actions">
+                                            <button type="button" onclick="window.marcarTodosFiltro('list-destino', true)">Marcar todos</button>
+                                            <button type="button" onclick="window.marcarTodosFiltro('list-destino', false)">Desmarcar</button>
+                                        </div>
+                                        <div class="custom-select-list" id="list-destino"></div>
+                                    </div>
+                                </div>
+                            </div>
+
                         </div>
                     </div>
                     
-                    <!-- NUEVO GRÁFICO DE LÍNEAS TIPO BI (Fondo oscuro) -->
-                    <div class="form-card" style="display: flex; flex-direction: column; align-items: flex-start; padding: 20px; margin-bottom: 0; background: #181C23; border: none;">
-                        <h3 style="margin-bottom: 15px; font-size: 12px; color: rgba(255,255,255,0.8); text-transform: uppercase; font-weight: 800; letter-spacing:1px;">Evolución de Envíos (Por Mes)</h3>
-                        <div style="position: relative; width: 100%; height: 250px;">
-                            <canvas id="chartLineas"></canvas>
+                    <!-- 4 TARJETAS KPI VIBRANTES -->
+                    <div class="grid-4" style="margin-bottom: 15px;">
+                        <div class="dark-card">
+                            <div class="kpi-icon-bg">📦</div>
+                            <div class="kpi-title">Envíos Totales</div>
+                            <div class="kpi-value" id="kpi-totales">0</div>
+                        </div>
+                        <div class="dark-card">
+                            <div class="kpi-icon-bg">✅</div>
+                            <div class="kpi-title" style="color: var(--dash-neon);">Completados</div>
+                            <div class="kpi-value" id="kpi-completados" style="color: var(--dash-neon);">0</div>
+                        </div>
+                        <div class="dark-card">
+                            <div class="kpi-icon-bg">🚚</div>
+                            <div class="kpi-title">En Camino</div>
+                            <div class="kpi-value" id="kpi-encamino">0</div>
+                        </div>
+                        <div class="dark-card">
+                            <div class="kpi-icon-bg">💰</div>
+                            <div class="kpi-title">Costo Total (Bs)</div>
+                            <div class="kpi-value" id="kpi-costo">0.00</div>
                         </div>
                     </div>
-                </div>
+
+                    <!-- GRÁFICOS DARK -->
+                    <div class="grid-2">
+                        <!-- Gráfico Anillo -->
+                        <div class="dark-card" style="padding: 20px;">
+                            <h3 style="margin-bottom: 15px; font-size: 13px; color: var(--dash-text-main); text-transform: uppercase; font-weight: 800; letter-spacing:1px;">Estado de Operación</h3>
+                            <div style="position: relative; width: 100%; height: 230px; display: flex; justify-content: center;">
+                                <canvas id="chartAnillo"></canvas>
+                            </div>
+                        </div>
+                        
+                        <!-- Gráfico Líneas (Área) por Transporte -->
+                        <div class="dark-card" style="padding: 20px;">
+                            <h3 style="margin-bottom: 15px; font-size: 13px; color: var(--dash-text-main); text-transform: uppercase; font-weight: 800; letter-spacing:1px;">Cant. Envíos por Transporte</h3>
+                            <div style="position: relative; width: 100%; height: 230px;">
+                                <canvas id="chartLineas"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div> <!-- Fin Burbuja Dark Theme -->
             </div>
 
-            <!-- VISTAS ORIGINALES -->
+            <!-- VISTAS ORIGINALES DE TABLAS -->
             <div id="view-mis-envios" class="view-section active">
                 <div class="page-header">
                     <h1 class="page-title">Envíos Activos</h1>
