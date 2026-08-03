@@ -1380,13 +1380,11 @@ if ('serviceWorker' in navigator) {
     let chartLineasInstance = null;
     let datosDashboardCrudos = [];
 
-    // Marcar / Desmarcar todos los checkboxes visibles de un filtro
     window.marcarTodosFiltro = function(listId, check) {
         const list = document.getElementById(listId);
         if(!list) return;
         const checkboxes = list.querySelectorAll('input[type="checkbox"]');
         checkboxes.forEach(chk => {
-            // Solo marcar los que no estén ocultos por el buscador
             if (chk.parentElement.style.display !== 'none') {
                 chk.checked = check;
             }
@@ -1460,7 +1458,6 @@ if ('serviceWorker' in navigator) {
             
             datosDashboardCrudos = data || [];
 
-            // Obtener meses formateados y únicos
             const meses = [...new Set(datosDashboardCrudos.map(d => {
                 if(!d.fecha_registro) return "Desconocido"; 
                 return new Date(d.fecha_registro).toLocaleString('es-ES', { month: 'long', year: 'numeric' });
@@ -1483,14 +1480,14 @@ if ('serviceWorker' in navigator) {
         const transSelec = obtenerValoresMarcados('list-transporte');
         const destSelec = obtenerValoresMarcados('list-destino');
 
-        const headerMes = document.querySelector('#wrap-mes .custom-select-header');
-        if(headerMes) headerMes.innerHTML = mesesSelec.length > 0 ? `${mesesSelec.length} marcados ▼` : `Todos los meses ▼`;
+        const headerMes = document.querySelector('#wrap-mes .custom-select-header .text');
+        if(headerMes) headerMes.innerHTML = mesesSelec.length > 0 ? `${mesesSelec.length} marcados` : `Todos los meses`;
         
-        const headerTrans = document.querySelector('#wrap-transporte .custom-select-header');
-        if(headerTrans) headerTrans.innerHTML = transSelec.length > 0 ? `${transSelec.length} marcados ▼` : `Todas las empresas ▼`;
+        const headerTrans = document.querySelector('#wrap-transporte .custom-select-header .text');
+        if(headerTrans) headerTrans.innerHTML = transSelec.length > 0 ? `${transSelec.length} marcados` : `Todas las empresas`;
         
-        const headerDest = document.querySelector('#wrap-destino .custom-select-header');
-        if(headerDest) headerDest.innerHTML = destSelec.length > 0 ? `${destSelec.length} marcados ▼` : `Todas las ciudades ▼`;
+        const headerDest = document.querySelector('#wrap-destino .custom-select-header .text');
+        if(headerDest) headerDest.innerHTML = destSelec.length > 0 ? `${destSelec.length} marcados` : `Todas las ciudades`;
 
         let datosFiltrados = datosDashboardCrudos.filter(d => {
             let fechaBase = d.fecha_registro;
@@ -1517,7 +1514,7 @@ if ('serviceWorker' in navigator) {
         if(elCost) elCost.innerText = costoAcumulado.toLocaleString('es-BO', { minimumFractionDigits: 2 });
 
         dibujarGraficoAnillo(completados, enCamino);
-        dibujarGraficoLineas(datosFiltrados); // Llamada al nuevo gráfico de líneas
+        dibujarGraficoLineas(datosFiltrados); 
     };
 
     function dibujarGraficoAnillo(completados, enCamino) {
@@ -1532,8 +1529,8 @@ if ('serviceWorker' in navigator) {
                 labels: ['Completados', 'En Camino'],
                 datasets: [{
                     data: [completados, enCamino],
-                    backgroundColor: ['#10B981', '#F59E0B'], // Verde esmeralda y naranja cálido
-                    borderColor: ['#ffffff', '#ffffff'],
+                    backgroundColor: ['#A4F622', '#2A3439'], 
+                    borderColor: ['#13171C', '#13171C'],
                     borderWidth: 4,
                     hoverOffset: 4
                 }]
@@ -1544,10 +1541,10 @@ if ('serviceWorker' in navigator) {
                 maintainAspectRatio: false,
                 cutout: '65%', 
                 plugins: {
-                    legend: { position: 'bottom', labels: { padding: 15, font: { family: 'Nunito', weight: 'bold' } } },
+                    legend: { position: 'bottom', labels: { padding: 15, color: '#FFFFFF', font: { family: 'Nunito', weight: 'bold' } } },
                     datalabels: {
-                        color: '#ffffff',
-                        font: { family: 'Nunito', weight: 'bold', size: 14 },
+                        color: '#000000',
+                        font: { family: 'Nunito', weight: '900', size: 14 },
                         formatter: (value, ctx) => {
                             let sum = 0;
                             let dataArr = ctx.chart.data.datasets[0].data;
@@ -1558,42 +1555,28 @@ if ('serviceWorker' in navigator) {
                         backgroundColor: (context) => context.dataset.backgroundColor[context.dataIndex],
                         borderRadius: 6,
                         padding: 4,
-                        borderColor: '#ffffff',
-                        borderWidth: 2
+                        borderColor: '#000000',
+                        borderWidth: 1
                     }
                 }
             }
         });
     }
 
-    // NUEVO GRÁFICO DE LÍNEAS TIPO CORTINA
     function dibujarGraficoLineas(datos) {
         const canvas = document.getElementById('chartLineas');
         if(!canvas) return;
         const ctx = canvas.getContext('2d');
         if (chartLineasInstance) chartLineasInstance.destroy();
 
-        // Agrupar los datos filtrados por mes cronológicamente
-        let conteoMeses = {};
+        let conteoTrans = {};
         datos.forEach(d => {
-            if(!d.fecha_registro) return;
-            let dateObj = new Date(d.fecha_registro);
-            // Formato YYYY-MM para ordenamiento correcto
-            let sortKey = dateObj.getFullYear() + "-" + String(dateObj.getMonth() + 1).padStart(2, '0');
-            // Formato 'Mes' para la etiqueta visual
-            let label = dateObj.toLocaleString('es-ES', { month: 'short' });
-            label = label.charAt(0).toUpperCase() + label.slice(1);
-
-            if(!conteoMeses[sortKey]) {
-                conteoMeses[sortKey] = { label: label, count: 0 };
-            }
-            conteoMeses[sortKey].count++;
+            let t = d.transporte || 'Sin Asignar';
+            conteoTrans[t] = (conteoTrans[t] || 0) + 1;
         });
 
-        // Ordenar las llaves (Fechas)
-        let sortedKeys = Object.keys(conteoMeses).sort();
-        let labelsOrdenados = sortedKeys.map(k => conteoMeses[k].label);
-        let dataOrdenada = sortedKeys.map(k => conteoMeses[k].count);
+        let labelsOrdenados = Object.keys(conteoTrans).sort((a,b) => conteoTrans[b] - conteoTrans[a]);
+        let dataOrdenada = labelsOrdenados.map(k => conteoTrans[k]);
 
         chartLineasInstance = new Chart(ctx, {
             type: 'line',
@@ -1602,24 +1585,31 @@ if ('serviceWorker' in navigator) {
                 datasets: [{
                     label: 'Total Envíos',
                     data: dataOrdenada,
-                    borderColor: '#A855F7', // Púrpura vibrante
-                    backgroundColor: 'rgba(168, 85, 247, 0.2)', // Cortina púrpura transparente
+                    borderColor: '#A4F622', 
+                    backgroundColor: 'rgba(164, 246, 34, 0.1)', 
                     borderWidth: 3,
-                    pointBackgroundColor: '#06B6D4', // Puntos color Cyan vibrante
-                    pointBorderColor: '#ffffff',
+                    pointBackgroundColor: '#A4F622', 
+                    pointBorderColor: '#13171C',
                     pointBorderWidth: 2,
-                    pointRadius: 5,
-                    pointHoverRadius: 8,
+                    pointRadius: 6,
+                    pointHoverRadius: 9,
                     fill: true,
-                    tension: 0.4 // Hace que la línea sea curva y suave
+                    tension: 0.4 
                 }]
             },
+            plugins: [ChartDataLabels],
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
                     legend: { display: false },
-                    datalabels: { display: false } // No mostramos los números en los puntos para no ensuciar
+                    datalabels: { 
+                        display: true,
+                        color: '#FFFFFF',
+                        align: 'top',
+                        offset: 6,
+                        font: { family: 'Nunito', weight: 'bold', size: 13 }
+                    } 
                 },
                 scales: {
                     y: { 
