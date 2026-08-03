@@ -10,7 +10,7 @@ if (window.pdfjsLib) {
 }
 
 let listaDeGuias = [];
-let listaAuditoria = []; // NUEVA LISTA PARA AUDITORÍA
+let listaAuditoria = []; 
 let userSession = null;
 let perfilUsuario = null; 
 let transportesActivos = []; 
@@ -53,7 +53,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         handleSession(null);
     });
     
-    // Listeners Auditoría
     const btnActAuditoria = document.getElementById('btn-actualizar-auditoria');
     if(btnActAuditoria) btnActAuditoria.addEventListener('click', cargarAuditoria);
     
@@ -76,11 +75,10 @@ async function handleSession(session) {
             
         perfilUsuario = perfil || { rol: 'Desconocido' };
         
-        // MOSTRAR PESTAÑA AUDITORÍA SOLO SI ES ADMIN
         const menuAuditoria = document.getElementById('menu-auditoria');
         if (perfilUsuario.rol === 'Admin') {
             if(menuAuditoria) menuAuditoria.style.display = 'flex';
-            cargarAuditoria(); // Carga la tabla inicial
+            cargarAuditoria(); 
         } else {
             if(menuAuditoria) menuAuditoria.style.display = 'none';
         }
@@ -99,7 +97,7 @@ async function handleSession(session) {
 }
 
 // ==========================================
-// MÓDULO DE AUDITORÍA (NUEVO)
+// MÓDULO DE AUDITORÍA
 // ==========================================
 async function cargarAuditoria() {
     try {
@@ -110,7 +108,7 @@ async function cargarAuditoria() {
             .from('historial_guias')
             .select('*')
             .order('fecha_cambio', { ascending: false })
-            .limit(200); // Traemos los últimos 200
+            .limit(200); 
 
         if (error) throw error;
         listaAuditoria = data;
@@ -187,7 +185,7 @@ window.exportarAuditoria = function() {
 }
 
 // ==========================================
-// DESCARGAR TRANSPORTES DESDE LA BASE DE DATOS
+// DESCARGAR TRANSPORTES
 // ==========================================
 async function cargarTransportes() {
     const { data, error } = await supabaseClient.from('proveedores_transporte').select('*').eq('estado', 'Activo');
@@ -213,7 +211,7 @@ async function cargarTransportes() {
 }
 
 // ==========================================
-// SISTEMA DE NOTIFICACIONES PUSH (LOCAL)
+// SISTEMA DE NOTIFICACIONES PUSH 
 // ==========================================
 function solicitarPermisoNotificaciones() {
     if ("Notification" in window) {
@@ -263,9 +261,6 @@ function verificarRetrasos(guias) {
     }
 }
 
-// ==========================================
-// REGLAS DE UI PARA TRANSPORTISTAS (DINÁMICO)
-// ==========================================
 function aplicarReglasTransporte() {
     if (!perfilUsuario) return;
     const selectTransporte = document.getElementById('transporte');
@@ -393,9 +388,6 @@ function configurarNavegacion() {
     });
 }
 
-// ====================================================
-// ARREGLO AQUÍ: SOLO SE ABRE HACIA ARRIBA EN EL ÚLTIMO REGISTRO
-// ====================================================
 window.toggleDropdown = function(e) {
     e.preventDefault(); e.stopPropagation();
     const btn = e.currentTarget;
@@ -417,7 +409,6 @@ window.toggleDropdown = function(e) {
             const rows = Array.from(tbody.children);
             const rowIndex = rows.indexOf(tr);
             
-            // Condición estricta: únicamente en la última fila (rows.length - 1)
             if (rowIndex === rows.length - 1 && rows.length > 1) {
                 menu.classList.add('dropup');
             } else {
@@ -475,9 +466,6 @@ function initCalculadoraTarifas() {
     triggers.forEach(input => input.addEventListener('input', window.ejecutarCalculo));
 }
 
-// ==========================================
-// MÓDULO DE LISTAS INTERACTIVAS Y DROPDOWNS
-// ==========================================
 function initTagsInteractivos() {
     const btnEntrega = document.getElementById('btn_add_entrega');
     const inputEntrega = document.getElementById('input_entrega');
@@ -533,7 +521,6 @@ function renderTags(type) {
     hiddenInput.value = array.join(', ');
 }
 
-// INYECCIÓN DINÁMICA DE NUEVOS TRANSPORTES A LA BD
 function initListasDesplegables() {
     const destinoSelect = document.getElementById('destino');
     const direccionSelect = document.getElementById('direccion');
@@ -717,9 +704,6 @@ async function cargarGuias() {
     } catch (error) { console.error('Error al cargar:', error); }
 }
 
-// ==========================================
-// MÓDULO 2: TABLAS Y PAGINACIÓN
-// ==========================================
 function initFiltrosYPaginacion() {
     document.getElementById('show-mis-envios').addEventListener('change', (e) => { itemsPerPageMisEnvios = parseInt(e.target.value); currentPageMisEnvios = 1; renderTablaMisEnvios(); });
     document.getElementById('show-historico').addEventListener('change', (e) => { itemsPerPageHistorico = parseInt(e.target.value); currentPageHistorico = 1; renderTablaHistorico(); });
@@ -827,9 +811,6 @@ function renderTablaMisEnvios() {
     document.getElementById('pag-mis-envios').innerHTML = generarPaginacionHTML(guiasActivas.length, currentPageMisEnvios, itemsPerPageMisEnvios, 'cambiarPaginaMisEnvios');
 }
 
-// ==========================================
-// MÓDULO 3: VISTA HISTÓRICO Y EXCEL
-// ==========================================
 window.cambiarPaginaHistorico = function(page) { currentPageHistorico = page; renderTablaHistorico(); }
 
 function filtrarHistorico() {
@@ -937,9 +918,6 @@ function exportarExcel() {
     XLSX.writeFile(wb, nombreArchivo);
 }
 
-// ==========================================
-// MÓDULO 4: FUNCIONES CRUD EXTRA
-// ==========================================
 window.marcarCompletado = async function(id) {
     const guia = listaDeGuias.find(g => g.id === id);
     if(!guia) return;
@@ -1071,9 +1049,6 @@ function ensureOptionExists(selectId, value) {
     select.value = value;
 }
 
-// ==========================================
-// MÓDULO 5: GUARDAR / ACTUALIZAR
-// ==========================================
 function initRegistroFormListeners() {
     const registroForm = document.getElementById('registroGuiaForm');
     if (registroForm) registroForm.addEventListener('submit', manejarEnvioGuia);
@@ -1255,9 +1230,6 @@ function mostrarDetalle(idGuia) {
     switchView('view-detalle-guia');
 }
 
-// ----------------------------------------------------
-// GENERADOR DE TEMPLATE PARA TICKET (Reutilizable)
-// ----------------------------------------------------
 function generarTemplateTicket(guia) {
     const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
     const fecha = new Date(guia.fecha_registro).toLocaleDateString();
@@ -1392,9 +1364,6 @@ async function imprimirGuia(idGuia) {
     }, 800);
 }
 
-// ==========================================
-// REGISTRO DEL SERVICE WORKER PARA PWA
-// ==========================================
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js')
@@ -1404,12 +1373,26 @@ if ('serviceWorker' in navigator) {
 }
 
 // ========================================================
-// MÓDULO DASHBOARD DE ENVÍOS (COMPACTO Y CORTINAS)
+// MÓDULO DASHBOARD DE ENVÍOS BLINDADO
 // ========================================================
 (function() {
     let chartAnilloInstance = null;
-    let chartBarrasInstance = null;
+    let chartLineasInstance = null;
     let datosDashboardCrudos = [];
+
+    // Marcar / Desmarcar todos los checkboxes visibles de un filtro
+    window.marcarTodosFiltro = function(listId, check) {
+        const list = document.getElementById(listId);
+        if(!list) return;
+        const checkboxes = list.querySelectorAll('input[type="checkbox"]');
+        checkboxes.forEach(chk => {
+            // Solo marcar los que no estén ocultos por el buscador
+            if (chk.parentElement.style.display !== 'none') {
+                chk.checked = check;
+            }
+        });
+        window.procesarDashboard();
+    };
 
     function inicializarFiltrosCortina() {
         const wrappers = ['wrap-mes', 'wrap-transporte', 'wrap-destino'];
@@ -1477,13 +1460,12 @@ if ('serviceWorker' in navigator) {
             
             datosDashboardCrudos = data || [];
 
+            // Obtener meses formateados y únicos
             const meses = [...new Set(datosDashboardCrudos.map(d => {
-                if(!d.created_at && !d.fecha_registro) return "Desconocido"; 
-                return new Date(d.created_at || d.fecha_registro).toLocaleString('es-ES', { month: 'long', year: 'numeric' });
+                if(!d.fecha_registro) return "Desconocido"; 
+                return new Date(d.fecha_registro).toLocaleString('es-ES', { month: 'long', year: 'numeric' });
             }))];
             const transportes = [...new Set(datosDashboardCrudos.map(d => d.transporte).filter(Boolean))];
-            
-            // Corrección: El campo correcto para destino es empresa_nombre
             const destinos = [...new Set(datosDashboardCrudos.map(d => d.empresa_nombre).filter(Boolean))]; 
 
             popularListaCortina('list-mes', meses);
@@ -1502,16 +1484,16 @@ if ('serviceWorker' in navigator) {
         const destSelec = obtenerValoresMarcados('list-destino');
 
         const headerMes = document.querySelector('#wrap-mes .custom-select-header');
-        if(headerMes) headerMes.innerHTML = mesesSelec.length > 0 ? `${mesesSelec.length} seleccionados ▼` : `Todos los meses ▼`;
+        if(headerMes) headerMes.innerHTML = mesesSelec.length > 0 ? `${mesesSelec.length} marcados ▼` : `Todos los meses ▼`;
         
         const headerTrans = document.querySelector('#wrap-transporte .custom-select-header');
-        if(headerTrans) headerTrans.innerHTML = transSelec.length > 0 ? `${transSelec.length} seleccionados ▼` : `Todas las empresas ▼`;
+        if(headerTrans) headerTrans.innerHTML = transSelec.length > 0 ? `${transSelec.length} marcados ▼` : `Todas las empresas ▼`;
         
         const headerDest = document.querySelector('#wrap-destino .custom-select-header');
-        if(headerDest) headerDest.innerHTML = destSelec.length > 0 ? `${destSelec.length} seleccionados ▼` : `Todas las ciudades ▼`;
+        if(headerDest) headerDest.innerHTML = destSelec.length > 0 ? `${destSelec.length} marcados ▼` : `Todas las ciudades ▼`;
 
         let datosFiltrados = datosDashboardCrudos.filter(d => {
-            let fechaBase = d.created_at || d.fecha_registro;
+            let fechaBase = d.fecha_registro;
             let mesFila = fechaBase ? new Date(fechaBase).toLocaleString('es-ES', { month: 'long', year: 'numeric' }) : "Desconocido";
             
             let matchMes = mesesSelec.length === 0 || mesesSelec.includes(mesFila);
@@ -1535,7 +1517,7 @@ if ('serviceWorker' in navigator) {
         if(elCost) elCost.innerText = costoAcumulado.toLocaleString('es-BO', { minimumFractionDigits: 2 });
 
         dibujarGraficoAnillo(completados, enCamino);
-        dibujarGraficoBarras(datosFiltrados);
+        dibujarGraficoLineas(datosFiltrados); // Llamada al nuevo gráfico de líneas
     };
 
     function dibujarGraficoAnillo(completados, enCamino) {
@@ -1550,7 +1532,7 @@ if ('serviceWorker' in navigator) {
                 labels: ['Completados', 'En Camino'],
                 datasets: [{
                     data: [completados, enCamino],
-                    backgroundColor: ['#05B2B4', '#D98C00'], 
+                    backgroundColor: ['#10B981', '#F59E0B'], // Verde esmeralda y naranja cálido
                     borderColor: ['#ffffff', '#ffffff'],
                     borderWidth: 4,
                     hoverOffset: 4
@@ -1584,31 +1566,52 @@ if ('serviceWorker' in navigator) {
         });
     }
 
-    function dibujarGraficoBarras(datos) {
-        const canvas = document.getElementById('chartBarras');
+    // NUEVO GRÁFICO DE LÍNEAS TIPO CORTINA
+    function dibujarGraficoLineas(datos) {
+        const canvas = document.getElementById('chartLineas');
         if(!canvas) return;
         const ctx = canvas.getContext('2d');
-        if (chartBarrasInstance) chartBarrasInstance.destroy();
+        if (chartLineasInstance) chartLineasInstance.destroy();
 
-        let conteoTrans = {};
+        // Agrupar los datos filtrados por mes cronológicamente
+        let conteoMeses = {};
         datos.forEach(d => {
-            let t = d.transporte || 'Sin Asignar';
-            conteoTrans[t] = (conteoTrans[t] || 0) + 1;
+            if(!d.fecha_registro) return;
+            let dateObj = new Date(d.fecha_registro);
+            // Formato YYYY-MM para ordenamiento correcto
+            let sortKey = dateObj.getFullYear() + "-" + String(dateObj.getMonth() + 1).padStart(2, '0');
+            // Formato 'Mes' para la etiqueta visual
+            let label = dateObj.toLocaleString('es-ES', { month: 'short' });
+            label = label.charAt(0).toUpperCase() + label.slice(1);
+
+            if(!conteoMeses[sortKey]) {
+                conteoMeses[sortKey] = { label: label, count: 0 };
+            }
+            conteoMeses[sortKey].count++;
         });
 
-        let labelsOrdenados = Object.keys(conteoTrans).sort((a,b) => conteoTrans[b] - conteoTrans[a]);
-        let dataOrdenada = labelsOrdenados.map(k => conteoTrans[k]);
+        // Ordenar las llaves (Fechas)
+        let sortedKeys = Object.keys(conteoMeses).sort();
+        let labelsOrdenados = sortedKeys.map(k => conteoMeses[k].label);
+        let dataOrdenada = sortedKeys.map(k => conteoMeses[k].count);
 
-        chartBarrasInstance = new Chart(ctx, {
-            type: 'bar',
+        chartLineasInstance = new Chart(ctx, {
+            type: 'line',
             data: {
                 labels: labelsOrdenados,
                 datasets: [{
-                    label: 'Envíos',
+                    label: 'Total Envíos',
                     data: dataOrdenada,
-                    backgroundColor: '#1A1D1F', 
-                    borderRadius: 8, 
-                    barThickness: 35
+                    borderColor: '#A855F7', // Púrpura vibrante
+                    backgroundColor: 'rgba(168, 85, 247, 0.2)', // Cortina púrpura transparente
+                    borderWidth: 3,
+                    pointBackgroundColor: '#06B6D4', // Puntos color Cyan vibrante
+                    pointBorderColor: '#ffffff',
+                    pointBorderWidth: 2,
+                    pointRadius: 5,
+                    pointHoverRadius: 8,
+                    fill: true,
+                    tension: 0.4 // Hace que la línea sea curva y suave
                 }]
             },
             options: {
@@ -1616,11 +1619,18 @@ if ('serviceWorker' in navigator) {
                 maintainAspectRatio: false,
                 plugins: {
                     legend: { display: false },
-                    datalabels: { display: false } 
+                    datalabels: { display: false } // No mostramos los números en los puntos para no ensuciar
                 },
                 scales: {
-                    y: { beginAtZero: true, grid: { borderDash: [5, 5], color: '#EAECEF' }, ticks: { stepSize: 1, font: { family: 'Nunito', weight: 'bold' } } },
-                    x: { grid: { display: false }, ticks: { font: { family: 'Nunito', weight: 'bold' } } }
+                    y: { 
+                        beginAtZero: true, 
+                        grid: { color: 'rgba(255, 255, 255, 0.05)' }, 
+                        ticks: { stepSize: 1, color: 'rgba(255, 255, 255, 0.6)', font: { family: 'Nunito', weight: 'bold' } } 
+                    },
+                    x: { 
+                        grid: { display: false }, 
+                        ticks: { color: 'rgba(255, 255, 255, 0.6)', font: { family: 'Nunito', weight: 'bold' } } 
+                    }
                 }
             }
         });
