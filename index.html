@@ -14,18 +14,21 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 
+    <!-- LIBRERÍA CHOICES.JS (Filtros Múltiples Modernos) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
+
     <style>
         :root {
             /* NUEVA PALETA CELESTE VERDOSO (TEAL) */
-            --bg-sidebar: #05B2B4; /* Celeste medio verdoso moderno */
+            --bg-sidebar: #05B2B4; 
             --bg-sidebar-hover: rgba(255, 255, 255, 0.15);
-            --bg-active: #F4F7F6; /* Se iguala al fondo del body para el efecto desborde */
-            --bg-body: #F4F7F6; /* Fondo general gris/azulado súper claro */
+            --bg-active: #F4F7F6; 
+            --bg-body: #F4F7F6; 
             
             --text-light: #ffffff;
-            --text-dark: #121417; /* Casi negro para alto contraste */
-            --text-sidebar: #ffffff; /* Texto blanco para contrastar con el fondo celeste */
-            --text-muted: #6F767E; /* Gris elegante para subtítulos */
+            --text-dark: #121417; 
+            --text-sidebar: #ffffff; 
+            --text-muted: #6F767E; 
             
             --border-color: #EFEFEF;
             
@@ -37,7 +40,7 @@
             
             /* RADIOS Y SOMBRAS */
             --card-radius: 24px;
-            --btn-radius: 50px; /* Estilo Píldora */
+            --btn-radius: 50px; 
             --input-radius: 16px;
             --shadow-soft: 0 12px 32px rgba(0, 0, 0, 0.04);
             --shadow-hover: 0 16px 40px rgba(0, 0, 0, 0.08);
@@ -57,7 +60,7 @@
         .login-card button:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(26, 29, 31, 0.2); }
 
         /* =========================================
-           SIDEBAR Y DEGRADADO BLANCO A GRIS (CORREGIDO)
+           SIDEBAR Y DEGRADADO BLANCO A GRIS
            ========================================= */
         .sidebar { 
             width: 270px; 
@@ -90,13 +93,11 @@
         }
         .nav-menu li:hover:not(.active) { background-color: var(--bg-sidebar-hover); }
         
-        /* Degradado sólido: blanco (#ffffff) a gris (#F4F7F6) para camuflar el efecto píldora */
         .nav-menu li.active { 
             background: linear-gradient(90deg, #ffffff 0%, var(--bg-active) 100%) !important;
             color: var(--text-dark) !important; 
         }
 
-        /* Sombras invertidas para las curvas de conexión */
         .nav-menu li.active::before,
         .nav-menu li.active::after {
             content: '';
@@ -108,20 +109,12 @@
             border-radius: 50%;
             pointer-events: none;
         }
-        .nav-menu li.active::before {
-            top: -40px;
-            box-shadow: 20px 20px 0 var(--bg-active);
-        }
-        .nav-menu li.active::after {
-            bottom: -40px;
-            box-shadow: 20px -20px 0 var(--bg-active);
-        }
-        /* ========================================= */
+        .nav-menu li.active::before { top: -40px; box-shadow: 20px 20px 0 var(--bg-active); }
+        .nav-menu li.active::after { bottom: -40px; box-shadow: 20px -20px 0 var(--bg-active); }
 
         /* CONTENIDO PRINCIPAL */
         .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; position: relative;}
         
-        /* TOPBAR: Fondo vidrio esmerilado para que no choque el texto al hacer scroll */
         .topbar { 
             background-color: rgba(244, 247, 246, 0.92); 
             backdrop-filter: blur(8px);
@@ -147,6 +140,20 @@
         .form-card { background: #ffffff; border-radius: var(--card-radius); border: none; box-shadow: var(--shadow-soft); padding: 35px; margin-bottom: 25px; transition: all 0.3s;}
         .form-card:hover { box-shadow: var(--shadow-hover); }
 
+        /* ESTILOS DEL DASHBOARD Y KPIS */
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+        .kpi-card { padding: 25px; border-radius: var(--card-radius); background: #ffffff; box-shadow: var(--shadow-soft); display: flex; flex-direction: column; justify-content: center; position: relative; overflow: hidden; border: 1px solid var(--border-color); transition: 0.3s;}
+        .kpi-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-hover); }
+        .kpi-title { font-size: 13px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; z-index: 2;}
+        .kpi-value { font-size: 34px; font-weight: 900; color: var(--text-dark); margin-top: 8px; z-index: 2; display: flex; align-items: center; gap: 10px;}
+        .kpi-icon { position: absolute; right: -15px; bottom: -15px; font-size: 80px; opacity: 0.04; transform: rotate(-15deg); z-index: 1;}
+        
+        /* Personalización Filtros Choices.js */
+        .choices__inner { border: 2px solid #EAECEF !important; border-radius: var(--input-radius) !important; background-color: #FAFBFC !important; padding: 6px 15px !important; min-height: 50px; display: flex; align-items: center;}
+        .choices.is-focused .choices__inner { border-color: var(--bg-sidebar) !important; box-shadow: 0 0 0 4px rgba(5, 178, 180, 0.2) !important; background-color: #ffffff !important;}
+        .choices__list--multiple .choices__item { background-color: var(--bg-sidebar) !important; border: none !important; border-radius: 20px !important; font-weight: 700; color: #fff;}
+        .choices__input { font-family: 'Nunito', sans-serif; font-size: 14px;}
+
         /* BOTONES ELEGANTES ESTILO PÍLDORA */
         .btn { padding: 12px 24px; border: none; border-radius: var(--btn-radius); cursor: pointer; font-size: 14px; font-weight: 800; color: white; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; box-shadow: 0 4px 12px rgba(0,0,0,0.06); letter-spacing: 0.3px;}
         .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.12); }
@@ -158,33 +165,16 @@
         .btn-info:hover { background-color: #D2E3FC; box-shadow: none;}
         .btn-warning { background-color: #FFD166; color: #332700; }
         
-        /* BOTONES DE REGRESO (Mayor contraste) */
         .btn-volver { background: #D1D5DB; color: var(--text-dark); margin-bottom: 25px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); font-weight: 900;}
         .btn-volver:hover { background: #9CA3AF; color: #000; box-shadow: 0 6px 15px rgba(0,0,0,0.1);}
         
         .btn-sm { padding: 6px 14px; font-size: 12px; }
 
-        /* =========================================
-           MENÚ DROPDOWN DE LA TABLA
-           ========================================= */
-        .btn-group { 
-            display: inline-flex; 
-            align-items: stretch; 
-            border-radius: var(--btn-radius); 
-            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
-            position: relative; 
-        }
+        /* MENÚ DROPDOWN DE LA TABLA */
+        .btn-group { display: inline-flex; align-items: stretch; border-radius: var(--btn-radius); box-shadow: 0 4px 12px rgba(0,0,0,0.06); position: relative; }
         .btn-group .btn { border-radius: 0; box-shadow: none; }
-        .btn-group .btn:first-child {
-            border-top-left-radius: var(--btn-radius);
-            border-bottom-left-radius: var(--btn-radius);
-        }
-        .btn-group .btn:last-child {
-            border-top-right-radius: var(--btn-radius);
-            border-bottom-right-radius: var(--btn-radius);
-            border-left: 1px solid rgba(0,0,0,0.05); 
-            padding: 0 12px;
-        }
+        .btn-group .btn:first-child { border-top-left-radius: var(--btn-radius); border-bottom-left-radius: var(--btn-radius); }
+        .btn-group .btn:last-child { border-top-right-radius: var(--btn-radius); border-bottom-right-radius: var(--btn-radius); border-left: 1px solid rgba(0,0,0,0.05); padding: 0 12px; }
         .btn-group .btn:hover { transform: none; box-shadow: none; background: #d3e2f5;}
         
         .dropdown { position: relative; }
@@ -201,7 +191,7 @@
         .form-control { padding: 14px 18px; border: 2px solid #EAECEF; border-radius: var(--input-radius); font-size: 15px; font-weight: 600; width: 100%; background-color: #FAFBFC; transition: all 0.2s; color: var(--text-dark);}
         .form-control:focus { outline: none; border-color: var(--bg-sidebar); background-color: #fff; box-shadow: 0 0 0 4px rgba(5, 178, 180, 0.2); }
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; }
-        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 25px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 25px; }
         
         /* TAGS Y ARCHIVOS */
         .input-with-btn { display: flex; gap: 10px; }
@@ -251,7 +241,7 @@
         .qr-title { font-size: 11px; font-weight: 800; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;}
         .qr-img { width: 110px; height: 110px; border-radius: 12px; }
 
-        .app-footer { text-align: center; padding: 30px; color: #A0AAB5; font-size: 13px; font-weight: 700; margin-top: auto; }
+        .app-footer { text-align: center; padding: 30px; color: #A0AAB5; font-size: 13px; font-weight: 600; margin-top: auto; }
 
         /* ESTILOS GLOBALES PARA EL TICKET (Se mantienen para impresión) */
         .print-container { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; font-family: Arial, sans-serif; }
@@ -284,7 +274,7 @@
             .content-wrapper { padding: 10px 20px 30px 20px; }
             .form-card { padding: 20px; border-radius: 20px;}
             .page-header { flex-direction: column; align-items: flex-start; gap: 15px; }
-            .grid-2, .grid-3 { grid-template-columns: 1fr; gap: 15px; }
+            .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; gap: 15px; }
             .table-controls { flex-direction: column; align-items: stretch; gap: 15px; }
             .table-controls > div { width: 100%; display: flex; flex-direction: column; }
             .detalle-grid { grid-template-columns: 1fr; gap: 20px; }
@@ -304,7 +294,7 @@
     <div id="login-overlay">
         <div class="login-card">
             <img src="logo%20chavez%203.png" alt="Farmacias Chávez">
-            <h2>¡Hola, Bienvenido!</h2>
+            <h2>Ingreso al Portal</h2>
             <form id="loginForm">
                 <input type="email" id="login-email" placeholder="Correo Electrónico" required>
                 <input type="password" id="login-password" placeholder="Contraseña" required>
@@ -323,6 +313,10 @@
         <ul class="nav-menu" id="mainMenu">
             <li class="active" data-target="view-mis-envios">📦 Mis envíos</li>
             <li data-target="view-historico">📋 Historico de Guías</li>
+            
+            <!-- Dashboard posicionado aquí según requerimiento -->
+            <li data-target="view-dashboard">📊 Dashboard de Envíos</li>
+            
             <li id="menu-auditoria" data-target="view-auditoria" style="display: none;">🕵️‍♂️ Auditoría (Admin)</li>
         </ul>
     </aside>
@@ -337,6 +331,72 @@
         </header>
 
         <div class="content-wrapper">
+
+            <!-- NUEVA VISTA DASHBOARD -->
+            <div id="view-dashboard" class="view-section">
+                <div class="page-header">
+                    <h1 class="page-title">Dashboard de Envíos</h1>
+                    <button class="btn btn-primary" id="btnActualizarDashboard" onclick="cargarDatosDashboard()">🔄 Actualizar Datos</button>
+                </div>
+
+                <!-- SECCIÓN DE FILTROS MÚLTIPLES -->
+                <div class="form-card" style="padding: 20px 30px; margin-bottom: 30px;">
+                    <div class="grid-3">
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label>Filtrar por Mes</label>
+                            <select id="dash-filtro-mes" multiple placeholder="Todos los meses"></select>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label>Transporte</label>
+                            <select id="dash-filtro-transporte" multiple placeholder="Todas las empresas"></select>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label>Destino</label>
+                            <select id="dash-filtro-destino" multiple placeholder="Todas las ciudades"></select>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 4 TARJETAS KPI -->
+                <div class="grid-4" style="margin-bottom: 30px;">
+                    <div class="kpi-card">
+                        <div class="kpi-icon">📦</div>
+                        <div class="kpi-title">Envíos Totales</div>
+                        <div class="kpi-value" id="kpi-totales">0</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon">✅</div>
+                        <div class="kpi-title" style="color: var(--btn-info);">Completados</div>
+                        <div class="kpi-value" id="kpi-completados" style="color: var(--btn-info);">0</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon">🚚</div>
+                        <div class="kpi-title" style="color: #D98C00;">En Camino</div>
+                        <div class="kpi-value" id="kpi-encamino" style="color: #D98C00;">0</div>
+                    </div>
+                    <div class="kpi-card" style="background: linear-gradient(135deg, var(--btn-primary), #2C3136); border: none;">
+                        <div class="kpi-icon" style="color: white;">💰</div>
+                        <div class="kpi-title" style="color: rgba(255,255,255,0.7);">Costo Total (Bs)</div>
+                        <div class="kpi-value" id="kpi-costo" style="color: #ffffff; font-size: 30px;">0.00</div>
+                    </div>
+                </div>
+
+                <!-- SECCIÓN DE GRÁFICOS -->
+                <div class="grid-2">
+                    <div class="form-card" style="display: flex; flex-direction: column; align-items: center;">
+                        <h3 style="margin-bottom: 20px; font-size: 16px; color: var(--text-dark); text-transform: uppercase; font-weight: 800; letter-spacing: 1px;">Estado de Operación</h3>
+                        <div style="position: relative; width: 100%; max-width: 320px;">
+                            <canvas id="chartAnillo"></canvas>
+                        </div>
+                    </div>
+                    <div class="form-card" style="display: flex; flex-direction: column; align-items: center;">
+                        <h3 style="margin-bottom: 20px; font-size: 16px; color: var(--text-dark); text-transform: uppercase; font-weight: 800; letter-spacing: 1px;">Envíos por Transporte</h3>
+                        <div style="position: relative; width: 100%; height: 320px;">
+                            <canvas id="chartBarras"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
             
             <div id="view-mis-envios" class="view-section active">
                 <div class="page-header">
@@ -458,7 +518,7 @@
                         <div>
                             <div class="detalle-row"><div class="detalle-label">Teléfono:</div><div id="det-telefono"></div></div>
                             <div class="detalle-row"><div class="detalle-label">Dirección:</div><div id="det-direccion"></div></div>
-                            <div class="detalle-row"><div class="detalle-label">Enviado por:</div><div id="det-attn"></div></div>
+                            <div class="detalle-row"><div class="detalle-label">Atención a:</div><div id="det-attn"></div></div>
                             
                             <div class="detalle-row" style="background: #FAFBFC; padding: 15px; border-radius: 16px; margin-top: 15px;">
                                 <div class="detalle-label">N° Entrega:</div>
@@ -650,6 +710,11 @@
     <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
     
+    <!-- LIBRERÍAS DASHBOARD -->
+    <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+
     <!-- LÓGICA DE LA APP (NO SE TOCA) -->
     <script src="app.js"></script>
 </body>
