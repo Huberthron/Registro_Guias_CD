@@ -1377,7 +1377,7 @@ if ('serviceWorker' in navigator) {
 // ========================================================
 (function() {
     let chartAnilloInstance = null;
-    let chartLineasInstance = null;
+    let chartTransporteInstance = null;
     let datosDashboardCrudos = [];
 
     window.marcarTodosFiltro = function(listId, check) {
@@ -1514,7 +1514,7 @@ if ('serviceWorker' in navigator) {
         if(elCost) elCost.innerText = costoAcumulado.toLocaleString('es-BO', { minimumFractionDigits: 2 });
 
         dibujarGraficoAnillo(completados, enCamino);
-        dibujarGraficoLineas(datosFiltrados); 
+        dibujarGraficoTransporte(datosFiltrados); 
     };
 
     function dibujarGraficoAnillo(completados, enCamino) {
@@ -1563,11 +1563,11 @@ if ('serviceWorker' in navigator) {
         });
     }
 
-    function dibujarGraficoLineas(datos) {
-        const canvas = document.getElementById('chartLineas');
+    function dibujarGraficoTransporte(datos) {
+        const canvas = document.getElementById('chartTransporte');
         if(!canvas) return;
         const ctx = canvas.getContext('2d');
-        if (chartLineasInstance) chartLineasInstance.destroy();
+        if (chartTransporteInstance) chartTransporteInstance.destroy();
 
         let conteoTrans = {};
         datos.forEach(d => {
@@ -1578,23 +1578,18 @@ if ('serviceWorker' in navigator) {
         let labelsOrdenados = Object.keys(conteoTrans).sort((a,b) => conteoTrans[b] - conteoTrans[a]);
         let dataOrdenada = labelsOrdenados.map(k => conteoTrans[k]);
 
-        chartLineasInstance = new Chart(ctx, {
-            type: 'line',
+        chartTransporteInstance = new Chart(ctx, {
+            type: 'bar',
             data: {
                 labels: labelsOrdenados,
                 datasets: [{
-                    label: 'Total Envíos',
+                    label: 'Envíos',
                     data: dataOrdenada,
+                    backgroundColor: 'rgba(164, 246, 34, 0.8)', 
                     borderColor: '#A4F622', 
-                    backgroundColor: 'rgba(164, 246, 34, 0.1)', 
-                    borderWidth: 3,
-                    pointBackgroundColor: '#A4F622', 
-                    pointBorderColor: '#13171C',
-                    pointBorderWidth: 2,
-                    pointRadius: 6,
-                    pointHoverRadius: 9,
-                    fill: true,
-                    tension: 0.4 
+                    borderWidth: 1,
+                    borderRadius: 6, 
+                    barThickness: 40
                 }]
             },
             plugins: [ChartDataLabels],
@@ -1607,19 +1602,20 @@ if ('serviceWorker' in navigator) {
                         display: true,
                         color: '#FFFFFF',
                         align: 'top',
-                        offset: 6,
-                        font: { family: 'Nunito', weight: 'bold', size: 13 }
+                        anchor: 'end',
+                        offset: 4,
+                        font: { family: 'Nunito', weight: 'bold', size: 12 }
                     } 
                 },
                 scales: {
                     y: { 
                         beginAtZero: true, 
-                        grid: { color: 'rgba(255, 255, 255, 0.05)' }, 
+                        grid: { color: 'rgba(255, 255, 255, 0.05)', borderDash: [5,5] }, 
                         ticks: { stepSize: 1, color: 'rgba(255, 255, 255, 0.6)', font: { family: 'Nunito', weight: 'bold' } } 
                     },
                     x: { 
                         grid: { display: false }, 
-                        ticks: { color: 'rgba(255, 255, 255, 0.6)', font: { family: 'Nunito', weight: 'bold' } } 
+                        ticks: { color: 'rgba(255, 255, 255, 0.8)', font: { family: 'Nunito', weight: 'bold' } } 
                     }
                 }
             }
