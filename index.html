@@ -16,7 +16,7 @@
 
     <style>
         :root {
-            /* PALETA CELESTE VERDOSO ORIGINAL (Para el resto de la app) */
+            /* PALETA CELESTE VERDOSO ORIGINAL */
             --bg-sidebar: #05B2B4; 
             --bg-sidebar-hover: rgba(255, 255, 255, 0.15);
             --bg-active: #F4F7F6; 
@@ -94,7 +94,7 @@
         .form-card { background: #ffffff; border-radius: var(--card-radius); border: none; box-shadow: var(--shadow-soft); padding: 35px; margin-bottom: 25px; transition: all 0.3s;}
 
         /* =========================================
-           DASHBOARD DARK UI (ESTILO IMAGEN ADJUNTA)
+           DASHBOARD DARK UI NEON
            ========================================= */
         .dark-dashboard {
             background: var(--dash-bg);
@@ -127,7 +127,6 @@
         .dark-dashboard .form-group label { color: var(--dash-text-muted); }
         .custom-select-wrapper { position: relative; width: 100%; font-family: 'Nunito', sans-serif; }
         
-        /* Ajuste solicitado: texto centrado y triángulo a la derecha */
         .custom-select-header { 
             background: transparent; 
             border: 2px solid var(--dash-neon); 
@@ -138,7 +137,7 @@
             color: var(--dash-neon); 
             cursor: pointer; 
             display: flex; 
-            justify-content: center; /* Centra el texto */
+            justify-content: center; 
             align-items: center; 
             transition: 0.2s;
             position: relative;
@@ -336,15 +335,14 @@
                  ========================================= -->
             <div id="view-dashboard" class="view-section">
                 
-                <!-- Burbuja Dark Theme -->
                 <div class="dark-dashboard">
                     <div class="page-header" style="margin-bottom: 20px;">
                         <h1 class="page-title">Dashboard Operativo</h1>
                         <button class="btn btn-neon btn-sm" onclick="window.cargarDatosDashboard()">🔄 Actualizar Datos</button>
                     </div>
 
-                    <!-- FILTROS CORTINA CENTRADOS -->
-                    <div class="dark-card" style="padding: 15px 25px; margin-bottom: 15px; border-radius: 20px;">
+                    <!-- CORRECCIÓN: OVERFLOW VISIBLE Y Z-INDEX 10 -->
+                    <div class="dark-card" style="padding: 15px 25px; margin-bottom: 15px; border-radius: 20px; overflow: visible; z-index: 10;">
                         <div class="grid-3" style="gap: 15px;">
                             
                             <div class="form-group" style="margin-bottom: 0;">
@@ -404,7 +402,6 @@
                         </div>
                     </div>
                     
-                    <!-- 4 TARJETAS KPI VIBRANTES -->
                     <div class="grid-4" style="margin-bottom: 15px;">
                         <div class="dark-card">
                             <div class="kpi-icon-bg">📦</div>
@@ -428,9 +425,7 @@
                         </div>
                     </div>
 
-                    <!-- GRÁFICOS DARK -->
                     <div class="grid-2">
-                        <!-- Gráfico Anillo -->
                         <div class="dark-card" style="padding: 20px;">
                             <h3 style="margin-bottom: 15px; font-size: 13px; color: var(--dash-text-main); text-transform: uppercase; font-weight: 800; letter-spacing:1px;">Estado de Operación</h3>
                             <div style="position: relative; width: 100%; height: 230px; display: flex; justify-content: center;">
@@ -438,18 +433,18 @@
                             </div>
                         </div>
                         
-                        <!-- Gráfico Líneas (Área) por Transporte -->
+                        <!-- CORRECCIÓN: Gráfico de Barras Verticales por Transporte -->
                         <div class="dark-card" style="padding: 20px;">
                             <h3 style="margin-bottom: 15px; font-size: 13px; color: var(--dash-text-main); text-transform: uppercase; font-weight: 800; letter-spacing:1px;">Cant. Envíos por Transporte</h3>
                             <div style="position: relative; width: 100%; height: 230px;">
-                                <canvas id="chartLineas"></canvas>
+                                <canvas id="chartTransporte"></canvas>
                             </div>
                         </div>
                     </div>
-                </div> <!-- Fin Burbuja Dark Theme -->
+                </div> 
             </div>
 
-            <!-- VISTAS ORIGINALES DE TABLAS -->
+            <!-- VISTAS ORIGINALES -->
             <div id="view-mis-envios" class="view-section active">
                 <div class="page-header">
                     <h1 class="page-title">Envíos Activos</h1>
