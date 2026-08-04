@@ -439,7 +439,7 @@ function initCalculadoraTarifas() {
         let total = 0;
         let pesoAUsar = Math.max(pesoKg, pesoVol); 
 
-        if (transporte === 'Thunuppa Xpress') {
+        if (transporte === 'Thunuppa Xpress'||transporte==='Kolla Plus') {
             containerPesos.style.display = 'none';
             total = (cant * 55);
         } else if (transporte === 'BC plus') {
