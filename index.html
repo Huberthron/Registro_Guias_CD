@@ -669,7 +669,7 @@
                                 </select>
                             </div>
                             <div class="form-group"><label>Cantidad de Bultos</label><input type="number" class="form-control calc-trigger" id="cantidad" value="1"></div>
-                            <div class="form-group"><label>Contenido Declarado</label><input type="text" class="form-control" id="descripcion_contenido" placeholder="Breve descripción de lo que envías"></div>
+                            <div class="form-group"><label>Contenido</label><input type="text" class="form-control" id="descripcion_contenido" placeholder="Breve descripción de lo que envías"></div>
                         </div>
 
                         <h2 style="font-size: 20px; font-weight: 800; color: var(--text-dark); margin: 40px 0 20px 0; border-bottom: 2px solid #F0F2F4; padding-bottom: 10px;">Cálculo de Tarifas</h2>
@@ -689,7 +689,7 @@
                                 <input type="number" step="0.01" class="form-control calc-trigger" id="precio_adicional" value="0">
                             </div>
                             <div class="form-group">
-                                <label style="color: var(--btn-success);">Costo Total Aprobado (Bs)</label>
+                                <label style="color: var(--btn-success);">Costo Total (Bs)</label>
                                 <input type="text" class="form-control" id="costo_total" readonly style="font-weight: 900; color: var(--btn-success); background: #fff; font-size: 20px; border-color: #C3E6CB; box-shadow: 0 4px 10px rgba(5,178,180,0.1);">
                             </div>
                         </div>
@@ -698,7 +698,7 @@
                             <div class="form-group" style="background: white; padding: 20px; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); border: 1px solid #F0F2F4;">
                                 <label style="color: var(--btn-primary);">N° de Contenedores / Entrega</label>
                                 <div class="input-with-btn">
-                                    <input type="text" class="form-control" id="input_entrega" placeholder="Código y Enter...">
+                                    <input type="text" class="form-control" id="input_entrega" placeholder="Presiona Enter para agregar más...">
                                     <button type="button" class="btn btn-primary" id="btn_add_entrega" style="border-radius: 14px;">➕</button>
                                 </div>
                                 <div class="tag-container" id="list_entregas"></div>
@@ -730,7 +730,7 @@
 
                         <div class="form-group" style="width: 100%; margin-top: 25px;">
                             <label>Observaciones de Despacho</label>
-                            <textarea class="form-control" id="observaciones" rows="3" placeholder="Instrucciones especiales para el transportista..."></textarea>
+                            <textarea class="form-control" id="observaciones" rows="3" placeholder="Deja algún comentario (opcional)..."></textarea>
                         </div>
 
                         <div class="form-group" style="width: 50%; margin-top: 15px;">
