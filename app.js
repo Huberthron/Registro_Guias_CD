@@ -784,11 +784,13 @@ function renderTablaMisEnvios() {
         }
 
         const tr = document.createElement('tr');
+        
+        // INTERCAMBIO Y ESTILO DE COLUMNAS ORIGEN/DESTINO
         tr.innerHTML = `
             <td><b>${numGuia}</b></td>
-            <td>${guia.empresa_nombre || '-'}</td>
+            <td>${guia.sucursal || '-'}</td>
+            <td><b>${guia.empresa_nombre || '-'}</b></td>
             <td>${fecha}</td>
-            <td><b>${guia.sucursal}</b></td>
             <td>${badgeEnvio}</td>
             <td><span class="badge badge-success">Activo</span></td>
             <td style="white-space: nowrap;">
