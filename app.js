@@ -344,7 +344,7 @@ function configurarNavegacion() {
         const targetView = document.getElementById(targetId);
         if (targetView) targetView.classList.add('active');
         
-        // Mostrar Botones Fijos dependiendo de la vista activa
+        // Control de los botones fijos en la cabecera (Topbar)
         const btnRegresar = document.getElementById('btn-top-regresar');
         const btnCancelar = document.getElementById('btn-top-cancelar');
         
@@ -802,7 +802,7 @@ function renderTablaMisEnvios() {
 
         const tr = document.createElement('tr');
         
-        // INTERCAMBIO Y ESTILO DE COLUMNAS ORIGEN/DESTINO/TRANSPORTE/CONTENIDO
+        // LOS DOS BOTONES CON MENÚ DESPLEGABLE ESTILO GEMINI
         tr.innerHTML = `
             <td><b>${numGuia}</b></td>
             <td>${guia.sucursal || '-'}</td>
@@ -812,14 +812,26 @@ function renderTablaMisEnvios() {
             <td>${fecha}</td>
             <td>${badgeEnvio}</td>
             <td style="white-space: nowrap;">
-                <div class="btn-group dropdown">
-                    <button class="btn btn-info btn-sm btn-accion-ver" data-id="${guia.id}">👁</button>
+                
+                <!-- BOTÓN CELESTE -->
+                <div class="btn-group dropdown" style="margin-right: 8px;">
+                    <button class="btn btn-info btn-sm btn-accion-ver" data-id="${guia.id}" title="Ver Detalle">👁</button>
                     <button class="btn btn-info btn-sm" onclick="toggleDropdown(event)">▼</button>
                     <div class="dropdown-menu">
                         ${opcionesDesplegables}
                     </div>
                 </div>
-                <button class="btn btn-danger btn-sm btn-accion-ver-pdf" data-id="${guia.id}" style="margin-left: 5px; padding: 6px 12px; font-weight: bold;" title="Imprimir / Guardar como PDF">📄 Imprimir / Guardar PDF</button>
+                
+                <!-- BOTÓN ROJO -->
+                <div class="btn-group dropdown">
+                    <button class="btn btn-danger btn-sm btn-accion-ver-pdf" data-id="${guia.id}" title="Imprimir Ticket">📄</button>
+                    <button class="btn btn-danger btn-sm" onclick="toggleDropdown(event)">▼</button>
+                    <div class="dropdown-menu" style="right: 0; left: auto; min-width: 160px;">
+                        <a href="#" class="btn-accion-ver-pdf" data-id="${guia.id}">🖨️ Imprimir Ticket</a>
+                        <a href="#" class="btn-accion-ver-pdf" data-id="${guia.id}">💾 Guardar como PDF</a>
+                    </div>
+                </div>
+
             </td>
         `;
         tbody.appendChild(tr);
