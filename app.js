@@ -335,6 +335,13 @@ function configurarNavegacion() {
         const targetView = document.getElementById(targetId);
         if (targetView) targetView.classList.add('active');
         
+        // Control de los botones fijos en la cabecera (Topbar)
+        const btnRegresar = document.getElementById('btn-top-regresar');
+        const btnCancelar = document.getElementById('btn-top-cancelar');
+        
+        if(btnRegresar) btnRegresar.style.display = (targetId === 'view-detalle-guia') ? 'block' : 'none';
+        if(btnCancelar) btnCancelar.style.display = (targetId === 'view-registro-guia') ? 'block' : 'none';
+        
         if (window.innerWidth <= 768) {
             sidebar.classList.remove('open');
             mobileOverlay.classList.remove('show');
@@ -740,7 +747,7 @@ function renderTablaMisEnvios() {
     const guiasActivas = listaDeGuias.filter(g => g.estado !== 'Eliminado');
 
     if (guiasActivas.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No hay guías activas para mostrar.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">No hay guías activas para mostrar.</td></tr>';
         document.getElementById('pag-mis-envios').innerHTML = '';
         return;
     }
@@ -785,14 +792,15 @@ function renderTablaMisEnvios() {
 
         const tr = document.createElement('tr');
         
-        // INTERCAMBIO Y ESTILO DE COLUMNAS ORIGEN/DESTINO
+        // INTERCAMBIO Y ESTILO DE COLUMNAS ORIGEN/DESTINO/TRANSPORTE/CONTENIDO
         tr.innerHTML = `
             <td><b>${numGuia}</b></td>
             <td>${guia.sucursal || '-'}</td>
             <td><b>${guia.empresa_nombre || '-'}</b></td>
+            <td>${guia.transporte || '-'}</td>
+            <td><span style="font-size:12px; color:var(--text-muted); font-weight:700;">${guia.descripcion_contenido || 'S/D'}</span></td>
             <td>${fecha}</td>
             <td>${badgeEnvio}</td>
-            <td><span class="badge badge-success">Activo</span></td>
             <td style="white-space: nowrap;">
                 <div class="btn-group dropdown">
                     <button class="btn btn-info btn-sm btn-accion-ver" data-id="${guia.id}">👁</button>
