@@ -64,35 +64,63 @@
         .login-card button { width: 100%; padding: 16px; background: var(--btn-primary); color: white; border: none; border-radius: var(--btn-radius); font-size: 16px; font-weight: 800; cursor: pointer; transition: 0.3s; margin-top: 10px;}
         .login-card button:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(26, 29, 31, 0.2); }
 
-        /* SIDEBAR CON LÓGICA DE COLAPSO */
-        .sidebar { width: 270px; background-color: var(--bg-sidebar); display: flex; flex-direction: column; flex-shrink: 0; z-index: 1000; transition: margin-left 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
-        
-        @media (min-width: 769px) {
-            .sidebar.collapsed { margin-left: -270px; }
-        }
+        /* =========================================
+           SIDEBAR CON ESTILO GEMINI (Lógica de Colapso)
+           ========================================= */
+        .sidebar { width: 270px; background-color: var(--bg-sidebar); display: flex; flex-direction: column; flex-shrink: 0; z-index: 1000; transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1); overflow: hidden; position: relative;}
+        .sidebar.collapsed { width: 88px; }
 
-        .sidebar-header { padding: 40px 20px 20px 20px; text-align: center; }
-        .sidebar-header img { max-width: 170px; filter: brightness(0) invert(1) opacity(0.95); }
+        .sidebar-header { display: flex; align-items: center; justify-content: space-between; padding: 25px 20px 20px 20px; transition: padding 0.3s; height: 90px; }
+        .sidebar.collapsed .sidebar-header { justify-content: center; padding: 25px 0 20px 0; }
         
-        .nav-menu { list-style: none; padding: 10px 0 10px 15px; }
-        .nav-menu li { padding: 14px 20px; cursor: pointer; color: var(--text-sidebar); font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 12px; margin: 8px 0; border-radius: 25px 0 0 25px; transition: background-color 0.3s ease, color 0.3s ease; position: relative; }
+        .logo-img { max-width: 150px; filter: brightness(0) invert(1) opacity(0.95); transition: opacity 0.2s, width 0.2s; white-space: nowrap; overflow: hidden; }
+        .sidebar.collapsed .logo-img { opacity: 0; width: 0; display: none; }
+
+        /* Icono Toggle Gemini en Sidebar (Desktop) */
+        #btn-menu-toggle-desktop { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; color: white; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
+        #btn-menu-toggle-desktop:hover { background: rgba(255,255,255,0.15); }
+        #btn-menu-toggle-desktop svg { stroke: white; }
+
+        /* Flecha animada del toggle */
+        .gemini-arrow { transform-origin: 13.5px 12px; transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+        .sidebar.collapsed .gemini-arrow { transform: rotate(180deg); }
+
+        /* Menú y Efectos */
+        .nav-menu { list-style: none; padding: 10px 0 10px 15px; transition: padding 0.3s; }
+        .sidebar.collapsed .nav-menu { padding: 10px; }
+        
+        .nav-menu li { padding: 12px 15px; cursor: pointer; color: var(--text-sidebar); font-size: 15px; font-weight: 800; display: flex; align-items: center; margin: 8px 0; border-radius: 25px 0 0 25px; transition: all 0.3s ease; position: relative; white-space: nowrap; }
         .nav-menu li:hover:not(.active) { background-color: var(--bg-sidebar-hover); }
         
+        .nav-icon { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; font-size: 19px; border-radius: 12px; border: 2px solid transparent; transition: all 0.3s ease; flex-shrink: 0; }
+        .nav-text { margin-left: 12px; transition: opacity 0.2s; opacity: 1; }
+        
+        /* Active State Normal (Expandido) */
         .nav-menu li.active { background: linear-gradient(90deg, #ffffff 0%, var(--bg-active) 100%) !important; color: var(--text-dark) !important; }
         .nav-menu li.active::before, .nav-menu li.active::after { content: ''; position: absolute; right: 0; width: 40px; height: 40px; background-color: transparent; border-radius: 50%; pointer-events: none; }
         .nav-menu li.active::before { top: -40px; box-shadow: 20px 20px 0 var(--bg-active); }
         .nav-menu li.active::after { bottom: -40px; box-shadow: 20px -20px 0 var(--bg-active); }
 
-        /* CONTENIDO PRINCIPAL */
+        /* Estilo Gemini Oculto (Cajas grises y herramienta tooltip) */
+        .sidebar.collapsed .nav-menu li { border-radius: 12px; justify-content: center; padding: 12px 0; margin: 10px auto; width: 58px; }
+        .sidebar.collapsed .nav-text { opacity: 0; width: 0; display: none; }
+        
+        .sidebar.collapsed .nav-icon { border: 2px solid rgba(255,255,255,0.4); background: rgba(255,255,255,0.05); }
+        .sidebar.collapsed .nav-menu li:hover:not(.active) .nav-icon { border: 2px solid rgba(255,255,255,0.8); background: rgba(255,255,255,0.15); }
+        
+        .sidebar.collapsed .nav-menu li.active { background: transparent !important; }
+        .sidebar.collapsed .nav-menu li.active::before, .sidebar.collapsed .nav-menu li.active::after { display: none; }
+        .sidebar.collapsed .nav-menu li.active .nav-icon { background: #ffffff; border: 2px solid #ffffff; box-shadow: 0 4px 15px rgba(0,0,0,0.15); }
+
+        /* CONTENIDO PRINCIPAL Y TOPBAR */
         .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; position: relative;}
         
-        /* Ajuste Topbar para los botones fijos */
         .topbar { background-color: rgba(244, 247, 246, 0.92); backdrop-filter: blur(8px); padding: 10px 40px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 900; border-bottom: 1px solid rgba(0,0,0,0.03);}
         .topbar .user-info { color: var(--text-muted); font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 15px;}
         
-        /* Icono Menu Toggle Estilo Gemini */
-        #btn-menu-toggle { cursor: pointer; color: var(--text-dark); display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 8px; transition: background 0.2s ease; }
-        #btn-menu-toggle:hover { background: rgba(0,0,0,0.06); }
+        /* Icono Toggle Gemini en Topbar (Móvil) */
+        #btn-menu-toggle-mobile { display: none; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 8px; color: var(--text-dark); cursor: pointer; transition: background 0.2s; }
+        #btn-menu-toggle-mobile:hover { background: rgba(0,0,0,0.06); }
         
         .content-wrapper { padding: 10px 40px 40px 40px; max-width: 1400px; margin: 0 auto; width: 100%;}
         
@@ -107,29 +135,13 @@
         /* =========================================
            DASHBOARD DARK UI NEON
            ========================================= */
-        .dark-dashboard {
-            background: var(--dash-bg);
-            padding: 20px;
-            border-radius: var(--card-radius);
-            margin-bottom: 30px;
-            box-shadow: 0 15px 40px rgba(0,0,0,0.2);
-        }
+        .dark-dashboard { background: var(--dash-bg); padding: 20px; border-radius: var(--card-radius); margin-bottom: 30px; box-shadow: 0 15px 40px rgba(0,0,0,0.2); }
         .dark-dashboard .page-title { color: var(--dash-text-main); }
-        
         .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
         .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
         .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
-        
-        .dark-card { 
-            padding: 20px; 
-            border-radius: var(--card-radius); 
-            background: var(--dash-card); 
-            border: 1px solid var(--dash-border); 
-            display: flex; flex-direction: column; justify-content: center; 
-            position: relative; overflow: hidden; transition: 0.3s;
-        }
+        .dark-card { padding: 20px; border-radius: var(--card-radius); background: var(--dash-card); border: 1px solid var(--dash-border); display: flex; flex-direction: column; justify-content: center; position: relative; overflow: hidden; transition: 0.3s; }
         .dark-card:hover { border-color: var(--dash-neon); transform: translateY(-3px); box-shadow: 0 8px 25px var(--dash-neon-dim);}
-        
         .dark-card .kpi-title { font-size: 11px; font-weight: 800; color: var(--dash-text-muted); text-transform: uppercase; letter-spacing: 0.8px; z-index: 2;}
         .dark-card .kpi-value { font-size: 34px; font-weight: 900; color: var(--dash-text-main); margin-top: 5px; z-index: 2;}
         .dark-card .kpi-icon-bg { position: absolute; right: -15px; bottom: -25px; font-size: 85px; z-index: 1; transform: rotate(-15deg); color: var(--dash-neon); opacity: 0.05;}
@@ -137,35 +149,16 @@
         /* FILTROS CORTINA CENTRADOS Y DARK */
         .dark-dashboard .form-group label { color: var(--dash-text-muted); }
         .custom-select-wrapper { position: relative; width: 100%; font-family: 'Nunito', sans-serif; }
-        
-        .custom-select-header { 
-            background: transparent; 
-            border: 2px solid var(--dash-neon); 
-            border-radius: 50px; 
-            padding: 10px 18px; 
-            font-size: 14px; 
-            font-weight: 800; 
-            color: var(--dash-neon); 
-            cursor: pointer; 
-            display: flex; 
-            justify-content: center; 
-            align-items: center; 
-            transition: 0.2s;
-            position: relative;
-        }
+        .custom-select-header { background: transparent; border: 2px solid var(--dash-neon); border-radius: 50px; padding: 10px 18px; font-size: 14px; font-weight: 800; color: var(--dash-neon); cursor: pointer; display: flex; justify-content: center; align-items: center; transition: 0.2s; position: relative; }
         .custom-select-header:hover { box-shadow: 0 0 15px var(--dash-neon-dim); background: var(--dash-neon-dim); }
         .custom-select-header .triangle { position: absolute; right: 18px; font-size: 10px; }
-
         .custom-select-body { display: none; position: absolute; top: 100%; left: 0; width: 100%; background: var(--dash-card); border: 1px solid var(--dash-neon); border-radius: 16px; box-shadow: 0 15px 35px rgba(0,0,0,0.5); z-index: 999; margin-top: 8px; overflow: hidden;}
         .custom-select-body.show { display: block; animation: dropFade 0.2s ease;}
-        
         .custom-select-search { width: 100%; padding: 12px 15px; border: none; border-bottom: 1px solid var(--dash-border); font-size: 13px; font-weight: 600; outline: none; background: var(--dash-bg); color: var(--dash-text-main);}
         .custom-select-search::placeholder { color: var(--dash-text-muted); }
-        
         .custom-select-actions { display: flex; gap: 8px; padding: 10px; background: var(--dash-bg); border-bottom: 1px solid var(--dash-border);}
         .custom-select-actions button { flex: 1; padding: 8px; font-size: 11px; font-weight: 800; border: none; border-radius: 8px; cursor: pointer; transition: 0.2s; background: var(--dash-card); color: var(--dash-text-main); border: 1px solid var(--dash-border);}
         .custom-select-actions button:hover { background: var(--dash-neon); color: #000; border-color: var(--dash-neon);}
-        
         .custom-select-list { max-height: 180px; overflow-y: auto; padding: 5px 0;}
         .custom-select-list::-webkit-scrollbar { width: 6px; }
         .custom-select-list::-webkit-scrollbar-thumb { background: var(--dash-border); border-radius: 10px; }
@@ -180,13 +173,12 @@
         .btn:active { transform: translateY(0); }
         .btn-primary { background-color: var(--btn-primary); } 
         .btn-success { background-color: var(--bg-sidebar); color: var(--text-light); } 
-        
         .btn-info { background-color: var(--btn-info); color: #ffffff; box-shadow: 0 4px 10px rgba(5, 178, 180, 0.2);} 
         .btn-info:hover { background-color: #049597; box-shadow: 0 6px 15px rgba(5, 178, 180, 0.3);}
-
         .btn-neon { background-color: var(--dash-neon); color: #000; box-shadow: 0 0 15px var(--dash-neon-dim); }
         .btn-neon:hover { box-shadow: 0 0 25px rgba(164, 246, 34, 0.4); }
         .btn-danger { background-color: var(--btn-cancel); }
+        
         .btn-volver { background: #D1D5DB; color: var(--text-dark); box-shadow: 0 4px 10px rgba(0,0,0,0.05); font-weight: 900;}
         .btn-volver:hover { background: #9CA3AF; color: #000; box-shadow: 0 6px 15px rgba(0,0,0,0.1);}
         .btn-sm { padding: 6px 14px; font-size: 12px; }
@@ -281,12 +273,24 @@
 
         /* RESPONSIVE MEJORADO */
         @media (max-width: 900px) {
-            .grid-4 { grid-template-columns: 1fr 1fr; } /* Tarjetas 2x2 en Tablets/Móviles */
+            .grid-4 { grid-template-columns: 1fr 1fr; } 
             .grid-2 { grid-template-columns: 1fr; }
         }
         @media (max-width: 768px) {
-            .sidebar { position: fixed; left: -280px; height: 100%; transition: left 0.4s cubic-bezier(0.16, 1, 0.3, 1); border-radius: 0; margin-left: 0 !important;}
+            .sidebar { position: fixed; left: -280px; width: 270px !important; height: 100%; border-radius: 0; transition: left 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
             .sidebar.open { left: 0; box-shadow: 10px 0 30px rgba(0,0,0,0.1); }
+            
+            #btn-menu-toggle-desktop { display: none; }
+            #btn-menu-toggle-mobile { display: flex; }
+            
+            /* En móvil restauramos la apariencia de la barra lateral expandida */
+            .sidebar.collapsed .nav-text { display: block; opacity: 1; width: auto; }
+            .sidebar.collapsed .nav-menu li { justify-content: flex-start; width: auto; border-radius: 25px 0 0 25px; padding: 12px 15px; margin: 8px 0; }
+            .sidebar.collapsed .logo-img { display: block; opacity: 1; width: auto; }
+            .sidebar.collapsed .sidebar-header { justify-content: space-between; padding: 25px 20px 20px 20px; }
+            .sidebar.collapsed .nav-icon { border: 2px solid transparent; background: transparent; }
+            .sidebar.collapsed .nav-menu li.active { background: linear-gradient(90deg, #ffffff 0%, var(--bg-active) 100%) !important; }
+
             .content-wrapper { padding: 10px 20px 30px 20px; }
             .form-card { padding: 20px; border-radius: 20px;}
             .page-header { flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 15px;}
@@ -322,32 +326,56 @@
 
     <div id="mobile-overlay" class="mobile-overlay"></div>
 
-    <aside class="sidebar">
+    <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <img src="logo%20chavez%203.png" alt="Farmacias Chávez">
+            <img src="logo%20chavez%203.png" alt="Farmacias Chávez" class="logo-img">
+            
+            <!-- Botón Toggle Estilo Gemini (Desktop) -->
+            <div id="btn-menu-toggle-desktop" title="Abrir / Contraer menú">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="9" y1="3" x2="9" y2="21"></line>
+                    <polyline points="15 15 12 12 15 9" class="gemini-arrow"></polyline>
+                </svg>
+            </div>
         </div>
+        
         <ul class="nav-menu" id="mainMenu">
-            <li class="active" data-target="view-mis-envios">📦 Mis envíos</li>
-            <li data-target="view-historico">📋 Historico de Guías</li>
-            <li id="menu-auditoria" data-target="view-auditoria" style="display: none;">🕵️‍♂️ Auditoría (Admin)</li>
-            <li data-target="view-dashboard">📊 Dashboard de Envíos</li>
+            <li class="active" data-target="view-mis-envios" title="Mis envíos">
+                <span class="nav-icon">📦</span>
+                <span class="nav-text">Mis envíos</span>
+            </li>
+            <li data-target="view-historico" title="Histórico de Guías">
+                <span class="nav-icon">📋</span>
+                <span class="nav-text">Histórico de Guías</span>
+            </li>
+            <li id="menu-auditoria" data-target="view-auditoria" style="display: none;" title="Auditoría (Admin)">
+                <span class="nav-icon">🕵️‍♂️</span>
+                <span class="nav-text">Auditoría (Admin)</span>
+            </li>
+            <li data-target="view-dashboard" title="Dashboard de Envíos">
+                <span class="nav-icon">📊</span>
+                <span class="nav-text">Dashboard de Envíos</span>
+            </li>
         </ul>
     </aside>
 
     <main class="main-content">
         <header class="topbar">
-            <!-- Menú Toggle estilo Gemini + Botones de Regreso Fijos -->
             <div style="display: flex; align-items: center; gap: 15px;">
-                <div id="btn-menu-toggle" title="Abrir / Cerrar barra lateral">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                
+                <!-- Botón Toggle Estilo Gemini (Mobile) -->
+                <div id="btn-menu-toggle-mobile" title="Abrir menú lateral">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
                         <line x1="9" y1="3" x2="9" y2="21"></line>
-                        <polyline points="13 9 16 12 13 15"></polyline>
+                        <polyline points="15 15 12 12 15 9"></polyline>
                     </svg>
                 </div>
                 
-                <button id="btn-top-regresar" class="btn btn-volver btnVolverGeneral" style="display: none; padding: 8px 15px; font-size: 13px;">← Regresar</button>
-                <button id="btn-top-cancelar" class="btn btn-volver btnVolverGeneral" style="display: none; padding: 8px 15px; font-size: 13px;">← Cancelar y Volver</button>
+                <!-- Botones fijos para Vistas de Detalle / Edición -->
+                <button id="btn-top-regresar" class="btn btn-volver btnVolverGeneral" style="display: none; padding: 8px 15px; font-size: 13px; margin: 0;">← Regresar</button>
+                <button id="btn-top-cancelar" class="btn btn-volver btnVolverGeneral" style="display: none; padding: 8px 15px; font-size: 13px; margin: 0;">← Cancelar y Volver</button>
             </div>
 
             <div class="user-info">
@@ -492,7 +520,6 @@
                         <table class="data-table">
                             <thead>
                                 <tr>
-                                    <!-- AQUI ESTÁ EL CAMBIO DE ORDEN: ORIGEN LUEGO DESTINO -->
                                     <th>↓ N° Guía</th>
                                     <th>Origen</th>
                                     <th>Destino</th>
