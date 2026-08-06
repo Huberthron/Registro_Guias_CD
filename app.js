@@ -262,15 +262,33 @@ function verificarRetrasos(guias) {
 }
 
 function aplicarReglasTransporte() {
-    if (!perfilUsuario) return;
+    if (!userSession) return;
     const selectTransporte = document.getElementById('transporte');
-    
-    if (perfilUsuario.rol === 'Transportista' && perfilUsuario.proveedores_transporte) {
+
+    // 1. Extraer el dominio del correo con el que inició sesión (ej. thunupaxpress.com)
+    const emailUsuario = userSession.user.email;
+    const dominioUsuario = emailUsuario.split('@')[1].toLowerCase().trim();
+
+    // 2. Buscar si el dominio coincide con alguna empresa de transporte activa
+    const empresaAsignada = transportesActivos.find(t => 
+        t.dominio_autorizado && t.dominio_autorizado.toLowerCase().trim() === dominioUsuario
+    );
+
+    // 3. Aplicar regla: Si hay coincidencia y NO es Admin/Farmacia, lo auto-asigna y bloquea
+    if (empresaAsignada && (!perfilUsuario || (perfilUsuario.rol !== 'Admin' && perfilUsuario.rol !== 'Farmacia'))) {
+        ensureOptionExists('transporte', empresaAsignada.nombre_empresa);
+        selectTransporte.value = empresaAsignada.nombre_empresa;
+        selectTransporte.disabled = true; // Lo bloquea para que no elijan a la competencia
+    } 
+    // Fallback: Por si en el futuro asignas manualmente un Transportista genérico en BD
+    else if (perfilUsuario && perfilUsuario.rol === 'Transportista' && perfilUsuario.proveedores_transporte) {
         const nombreEmpresa = perfilUsuario.proveedores_transporte.nombre_empresa;
         ensureOptionExists('transporte', nombreEmpresa);
         selectTransporte.value = nombreEmpresa;
         selectTransporte.disabled = true;
-    } else {
+    } 
+    else {
+        // Administradores y farmacias pueden elegir cualquier transporte libremente
         selectTransporte.disabled = false;
     }
 }
