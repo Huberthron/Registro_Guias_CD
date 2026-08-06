@@ -318,8 +318,13 @@ function configurarNavegacion() {
 
     if(btnMenuToggle) {
         btnMenuToggle.addEventListener('click', () => {
-            sidebar.classList.toggle('open');
-            mobileOverlay.classList.toggle('show');
+            // LÓGICA DE COLAPSO: Dependiendo del tamaño de pantalla
+            if (window.innerWidth <= 768) {
+                sidebar.classList.toggle('open');
+                mobileOverlay.classList.toggle('show');
+            } else {
+                sidebar.classList.toggle('collapsed');
+            }
         });
     }
 
