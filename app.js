@@ -311,20 +311,24 @@ function activarTiempoReal() {
 function configurarNavegacion() {
     const menuItems = document.querySelectorAll('#mainMenu li');
     const views = document.querySelectorAll('.view-section');
-    
-    const btnMenuToggle = document.getElementById('btn-menu-toggle');
-    const sidebar = document.querySelector('.sidebar');
+    const sidebar = document.getElementById('sidebar');
     const mobileOverlay = document.getElementById('mobile-overlay');
+    
+    const btnMenuToggleDesktop = document.getElementById('btn-menu-toggle-desktop');
+    const btnMenuToggleMobile = document.getElementById('btn-menu-toggle-mobile');
 
-    if(btnMenuToggle) {
-        btnMenuToggle.addEventListener('click', () => {
-            // LÓGICA DE COLAPSO: Dependiendo del tamaño de pantalla
-            if (window.innerWidth <= 768) {
-                sidebar.classList.toggle('open');
-                mobileOverlay.classList.toggle('show');
-            } else {
-                sidebar.classList.toggle('collapsed');
-            }
+    // Toggle Desktop (Colapso estilo Gemini)
+    if(btnMenuToggleDesktop) {
+        btnMenuToggleDesktop.addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+        });
+    }
+
+    // Toggle Mobile (Menú deslizante estándar)
+    if(btnMenuToggleMobile) {
+        btnMenuToggleMobile.addEventListener('click', () => {
+            sidebar.classList.toggle('open');
+            mobileOverlay.classList.toggle('show');
         });
     }
 
@@ -340,7 +344,7 @@ function configurarNavegacion() {
         const targetView = document.getElementById(targetId);
         if (targetView) targetView.classList.add('active');
         
-        // Control de los botones fijos en la cabecera (Topbar)
+        // Mostrar Botones Fijos dependiendo de la vista activa
         const btnRegresar = document.getElementById('btn-top-regresar');
         const btnCancelar = document.getElementById('btn-top-cancelar');
         
@@ -382,6 +386,7 @@ function configurarNavegacion() {
         switchView('view-registro-guia');
     });
 
+    // Lógica para todos los botones que regresan al panel principal
     document.querySelectorAll('.btnVolverGeneral').forEach(btn => {
         btn.addEventListener('click', () => {
             menuItems.forEach(i => {
