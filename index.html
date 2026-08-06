@@ -16,7 +16,7 @@
 
     <style>
         :root {
-            /* PALETA CELESTE VERDOSO ORIGINAL (Para el resto de la app) */
+            /* PALETA CELESTE VERDOSO ORIGINAL */
             --bg-sidebar: #05B2B4; 
             --bg-sidebar-hover: rgba(255, 255, 255, 0.15);
             --bg-active: #F4F7F6; 
@@ -33,7 +33,7 @@
             --btn-primary: #1A1D1F; 
             --btn-success: #05B2B4; 
             --btn-cancel: #E25E66;
-            --btn-info: #05B2B4; /* Ahora es celeste */
+            --btn-info: #05B2B4;
 
             /* COLORES DASHBOARD DARK NEON */
             --dash-bg: #0D1117;
@@ -81,8 +81,14 @@
         /* CONTENIDO PRINCIPAL */
         .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; position: relative;}
         
+        /* Ajuste Topbar para los botones fijos */
         .topbar { background-color: rgba(244, 247, 246, 0.92); backdrop-filter: blur(8px); padding: 10px 40px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 900; border-bottom: 1px solid rgba(0,0,0,0.03);}
         .topbar .user-info { color: var(--text-muted); font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 15px;}
+        
+        /* Icono Menu Toggle Estilo Gemini */
+        #btn-menu-toggle { cursor: pointer; color: var(--text-dark); display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 8px; transition: background 0.2s ease; }
+        #btn-menu-toggle:hover { background: rgba(0,0,0,0.06); }
+        
         .content-wrapper { padding: 10px 40px 40px 40px; max-width: 1400px; margin: 0 auto; width: 100%;}
         
         .view-section { display: none; animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
@@ -170,14 +176,13 @@
         .btn-primary { background-color: var(--btn-primary); } 
         .btn-success { background-color: var(--bg-sidebar); color: var(--text-light); } 
         
-        /* CORRECCIÓN BOTONES AZULES (Ahora son color panel celeste) */
         .btn-info { background-color: var(--btn-info); color: #ffffff; box-shadow: 0 4px 10px rgba(5, 178, 180, 0.2);} 
         .btn-info:hover { background-color: #049597; box-shadow: 0 6px 15px rgba(5, 178, 180, 0.3);}
 
         .btn-neon { background-color: var(--dash-neon); color: #000; box-shadow: 0 0 15px var(--dash-neon-dim); }
         .btn-neon:hover { box-shadow: 0 0 25px rgba(164, 246, 34, 0.4); }
         .btn-danger { background-color: var(--btn-cancel); }
-        .btn-volver { background: #D1D5DB; color: var(--text-dark); margin-bottom: 25px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); font-weight: 900;}
+        .btn-volver { background: #D1D5DB; color: var(--text-dark); box-shadow: 0 4px 10px rgba(0,0,0,0.05); font-weight: 900;}
         .btn-volver:hover { background: #9CA3AF; color: #000; box-shadow: 0 6px 15px rgba(0,0,0,0.1);}
         .btn-sm { padding: 6px 14px; font-size: 12px; }
 
@@ -326,7 +331,20 @@
 
     <main class="main-content">
         <header class="topbar">
-            <div id="btn-menu-toggle" style="cursor: pointer; font-size: 24px; padding: 5px; color: var(--text-dark);">☰</div>
+            <!-- Menú Toggle estilo Gemini + Botones de Regreso Fijos -->
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <div id="btn-menu-toggle" title="Abrir / Cerrar barra lateral">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="9" y1="3" x2="9" y2="21"></line>
+                        <polyline points="13 9 16 12 13 15"></polyline>
+                    </svg>
+                </div>
+                
+                <button id="btn-top-regresar" class="btn btn-volver btnVolverGeneral" style="display: none; padding: 8px 15px; font-size: 13px;">← Regresar</button>
+                <button id="btn-top-cancelar" class="btn btn-volver btnVolverGeneral" style="display: none; padding: 8px 15px; font-size: 13px;">← Cancelar y Volver</button>
+            </div>
+
             <div class="user-info">
                 <span id="user-email-display">Usuario</span>
                 <button id="btn-logout" class="btn btn-danger btn-sm" style="border-radius: 10px;">Cerrar Sesión</button>
@@ -447,7 +465,7 @@
                 </div> 
             </div>
 
-            <!-- VISTAS ORIGINALES -->
+            <!-- VISTA: MIS ENVÍOS -->
             <div id="view-mis-envios" class="view-section active">
                 <div class="page-header">
                     <h1 class="page-title">Envíos Activos</h1>
@@ -469,12 +487,12 @@
                         <table class="data-table">
                             <thead>
                                 <tr>
-                                    <!-- AQUI ESTÁ EL CAMBIO DE ORDEN: ORIGEN LUEGO DESTINO -->
                                     <th>↓ N° Guía</th>
                                     <th>Origen</th>
                                     <th>Destino</th>
+                                    <th>Transporte</th>
+                                    <th>Contenido</th>
                                     <th>Fecha Registro</th>
-                                    <th>Envío</th>
                                     <th>Estado</th>
                                     <th>Opciones</th>
                                 </tr>
@@ -551,7 +569,6 @@
             </div>
 
             <div id="view-detalle-guia" class="view-section">
-                <button class="btn btn-volver btnVolverGeneral">← Regresar</button>
                 <div class="form-card">
                     <h2 style="margin-bottom: 30px; font-size: 28px; font-weight: 900; color: var(--text-dark);" id="det-titulo">Guía N° ...</h2>
                     <div class="detalle-grid">
@@ -623,7 +640,6 @@
             </div>
 
             <div id="view-registro-guia" class="view-section">
-                <button class="btn btn-volver btnVolverGeneral">← Cancelar y Volver</button>
                 <h1 class="page-title" id="titulo-form-registro" style="margin-bottom: 25px;">Crear Nueva Guía</h1>
                 
                 <form id="registroGuiaForm">
