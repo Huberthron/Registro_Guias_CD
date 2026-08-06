@@ -64,8 +64,13 @@
         .login-card button { width: 100%; padding: 16px; background: var(--btn-primary); color: white; border: none; border-radius: var(--btn-radius); font-size: 16px; font-weight: 800; cursor: pointer; transition: 0.3s; margin-top: 10px;}
         .login-card button:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(26, 29, 31, 0.2); }
 
-        /* SIDEBAR */
-        .sidebar { width: 270px; background-color: var(--bg-sidebar); display: flex; flex-direction: column; flex-shrink: 0; z-index: 1000; }
+        /* SIDEBAR CON LÓGICA DE COLAPSO */
+        .sidebar { width: 270px; background-color: var(--bg-sidebar); display: flex; flex-direction: column; flex-shrink: 0; z-index: 1000; transition: margin-left 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        
+        @media (min-width: 769px) {
+            .sidebar.collapsed { margin-left: -270px; }
+        }
+
         .sidebar-header { padding: 40px 20px 20px 20px; text-align: center; }
         .sidebar-header img { max-width: 170px; filter: brightness(0) invert(1) opacity(0.95); }
         
@@ -280,7 +285,7 @@
             .grid-2 { grid-template-columns: 1fr; }
         }
         @media (max-width: 768px) {
-            .sidebar { position: fixed; left: -280px; height: 100%; transition: left 0.4s cubic-bezier(0.16, 1, 0.3, 1); border-radius: 0;}
+            .sidebar { position: fixed; left: -280px; height: 100%; transition: left 0.4s cubic-bezier(0.16, 1, 0.3, 1); border-radius: 0; margin-left: 0 !important;}
             .sidebar.open { left: 0; box-shadow: 10px 0 30px rgba(0,0,0,0.1); }
             .content-wrapper { padding: 10px 20px 30px 20px; }
             .form-card { padding: 20px; border-radius: 20px;}
@@ -487,6 +492,7 @@
                         <table class="data-table">
                             <thead>
                                 <tr>
+                                    <!-- AQUI ESTÁ EL CAMBIO DE ORDEN: ORIGEN LUEGO DESTINO -->
                                     <th>↓ N° Guía</th>
                                     <th>Origen</th>
                                     <th>Destino</th>
