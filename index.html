@@ -174,7 +174,7 @@
         .btn-primary { background-color: var(--btn-primary); } 
         .btn-success { background-color: var(--bg-sidebar); color: var(--text-light); } 
         .btn-info { background-color: var(--btn-info); color: #ffffff; box-shadow: 0 4px 10px rgba(5, 178, 180, 0.2);} 
-        .btn-info:hover { background-color: #049597; box-shadow: 0 6px 15px rgba(5, 178, 180, 0.3);}
+        
         .btn-neon { background-color: var(--dash-neon); color: #000; box-shadow: 0 0 15px var(--dash-neon-dim); }
         .btn-neon:hover { box-shadow: 0 0 25px rgba(164, 246, 34, 0.4); }
         .btn-danger { background-color: var(--btn-cancel); }
@@ -183,12 +183,17 @@
         .btn-volver:hover { background: #9CA3AF; color: #000; box-shadow: 0 6px 15px rgba(0,0,0,0.1);}
         .btn-sm { padding: 6px 14px; font-size: 12px; }
 
-        /* MENÚ DROPDOWN DE LA TABLA (Opciones del Ojo) */
+        /* MENÚ DROPDOWN DE LA TABLA (Opciones del Ojo y PDF) */
         .btn-group { display: inline-flex; align-items: stretch; border-radius: var(--btn-radius); box-shadow: 0 4px 12px rgba(0,0,0,0.06); position: relative; }
         .btn-group .btn { border-radius: 0; box-shadow: none; }
         .btn-group .btn:first-child { border-top-left-radius: var(--btn-radius); border-bottom-left-radius: var(--btn-radius); }
         .btn-group .btn:last-child { border-top-right-radius: var(--btn-radius); border-bottom-right-radius: var(--btn-radius); border-left: 1px solid rgba(255,255,255,0.4); padding: 0 12px; }
-        .btn-group .btn:hover { transform: none; box-shadow: none; background: #049597; color: white;}
+        
+        /* Ajuste de Hovers Individuales dentro del Group */
+        .btn-group .btn:hover { transform: none; box-shadow: none; color: white;}
+        .btn-group .btn-info:hover { background: #049597; }
+        .btn-group .btn-danger:hover { background: #CB454D; } /* Rojo más oscuro para el hover del botón de imprimir */
+
         .dropdown { position: relative; }
         .dropdown-menu { display: none; position: absolute; top: 100%; right: 0; background-color: #fff; min-width: 180px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); z-index: 100; border-radius: 16px; border: 1px solid var(--border-color); margin-top: 8px; padding: 8px;}
         .dropdown-menu.show { display: block; animation: dropFade 0.2s ease;}
