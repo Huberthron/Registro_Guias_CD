@@ -403,7 +403,8 @@
                     </div>
 
                     <div class="dark-card" style="padding: 15px 25px; margin-bottom: 15px; border-radius: 20px; overflow: visible; z-index: 10;">
-                        <div class="grid-3" style="gap: 15px;">
+                        <!-- CAMBIO A .grid-4 PARA ACOMODAR EL NUEVO FILTRO -->
+                        <div class="grid-4" style="gap: 15px;">
                             
                             <div class="form-group" style="margin-bottom: 0;">
                                 <label style="letter-spacing: 1px; font-size: 10px; font-weight: 800;">FILTRAR POR MES</label>
@@ -437,6 +438,25 @@
                                             <button type="button" onclick="window.marcarTodosFiltro('list-transporte', false)">Desmarcar</button>
                                         </div>
                                         <div class="custom-select-list" id="list-transporte"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- NUEVO FILTRO: TIPO DE ENVÍO -->
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label style="letter-spacing: 1px; font-size: 10px; font-weight: 800;">TIPO DE ENVÍO</label>
+                                <div class="custom-select-wrapper" id="wrap-tipo-envio">
+                                    <div class="custom-select-header">
+                                        <span class="text">Todos los envíos</span>
+                                        <span class="triangle">▼</span>
+                                    </div>
+                                    <div class="custom-select-body">
+                                        <input type="text" class="custom-select-search" placeholder="Buscar tipo...">
+                                        <div class="custom-select-actions">
+                                            <button type="button" onclick="window.marcarTodosFiltro('list-tipo-envio', true)">Marcar todos</button>
+                                            <button type="button" onclick="window.marcarTodosFiltro('list-tipo-envio', false)">Desmarcar</button>
+                                        </div>
+                                        <div class="custom-select-list" id="list-tipo-envio"></div>
                                     </div>
                                 </div>
                             </div>
@@ -525,11 +545,10 @@
                         <table class="data-table">
                             <thead>
                                 <tr>
+                                    <!-- TABLA LIMPIA: TIPO TRANSPORTE Y TIPO ENVIO OCULTOS AQUÍ -->
                                     <th>↓ N° Guía</th>
                                     <th>Origen</th>
                                     <th>Destino</th>
-                                    <th>Tipo Transp.</th>
-                                    <th>Tipo Envío</th>
                                     <th>Transporte</th>
                                     <th>Contenido</th>
                                     <th>Fecha Registro</th>
