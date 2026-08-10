@@ -275,7 +275,6 @@ function aplicarReglasTransporte() {
     if (empresaAsignada && (!perfilUsuario || (perfilUsuario.rol !== 'Admin' && perfilUsuario.rol !== 'Farmacia'))) {
         ensureOptionExists('transporte', empresaAsignada.nombre_empresa);
         selectTransporte.value = empresaAsignada.nombre_empresa;
-        // Trigger manually since we are setting value via code
         selectTransporte.dispatchEvent(new Event('change'));
         selectTransporte.disabled = true; 
     } 
@@ -610,7 +609,6 @@ function initListasDesplegables() {
         transporteSelect.addEventListener('change', async (e) => {
             const val = e.target.value;
             
-            // AUTOCOMPLETADO INTELIGENTE DE TIPO TRANSPORTE Y TIPO ENVÍO
             if (val === 'Thunuppa Xpress' || val === 'Kolla Plus') {
                 ensureOptionExists('tipo_transporte', 'Transportadora');
                 tipoTransporteSelect.value = 'Transportadora';
@@ -814,7 +812,7 @@ function renderTablaMisEnvios() {
     const guiasActivas = listaDeGuias.filter(g => g.estado !== 'Eliminado');
 
     if (guiasActivas.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">No hay guías activas para mostrar.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;">No hay guías activas para mostrar.</td></tr>';
         document.getElementById('pag-mis-envios').innerHTML = '';
         return;
     }
@@ -859,7 +857,6 @@ function renderTablaMisEnvios() {
 
         const tr = document.createElement('tr');
         
-        // TABLA LIMPIA SIN TIPO ENVIO NI TIPO TRANSPORTE
         tr.innerHTML = `
             <td><b>${numGuia}</b></td>
             <td>${guia.sucursal || '-'}</td>
@@ -1492,7 +1489,6 @@ if ('serviceWorker' in navigator) {
     };
 
     function inicializarFiltrosCortina() {
-        // AGREGADO EL NUEVO FILTRO 'wrap-tipo-envio' AL ARRAY
         const wrappers = ['wrap-mes', 'wrap-transporte', 'wrap-tipo-envio', 'wrap-destino'];
         wrappers.forEach(id => {
             const wrap = document.getElementById(id);
@@ -1556,7 +1552,8 @@ if ('serviceWorker' in navigator) {
             const { data, error } = await supabaseClient.from('guias').select('*');
             if (error) throw error;
             
-            datosDashboardCrudos = data || [];
+            // EXCLUIR GUÍAS ELIMINADAS DEL DASHBOARD
+            datosDashboardCrudos = (data || []).filter(g => (g.estado || '').toLowerCase() !== 'eliminado');
 
             const meses = [...new Set(datosDashboardCrudos.map(d => {
                 if(!d.fecha_registro) return "Desconocido"; 
@@ -1564,14 +1561,12 @@ if ('serviceWorker' in navigator) {
             }))];
             const transportes = [...new Set(datosDashboardCrudos.map(d => d.transporte).filter(Boolean))];
             const destinos = [...new Set(datosDashboardCrudos.map(d => d.empresa_nombre).filter(Boolean))]; 
-            
-            // EXTRACCIÓN DE TIPOS DE ENVÍO ÚNICOS
             const tiposEnvio = [...new Set(datosDashboardCrudos.map(d => d.tipo_envio).filter(Boolean))];
 
             popularListaCortina('list-mes', meses);
             popularListaCortina('list-transporte', transportes);
             popularListaCortina('list-destino', destinos);
-            popularListaCortina('list-tipo-envio', tiposEnvio); // POBLAR NUEVA LISTA
+            popularListaCortina('list-tipo-envio', tiposEnvio);
 
             window.procesarDashboard();
         } catch (err) {
@@ -1583,7 +1578,7 @@ if ('serviceWorker' in navigator) {
         const mesesSelec = obtenerValoresMarcados('list-mes');
         const transSelec = obtenerValoresMarcados('list-transporte');
         const destSelec = obtenerValoresMarcados('list-destino');
-        const tipoEnvioSelec = obtenerValoresMarcados('list-tipo-envio'); // NUEVO SELECTOR
+        const tipoEnvioSelec = obtenerValoresMarcados('list-tipo-envio');
 
         const headerMes = document.querySelector('#wrap-mes .custom-select-header .text');
         if(headerMes) headerMes.innerHTML = mesesSelec.length > 0 ? `${mesesSelec.length} marcados` : `Todos los meses`;
@@ -1604,7 +1599,7 @@ if ('serviceWorker' in navigator) {
             let matchMes = mesesSelec.length === 0 || mesesSelec.includes(mesFila);
             let matchTrans = transSelec.length === 0 || transSelec.includes(d.transporte);
             let matchDest = destSelec.length === 0 || destSelec.includes(d.empresa_nombre); 
-            let matchTipoEnvio = tipoEnvioSelec.length === 0 || tipoEnvioSelec.includes(d.tipo_envio); // NUEVA REGLA LÓGICA
+            let matchTipoEnvio = tipoEnvioSelec.length === 0 || tipoEnvioSelec.includes(d.tipo_envio);
             
             return matchMes && matchTrans && matchDest && matchTipoEnvio;
         });
