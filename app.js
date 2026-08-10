@@ -146,7 +146,7 @@ function renderTablaAuditoria() {
             <td>${badgeAccion}</td>
             <td>${reg.campo_modificado || '-'}</td>
             <td style="color:#dc3545; font-size:12px;">${reg.valor_anterior || '-'}</td>
-            <td style="color:#198754; font-size:12px; font-weight:bold;">${reg.valor_nuevo || '-'}</td>
+            <td style="color:#00C853; font-size:12px; font-weight:bold;">${reg.valor_nuevo || '-'}</td>
         `;
         tbody.appendChild(tr);
     });
@@ -812,7 +812,7 @@ function renderTablaMisEnvios() {
     const guiasActivas = listaDeGuias.filter(g => g.estado !== 'Eliminado');
 
     if (guiasActivas.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;">No hay guías activas para mostrar.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">No hay guías activas para mostrar.</td></tr>';
         document.getElementById('pag-mis-envios').innerHTML = '';
         return;
     }
@@ -1634,7 +1634,7 @@ if ('serviceWorker' in navigator) {
                 labels: ['Completados', 'En Camino'],
                 datasets: [{
                     data: [completados, enCamino],
-                    backgroundColor: ['#A4F622', '#2A3439'], 
+                    backgroundColor: ['#1CBCEC', '#2A3439'], 
                     borderColor: ['#13171C', '#13171C'],
                     borderWidth: 4,
                     hoverOffset: 4
@@ -1690,8 +1690,8 @@ if ('serviceWorker' in navigator) {
                 datasets: [{
                     label: 'Envíos',
                     data: dataOrdenada,
-                    backgroundColor: 'rgba(164, 246, 34, 0.8)', 
-                    borderColor: '#A4F622', 
+                    backgroundColor: 'rgba(28, 188, 236, 0.8)', 
+                    borderColor: '#1CBCEC', 
                     borderWidth: 1,
                     borderRadius: 6, 
                     barThickness: 40
