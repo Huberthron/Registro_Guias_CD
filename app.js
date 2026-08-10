@@ -331,6 +331,9 @@ function configurarNavegacion() {
     
     const btnMenuToggleDesktop = document.getElementById('btn-menu-toggle-desktop');
     const btnMenuToggleMobile = document.getElementById('btn-menu-toggle-mobile');
+    
+    // Novedad: Evento para el logo del sidebar
+    const sidebarLogo = document.getElementById('sidebar-logo');
 
     if(btnMenuToggleDesktop) {
         btnMenuToggleDesktop.addEventListener('click', () => {
@@ -349,6 +352,25 @@ function configurarNavegacion() {
         mobileOverlay.addEventListener('click', () => {
             sidebar.classList.remove('open');
             mobileOverlay.classList.remove('show');
+        });
+    }
+    
+    // Función de reinicio al hacer click en el Logo
+    if (sidebarLogo) {
+        sidebarLogo.addEventListener('click', () => {
+            document.getElementById('registroGuiaForm').reset();
+            document.getElementById('editando_id').value = '';
+            
+            menuItems.forEach(i => {
+                if(i.getAttribute('data-target') === 'view-mis-envios') i.classList.add('active');
+                else i.classList.remove('active');
+            });
+            switchView('view-mis-envios');
+            
+            const mainContent = document.querySelector('.main-content');
+            if (mainContent) {
+                mainContent.scrollTo({ top: 0, behavior: 'smooth' });
+            }
         });
     }
     
