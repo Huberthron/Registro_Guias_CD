@@ -265,30 +265,28 @@ function aplicarReglasTransporte() {
     if (!userSession) return;
     const selectTransporte = document.getElementById('transporte');
 
-    // 1. Extraer el dominio del correo con el que inició sesión (ej. thunupaxpress.com)
     const emailUsuario = userSession.user.email;
     const dominioUsuario = emailUsuario.split('@')[1].toLowerCase().trim();
 
-    // 2. Buscar si el dominio coincide con alguna empresa de transporte activa
     const empresaAsignada = transportesActivos.find(t => 
         t.dominio_autorizado && t.dominio_autorizado.toLowerCase().trim() === dominioUsuario
     );
 
-    // 3. Aplicar regla: Si hay coincidencia y NO es Admin/Farmacia, lo auto-asigna y bloquea
     if (empresaAsignada && (!perfilUsuario || (perfilUsuario.rol !== 'Admin' && perfilUsuario.rol !== 'Farmacia'))) {
         ensureOptionExists('transporte', empresaAsignada.nombre_empresa);
         selectTransporte.value = empresaAsignada.nombre_empresa;
-        selectTransporte.disabled = true; // Lo bloquea para que no elijan a la competencia
+        // Trigger manually since we are setting value via code
+        selectTransporte.dispatchEvent(new Event('change'));
+        selectTransporte.disabled = true; 
     } 
-    // Fallback: Por si en el futuro asignas manualmente un Transportista genérico en BD
     else if (perfilUsuario && perfilUsuario.rol === 'Transportista' && perfilUsuario.proveedores_transporte) {
         const nombreEmpresa = perfilUsuario.proveedores_transporte.nombre_empresa;
         ensureOptionExists('transporte', nombreEmpresa);
         selectTransporte.value = nombreEmpresa;
+        selectTransporte.dispatchEvent(new Event('change'));
         selectTransporte.disabled = true;
     } 
     else {
-        // Administradores y farmacias pueden elegir cualquier transporte libremente
         selectTransporte.disabled = false;
     }
 }
@@ -335,14 +333,12 @@ function configurarNavegacion() {
     const btnMenuToggleDesktop = document.getElementById('btn-menu-toggle-desktop');
     const btnMenuToggleMobile = document.getElementById('btn-menu-toggle-mobile');
 
-    // Toggle Desktop (Colapso estilo Gemini)
     if(btnMenuToggleDesktop) {
         btnMenuToggleDesktop.addEventListener('click', () => {
             sidebar.classList.toggle('collapsed');
         });
     }
 
-    // Toggle Mobile (Menú deslizante estándar)
     if(btnMenuToggleMobile) {
         btnMenuToggleMobile.addEventListener('click', () => {
             sidebar.classList.toggle('open');
@@ -362,7 +358,6 @@ function configurarNavegacion() {
         const targetView = document.getElementById(targetId);
         if (targetView) targetView.classList.add('active');
         
-        // Control de los botones fijos en la cabecera (Topbar)
         const btnRegresar = document.getElementById('btn-top-regresar');
         const btnCancelar = document.getElementById('btn-top-cancelar');
         
@@ -404,7 +399,6 @@ function configurarNavegacion() {
         switchView('view-registro-guia');
     });
 
-    // Lógica para todos los botones que regresan al panel principal
     document.querySelectorAll('.btnVolverGeneral').forEach(btn => {
         btn.addEventListener('click', () => {
             menuItems.forEach(i => {
@@ -564,7 +558,6 @@ function initListasDesplegables() {
     const empaqueSelect = document.getElementById('tipo_empaque');
     const origenSelect = document.getElementById('origen');
     
-    // NUEVOS SELECTS
     const tipoTransporteSelect = document.getElementById('tipo_transporte');
     const tipoEnvioSelect = document.getElementById('tipo_envio');
 
@@ -615,7 +608,21 @@ function initListasDesplegables() {
 
     if (transporteSelect) {
         transporteSelect.addEventListener('change', async (e) => {
-            if (e.target.value === 'Agregar Transporte') { 
+            const val = e.target.value;
+            
+            // AUTOCOMPLETADO INTELIGENTE DE TIPO TRANSPORTE Y TIPO ENVÍO
+            if (val === 'Thunuppa Xpress' || val === 'Kolla Plus') {
+                ensureOptionExists('tipo_transporte', 'Transportadora');
+                tipoTransporteSelect.value = 'Transportadora';
+                ensureOptionExists('tipo_envio', 'Terrestre');
+                tipoEnvioSelect.value = 'Terrestre';
+            } else if (val === 'BC plus' || val === 'Moxbor (Osyuaa)') {
+                ensureOptionExists('tipo_transporte', 'Courier');
+                tipoTransporteSelect.value = 'Courier';
+                if(!tipoEnvioSelect.value) tipoEnvioSelect.value = ''; 
+            }
+
+            if (val === 'Agregar Transporte') { 
                 const nuevoT = prompt("Ingrese el nombre de la nueva empresa de transporte:"); 
                 if (nuevoT) { 
                     const dominio = prompt(`Ingrese el dominio de correo para ${nuevoT} (ej: transportesrapidos.com):`);
@@ -660,7 +667,6 @@ function initListasDesplegables() {
         });
     }
 
-    // LISTENERS NUEVOS PARA TIPO DE TRANSPORTE Y TIPO DE ENVÍO
     if (tipoTransporteSelect) {
         tipoTransporteSelect.addEventListener('change', (e) => {
             if (e.target.value === 'Agregar otro') {
@@ -808,7 +814,7 @@ function renderTablaMisEnvios() {
     const guiasActivas = listaDeGuias.filter(g => g.estado !== 'Eliminado');
 
     if (guiasActivas.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;">No hay guías activas para mostrar.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">No hay guías activas para mostrar.</td></tr>';
         document.getElementById('pag-mis-envios').innerHTML = '';
         return;
     }
@@ -853,20 +859,17 @@ function renderTablaMisEnvios() {
 
         const tr = document.createElement('tr');
         
-        // INTERCAMBIO Y ESTILO DE COLUMNAS ORIGEN/DESTINO/TIPO TRANSP/TIPO ENVIO/TRANSPORTE/CONTENIDO
+        // TABLA LIMPIA SIN TIPO ENVIO NI TIPO TRANSPORTE
         tr.innerHTML = `
             <td><b>${numGuia}</b></td>
             <td>${guia.sucursal || '-'}</td>
             <td><b>${guia.empresa_nombre || '-'}</b></td>
-            <td>${guia.tipo_transporte || '-'}</td>
-            <td>${guia.tipo_envio || '-'}</td>
             <td>${guia.transporte || '-'}</td>
             <td><span style="font-size:12px; color:var(--text-muted); font-weight:700;">${guia.descripcion_contenido || 'S/D'}</span></td>
             <td>${fecha}</td>
             <td>${badgeEnvio}</td>
             <td style="white-space: nowrap;">
                 
-                <!-- BOTÓN CELESTE -->
                 <div class="btn-group dropdown" style="margin-right: 8px;">
                     <button class="btn btn-info btn-sm btn-accion-ver" data-id="${guia.id}" title="Ver Detalle">👁</button>
                     <button class="btn btn-info btn-sm" onclick="toggleDropdown(event)">▼</button>
@@ -875,7 +878,6 @@ function renderTablaMisEnvios() {
                     </div>
                 </div>
                 
-                <!-- BOTÓN ROJO -->
                 <div class="btn-group dropdown">
                     <button class="btn btn-danger btn-sm btn-accion-ver-pdf" data-id="${guia.id}" title="Imprimir Ticket">📄</button>
                     <button class="btn btn-danger btn-sm" onclick="toggleDropdown(event)">▼</button>
@@ -1490,7 +1492,8 @@ if ('serviceWorker' in navigator) {
     };
 
     function inicializarFiltrosCortina() {
-        const wrappers = ['wrap-mes', 'wrap-transporte', 'wrap-destino'];
+        // AGREGADO EL NUEVO FILTRO 'wrap-tipo-envio' AL ARRAY
+        const wrappers = ['wrap-mes', 'wrap-transporte', 'wrap-tipo-envio', 'wrap-destino'];
         wrappers.forEach(id => {
             const wrap = document.getElementById(id);
             if(!wrap) return;
@@ -1561,10 +1564,14 @@ if ('serviceWorker' in navigator) {
             }))];
             const transportes = [...new Set(datosDashboardCrudos.map(d => d.transporte).filter(Boolean))];
             const destinos = [...new Set(datosDashboardCrudos.map(d => d.empresa_nombre).filter(Boolean))]; 
+            
+            // EXTRACCIÓN DE TIPOS DE ENVÍO ÚNICOS
+            const tiposEnvio = [...new Set(datosDashboardCrudos.map(d => d.tipo_envio).filter(Boolean))];
 
             popularListaCortina('list-mes', meses);
             popularListaCortina('list-transporte', transportes);
             popularListaCortina('list-destino', destinos);
+            popularListaCortina('list-tipo-envio', tiposEnvio); // POBLAR NUEVA LISTA
 
             window.procesarDashboard();
         } catch (err) {
@@ -1576,6 +1583,7 @@ if ('serviceWorker' in navigator) {
         const mesesSelec = obtenerValoresMarcados('list-mes');
         const transSelec = obtenerValoresMarcados('list-transporte');
         const destSelec = obtenerValoresMarcados('list-destino');
+        const tipoEnvioSelec = obtenerValoresMarcados('list-tipo-envio'); // NUEVO SELECTOR
 
         const headerMes = document.querySelector('#wrap-mes .custom-select-header .text');
         if(headerMes) headerMes.innerHTML = mesesSelec.length > 0 ? `${mesesSelec.length} marcados` : `Todos los meses`;
@@ -1586,6 +1594,9 @@ if ('serviceWorker' in navigator) {
         const headerDest = document.querySelector('#wrap-destino .custom-select-header .text');
         if(headerDest) headerDest.innerHTML = destSelec.length > 0 ? `${destSelec.length} marcados` : `Todas las ciudades`;
 
+        const headerTipoEnvio = document.querySelector('#wrap-tipo-envio .custom-select-header .text');
+        if(headerTipoEnvio) headerTipoEnvio.innerHTML = tipoEnvioSelec.length > 0 ? `${tipoEnvioSelec.length} marcados` : `Todos los envíos`;
+
         let datosFiltrados = datosDashboardCrudos.filter(d => {
             let fechaBase = d.fecha_registro;
             let mesFila = fechaBase ? new Date(fechaBase).toLocaleString('es-ES', { month: 'long', year: 'numeric' }) : "Desconocido";
@@ -1593,7 +1604,9 @@ if ('serviceWorker' in navigator) {
             let matchMes = mesesSelec.length === 0 || mesesSelec.includes(mesFila);
             let matchTrans = transSelec.length === 0 || transSelec.includes(d.transporte);
             let matchDest = destSelec.length === 0 || destSelec.includes(d.empresa_nombre); 
-            return matchMes && matchTrans && matchDest;
+            let matchTipoEnvio = tipoEnvioSelec.length === 0 || tipoEnvioSelec.includes(d.tipo_envio); // NUEVA REGLA LÓGICA
+            
+            return matchMes && matchTrans && matchDest && matchTipoEnvio;
         });
 
         let total = datosFiltrados.length;
