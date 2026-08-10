@@ -563,6 +563,10 @@ function initListasDesplegables() {
     const transporteSelect = document.getElementById('transporte');
     const empaqueSelect = document.getElementById('tipo_empaque');
     const origenSelect = document.getElementById('origen');
+    
+    // NUEVOS SELECTS
+    const tipoTransporteSelect = document.getElementById('tipo_transporte');
+    const tipoEnvioSelect = document.getElementById('tipo_envio');
 
     if (destinoSelect && direccionSelect) {
         destinoSelect.addEventListener('change', (e) => {
@@ -652,6 +656,35 @@ function initListasDesplegables() {
             if (e.target.value === 'Agregar otro Origen') {
                 const nuevo = prompt("Ingrese la ciudad o punto de Origen:");
                 if (nuevo) { const opt = document.createElement('option'); opt.value = nuevo; opt.text = nuevo; opt.selected = true; e.target.add(opt, e.target.options[e.target.options.length - 1]); } else { e.target.value = "Santa Cruz"; }
+            }
+        });
+    }
+
+    // LISTENERS NUEVOS PARA TIPO DE TRANSPORTE Y TIPO DE ENVÍO
+    if (tipoTransporteSelect) {
+        tipoTransporteSelect.addEventListener('change', (e) => {
+            if (e.target.value === 'Agregar otro') {
+                const nuevo = prompt("Ingrese el nuevo Tipo de Transporte:");
+                if (nuevo) { 
+                    const valor = nuevo.toUpperCase();
+                    const opt = document.createElement('option'); 
+                    opt.value = valor; opt.text = valor; opt.selected = true; 
+                    e.target.add(opt, e.target.options[e.target.options.length - 1]); 
+                } else { e.target.value = ""; }
+            }
+        });
+    }
+
+    if (tipoEnvioSelect) {
+        tipoEnvioSelect.addEventListener('change', (e) => {
+            if (e.target.value === 'Agregar otro') {
+                const nuevo = prompt("Ingrese el nuevo Tipo de Envío:");
+                if (nuevo) { 
+                    const valor = nuevo.toUpperCase();
+                    const opt = document.createElement('option'); 
+                    opt.value = valor; opt.text = valor; opt.selected = true; 
+                    e.target.add(opt, e.target.options[e.target.options.length - 1]); 
+                } else { e.target.value = ""; }
             }
         });
     }
@@ -775,7 +808,7 @@ function renderTablaMisEnvios() {
     const guiasActivas = listaDeGuias.filter(g => g.estado !== 'Eliminado');
 
     if (guiasActivas.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">No hay guías activas para mostrar.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;">No hay guías activas para mostrar.</td></tr>';
         document.getElementById('pag-mis-envios').innerHTML = '';
         return;
     }
@@ -820,11 +853,13 @@ function renderTablaMisEnvios() {
 
         const tr = document.createElement('tr');
         
-        // LOS DOS BOTONES CON MENÚ DESPLEGABLE ESTILO GEMINI
+        // INTERCAMBIO Y ESTILO DE COLUMNAS ORIGEN/DESTINO/TIPO TRANSP/TIPO ENVIO/TRANSPORTE/CONTENIDO
         tr.innerHTML = `
             <td><b>${numGuia}</b></td>
             <td>${guia.sucursal || '-'}</td>
             <td><b>${guia.empresa_nombre || '-'}</b></td>
+            <td>${guia.tipo_transporte || '-'}</td>
+            <td>${guia.tipo_envio || '-'}</td>
             <td>${guia.transporte || '-'}</td>
             <td><span style="font-size:12px; color:var(--text-muted); font-weight:700;">${guia.descripcion_contenido || 'S/D'}</span></td>
             <td>${fecha}</td>
@@ -879,7 +914,7 @@ function renderTablaHistorico() {
     const datosFiltrados = filtrarHistorico();
 
     if (datosFiltrados.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No hay registros para este filtro.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">No hay registros para este filtro.</td></tr>';
         document.getElementById('pag-historico').innerHTML = '';
         return;
     }
@@ -903,6 +938,7 @@ function renderTablaHistorico() {
             <td>${fecha}</td>
             <td>Farmacias Chávez S.A.</td>
             <td>${guia.sucursal} - ${guia.empresa_nombre}</td>
+            <td>${guia.transporte}</td>
             <td>${badgeEnvio}</td>
             <td>${guia.cantidad}</td>
         `;
@@ -934,6 +970,8 @@ function exportarExcel() {
             "Dirección": g.direccion,
             "Link Google Maps": g.link_google_maps || 'N/A',
             "Transporte": g.transporte,
+            "Tipo de Transporte": g.tipo_transporte || 'N/A',
+            "Tipo de Envío": g.tipo_envio || 'N/A',
             "Estado": g.estado || 'Activo',
             "Cant. Piezas": g.cantidad,
             "Tipo Empaque": g.tipo_empaque,
@@ -1054,6 +1092,8 @@ window.editarGuia = function(id) {
     ensureOptionExists('transporte', guia.transporte);
     ensureOptionExists('tipo_empaque', guia.tipo_empaque);
     ensureOptionExists('origen', guia.sucursal);
+    ensureOptionExists('tipo_transporte', guia.tipo_transporte);
+    ensureOptionExists('tipo_envio', guia.tipo_envio);
 
     document.getElementById('link_google_maps').value = guia.link_google_maps || '';
     document.getElementById('telefono').value = guia.telefono || '';
@@ -1063,6 +1103,8 @@ window.editarGuia = function(id) {
     document.getElementById('descripcion_contenido').value = guia.descripcion_contenido || '';
     document.getElementById('observaciones').value = guia.observaciones || '';
     document.getElementById('origen').value = guia.sucursal || 'Santa Cruz';
+    document.getElementById('tipo_transporte').value = guia.tipo_transporte || '';
+    document.getElementById('tipo_envio').value = guia.tipo_envio || '';
     
     document.getElementById('peso_kg').value = guia.peso_kg || 0;
     document.getElementById('peso_volumetrico').value = guia.peso_volumetrico || 0;
@@ -1144,6 +1186,8 @@ async function manejarEnvioGuia(e) {
             link_google_maps: document.getElementById('link_google_maps').value,
             sucursal: document.getElementById('origen').value,
             transporte: document.getElementById('transporte').value, 
+            tipo_transporte: document.getElementById('tipo_transporte').value,
+            tipo_envio: document.getElementById('tipo_envio').value,
             telefono: document.getElementById('telefono').value,
             attn: document.getElementById('attn').value,
             tipo_empaque: document.getElementById('tipo_empaque').value,
@@ -1215,6 +1259,9 @@ function mostrarDetalle(idGuia) {
     document.getElementById('det-estado').innerHTML = badgeEnvio;
     
     document.getElementById('det-transporte').innerText = guia.transporte || '-';
+    document.getElementById('det-tipo-transporte').innerText = guia.tipo_transporte || '-';
+    document.getElementById('det-tipo-envio').innerText = guia.tipo_envio || '-';
+    
     document.getElementById('det-telefono').innerText = guia.telefono || '-';
     document.getElementById('det-direccion').innerText = guia.direccion || '-';
     document.getElementById('det-tipo-empaque').innerText = guia.tipo_empaque || '-';
@@ -1330,7 +1377,6 @@ function generarTemplateTicket(guia) {
                 <p><b>TELÉFONO:</b> ${guia.telefono || '-'}</p>
                 <p><b>ATTN:</b> ${guia.attn || '-'}</p>
                 <p><b>DIRECCIÓN:</b> ${guia.direccion || '-'}</p>
-                <p><b>TRANSPORTE:</b> ${guia.transporte || '-'}</p>
             </div>
 
             <div class="print-section-header">GUÍA DE ENVÍO</div>
@@ -1339,11 +1385,12 @@ function generarTemplateTicket(guia) {
                     <div style="flex: 1;">
                         <p><b>NRO GUÍA:</b> ${numGuia}</p>
                         <p><b>FECHA:</b> ${fecha}</p>
+                        <p><b>TRANSPORTE:</b> ${guia.transporte || '-'}</p>
+                        <p><b>TIPO TRANSP:</b> ${guia.tipo_transporte || '-'}</p>
+                        <p><b>TIPO ENVÍO:</b> ${guia.tipo_envio || '-'}</p>
                         <p><b>N° ENTREGA:</b> ${textoEntrega}</p>
-                        <p><b>N° TRASPASO:</b> ${textoTraspaso}</p>
                         <p><b>COSTO TOTAL:</b> ${costoFormat}</p>
                         <p><b>ESTADO:</b> ${guia.estado || 'Activo'}</p>
-                        <p><b>OBSERVACIONES:</b> ${guia.observaciones || '-'}</p>
                     </div>
                     <div class="print-qr-container">
                         <div style="text-align: center;">
