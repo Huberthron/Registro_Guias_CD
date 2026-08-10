@@ -192,7 +192,7 @@
         /* Ajuste de Hovers Individuales dentro del Group */
         .btn-group .btn:hover { transform: none; box-shadow: none; color: white;}
         .btn-group .btn-info:hover { background: #049597; }
-        .btn-group .btn-danger:hover { background: #CB454D; } /* Rojo más oscuro para el hover del botón de imprimir */
+        .btn-group .btn-danger:hover { background: #CB454D; }
 
         .dropdown { position: relative; }
         .dropdown-menu { display: none; position: absolute; top: 100%; right: 0; background-color: #fff; min-width: 180px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); z-index: 100; border-radius: 16px; border: 1px solid var(--border-color); margin-top: 8px; padding: 8px;}
@@ -528,6 +528,8 @@
                                     <th>↓ N° Guía</th>
                                     <th>Origen</th>
                                     <th>Destino</th>
+                                    <th>Tipo Transp.</th>
+                                    <th>Tipo Envío</th>
                                     <th>Transporte</th>
                                     <th>Contenido</th>
                                     <th>Fecha Registro</th>
@@ -568,7 +570,7 @@
                     <div class="table-responsive">
                         <table class="data-table" id="tabla-historico">
                             <thead>
-                                <tr><th>#</th><th>N° Guía</th><th>Fecha</th><th>Remitente</th><th>Destino</th><th>Estado</th><th>Piezas</th></tr>
+                                <tr><th>#</th><th>N° Guía</th><th>Fecha</th><th>Remitente</th><th>Destino</th><th>Transporte</th><th>Estado</th><th>Piezas</th></tr>
                             </thead>
                             <tbody id="tablaHistoricoBody"></tbody>
                         </table>
@@ -616,6 +618,8 @@
                             <div class="detalle-row"><div class="detalle-label">Estado:</div><div id="det-estado"></div></div>
                             <div class="detalle-row"><div class="detalle-label">Origen:</div><div id="det-sucursal"></div></div>
                             <div class="detalle-row"><div class="detalle-label">Transporte:</div><div id="det-transporte" style="font-weight: 700;"></div></div>
+                            <div class="detalle-row"><div class="detalle-label">Tipo Transp:</div><div id="det-tipo-transporte"></div></div>
+                            <div class="detalle-row"><div class="detalle-label">Tipo Envío:</div><div id="det-tipo-envio"></div></div>
                             <div class="detalle-row"><div class="detalle-label">Empaque:</div><div id="det-tipo-empaque"></div></div>
                             <div class="detalle-row"><div class="detalle-label">Cantidad:</div><div id="det-cantidad" style="font-weight: 800; font-size: 18px;"></div></div>
                             <div class="detalle-row" style="margin-top: 20px; background: #FAFBFC; padding: 15px; border-radius: 16px; border: 1px solid #EAECEF;">
@@ -683,6 +687,7 @@
                 <form id="registroGuiaForm">
                     <input type="hidden" id="editando_id">
                     <div class="form-card">
+                        
                         <div class="grid-2">
                             <div class="form-group"><label>Número de Guía Oficial *</label><input type="text" class="form-control" id="numero_guia" placeholder="Ej. 10050" required></div>
                             <div class="form-group">
@@ -691,23 +696,45 @@
                                     <option value="">Seleccione destino</option><option value="Santa Cruz">Santa Cruz</option><option value="La Paz">La Paz</option><option value="Agregar Destino">Agregar Destino...</option>
                                 </select>
                             </div>
-                            <div class="form-group">
-                                <label>Dirección Específica</label>
-                                <select class="form-control" id="direccion">
-                                    <option value="">Seleccione una dirección</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label>Ubicación (Maps)</label>
-                                <input type="url" class="form-control" id="link_google_maps" placeholder="https://maps.app.goo.gl/...">
-                            </div>
+                            
                             <div class="form-group">
                                 <label>Empresa de Transporte *</label>
                                 <select class="form-control" id="transporte" required>
                                     <option value="">Seleccione empresa</option>
                                 </select>
                             </div>
+                            <div class="form-group">
+                                <label>Tipo de Transporte *</label>
+                                <select class="form-control" id="tipo_transporte" required>
+                                    <option value="">Seleccione tipo</option>
+                                    <option value="Courier">Courier</option>
+                                    <option value="Transportadora">Transportadora</option>
+                                    <option value="Agregar otro">Agregar otro...</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Tipo de Envío *</label>
+                                <select class="form-control" id="tipo_envio" required>
+                                    <option value="">Seleccione envío</option>
+                                    <option value="Terrestre">Terrestre</option>
+                                    <option value="Aéreo">Aéreo</option>
+                                    <option value="Agregar otro">Agregar otro...</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Dirección Específica</label>
+                                <select class="form-control" id="direccion">
+                                    <option value="">Seleccione una dirección</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Ubicación (Maps)</label>
+                                <input type="url" class="form-control" id="link_google_maps" placeholder="https://maps.app.goo.gl/...">
+                            </div>
                             <div class="form-group"><label>Teléfono Contacto</label><input type="text" class="form-control" id="telefono" placeholder="Ej. 70012345"></div>
+                            
                             <div class="form-group"><label>Enviado por</label><input type="text" class="form-control" id="attn" placeholder="Nombre de quien Envía"></div>
                         </div>
 
