@@ -832,7 +832,7 @@ function renderTablaMisEnvios() {
         const isAdmin = perfilUsuario && perfilUsuario.rol === 'Admin';
         const canEdit = isOwner || isAdmin;
         
-        let badgeEnvio = '<span class="badge badge-warning badge-resplandor">En Camino</span>';
+        let badgeEnvio = '<span class="badge badge-warning badge-live">En Camino</span>';
         if (isCompletado) badgeEnvio = '<span class="badge badge-success">Completado</span>';
 
         let opcionesDesplegables = `<a href="#" class="btn-accion-ver" data-id="${guia.id}">👁 Ver Detalle</a>`;
@@ -926,7 +926,7 @@ function renderTablaHistorico() {
         const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
         const fecha = new Date(guia.fecha_registro).toLocaleString();
         
-        let badgeEnvio = '<span class="badge badge-warning badge-resplandor">En Camino</span>';
+        let badgeEnvio = '<span class="badge badge-warning badge-live">En Camino</span>';
         if (guia.estado === 'Completado') badgeEnvio = '<span class="badge badge-success">Completado</span>';
         if (guia.estado === 'Eliminado') badgeEnvio = '<span class="badge badge-danger">Eliminado</span>';
 
@@ -1252,7 +1252,7 @@ function mostrarDetalle(idGuia) {
     document.getElementById('det-fecha').innerText = new Date(guia.fecha_registro).toLocaleString();
     document.getElementById('det-sucursal').innerText = guia.sucursal || '-';
     
-    let badgeEnvio = '<span class="badge badge-warning badge-resplandor">En Camino</span>';
+    let badgeEnvio = '<span class="badge badge-warning badge-live">En Camino</span>';
     if(guia.estado === 'Completado') badgeEnvio = '<span class="badge badge-success">Completado</span>';
     if(guia.estado === 'Eliminado') badgeEnvio = '<span class="badge badge-danger">Eliminado</span>';
     document.getElementById('det-estado').innerHTML = badgeEnvio;
