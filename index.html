@@ -110,7 +110,7 @@
         
         .sidebar.collapsed .nav-menu li.active { background: transparent !important; }
         .sidebar.collapsed .nav-menu li.active::before, .sidebar.collapsed .nav-menu li.active::after { display: none; }
-        .sidebar.collapsed .nav-menu li.active .nav-icon { background: #1CBCEC; border: 2px solid #1CBCEC; box-shadow: 0 4px 15px rgba(28, 188, 236, 0.3); color: white;}
+        .sidebar.collapsed .nav-menu li.active .nav-icon { background: #ffffff; border: 2px solid #ffffff; box-shadow: 0 4px 15px rgba(0,0,0,0.15); color: #1CBCEC;}
 
         /* CONTENIDO PRINCIPAL Y TOPBAR */
         .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; position: relative;}
@@ -183,13 +183,12 @@
         .btn-volver:hover { background: #9CA3AF; color: #000; box-shadow: 0 6px 15px rgba(0,0,0,0.1);}
         .btn-sm { padding: 6px 14px; font-size: 12px; }
 
-        /* MENÚ DROPDOWN DE LA TABLA (Opciones del Ojo y PDF) */
+        /* MENÚ DROPDOWN DE LA TABLA */
         .btn-group { display: inline-flex; align-items: stretch; border-radius: var(--btn-radius); box-shadow: 0 4px 12px rgba(0,0,0,0.06); position: relative; }
         .btn-group .btn { border-radius: 0; box-shadow: none; }
         .btn-group .btn:first-child { border-top-left-radius: var(--btn-radius); border-bottom-left-radius: var(--btn-radius); }
         .btn-group .btn:last-child { border-top-right-radius: var(--btn-radius); border-bottom-right-radius: var(--btn-radius); border-left: 1px solid rgba(255,255,255,0.4); padding: 0 12px; }
         
-        /* Ajuste de Hovers Individuales dentro del Group */
         .btn-group .btn:hover { transform: none; box-shadow: none; color: white;}
         .btn-group .btn-info:hover { background: #43C4EC; }
         .btn-group .btn-danger:hover { background: #CB454D; }
@@ -232,9 +231,31 @@
         .badge-success { background-color: #00C853; color: #FFFFFF; box-shadow: 0 4px 10px rgba(0,200,83,0.3); }
         .badge-danger { background-color: #F44336; color: #FFFFFF; box-shadow: 0 4px 10px rgba(244,67,54,0.3); }
         
-        @keyframes resplandor { 0% { left: -100%; } 40% { left: 200%; } 100% { left: 200%; } }
-        .badge-resplandor { position: relative; overflow: hidden; display: inline-block; }
-        .badge-resplandor::after { content: ''; position: absolute; top: 0; left: -100%; width: 50%; height: 100%; background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.3) 50%, rgba(255,255,255,0) 100%); transform: skewX(-20deg); animation: resplandor 3.5s infinite ease-in-out; }
+        /* EFECTO LIVE / PARPADEO PARA "EN CAMINO" */
+        @keyframes pulse-live {
+            0% { box-shadow: 0 0 0 0 rgba(255, 143, 0, 0.7); }
+            70% { box-shadow: 0 0 0 8px rgba(255, 143, 0, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 143, 0, 0); }
+        }
+        @keyframes blink-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.2; }
+        }
+        .badge-live { 
+            animation: pulse-live 2s infinite; 
+            display: inline-flex !important; 
+            align-items: center; 
+            gap: 5px;
+        }
+        .badge-live::before {
+            content: '';
+            display: block;
+            width: 6px;
+            height: 6px;
+            background-color: #FFFFFF;
+            border-radius: 50%;
+            animation: blink-dot 1.5s infinite;
+        }
 
         .pagination { display: flex; list-style: none; padding: 0; margin-top: 25px; justify-content: flex-end; gap: 8px; flex-wrap: wrap;}
         .pagination li { cursor: pointer; padding: 8px 16px; border: none; background: #F0F2F4; color: var(--text-muted); border-radius: 50px; font-size: 14px; font-weight: 700; transition: 0.2s;}
@@ -441,7 +462,6 @@
                                 </div>
                             </div>
 
-                            <!-- NUEVO FILTRO: TIPO DE ENVÍO -->
                             <div class="form-group" style="margin-bottom: 0;">
                                 <label style="letter-spacing: 1px; font-size: 10px; font-weight: 800;">TIPO DE ENVÍO</label>
                                 <div class="custom-select-wrapper" id="wrap-tipo-envio">
