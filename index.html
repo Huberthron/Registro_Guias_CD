@@ -106,9 +106,9 @@
         .marquee-container { width: 100%; overflow: hidden; white-space: nowrap; display: flex; align-items: center; }
         .marquee-track { display: inline-flex; animation: scrollMarquee 30s linear infinite; align-items: center; }
         
-        /* Filtro Mágico: Convierte logos a color en vectores blancos transparentes */
-        .marquee-logo { height: 45px; margin: 0 40px; filter: brightness(0) invert(1) opacity(0.7); transition: opacity 0.3s; object-fit: contain; }
-        .marquee-logo:hover { opacity: 1; }
+        /* Ajuste para los nuevos logos vectorizados: Ya no invertimos colores, solo aplicamos opacidad */
+        .marquee-logo { height: 65px; margin: 0 40px; filter: opacity(0.8); transition: all 0.3s ease; object-fit: contain; }
+        .marquee-logo:hover { filter: opacity(1); transform: scale(1.05); }
 
         @keyframes scrollMarquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
 
