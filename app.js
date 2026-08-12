@@ -140,19 +140,20 @@ async function handleSession(session) {
         const inputCargo = document.getElementById('ajustes-cargo');
         if(inputCargo) inputCargo.value = perfilUsuario.cargo || '';
         
-        // LIMPIADOR DE SUPABASE PARA TEMAS: Si eligió oscuro lo pone, sino fuerza CLARO (Ignora el "Default: sistema" que está en tu DB)
+        // LIMPIADOR DE SUPABASE PARA TEMAS
         const temaCrudo = String(perfilUsuario.tema_interfaz || '').toLowerCase();
         let temaLimpio = 'claro';
-        if (temaCrudo.includes('oscuro')) temaLimpio = 'oscuro';
+        if (temaCrudo === 'oscuro') temaLimpio = 'oscuro';
         
         const elTema = document.getElementById('ajustes-tema');
         if(elTema) elTema.value = temaLimpio;
         aplicarTemaVisual(temaLimpio);
 
-        const impCruda = String(perfilUsuario.preferencia_impresion || 'ticket').toLowerCase();
-        let impLimpia = 'ticket';
+        // LIMPIADOR DE IMPRESIÓN
+        const impCruda = String(perfilUsuario.preferencia_impresion || '').toLowerCase();
+        let impLimpia = 'a4';
         if (impCruda.includes('etiqueta')) impLimpia = 'etiqueta';
-        else if (impCruda.includes('a4')) impLimpia = 'a4';
+        else if (impCruda.includes('ticket')) impLimpia = 'ticket';
         
         const elImpresion = document.getElementById('ajustes-impresion');
         if(elImpresion) elImpresion.value = impLimpia;
@@ -220,9 +221,10 @@ async function guardarConfiguracionPerfil() {
             avatarUrlActual = publicUrlData.data.publicUrl;
         }
 
-        const datosActualizar = { nombre_completo: nombre, cargo: cargo, tema_interfaz: tema, preferencia_impresion: impresion, dias_alerta: dias, avatar_url: avatarUrlActual };
+        const datosActualizar = { id: userSession.user.id, nombre_completo: nombre, cargo: cargo, tema_interfaz: tema, preferencia_impresion: impresion, dias_alerta: dias, avatar_url: avatarUrlActual };
 
-        const { error } = await supabaseClient.from('perfiles_usuarios').update(datosActualizar).eq('id', userSession.user.id);
+        // SOLUCIÓN PARA GUARDADO PERMANENTE (upsert en lugar de update)
+        const { error } = await supabaseClient.from('perfiles_usuarios').upsert(datosActualizar);
         if (error) throw error;
 
         perfilUsuario = { ...perfilUsuario, ...datosActualizar };
@@ -257,10 +259,10 @@ function aplicarTemaVisual(tema) {
 }
 
 function ajustarFormatoImpresion() {
-    const impCruda = String(perfilUsuario.preferencia_impresion || 'ticket').toLowerCase();
-    let preferencia = 'ticket';
+    const impCruda = String(perfilUsuario?.preferencia_impresion || 'a4').toLowerCase();
+    let preferencia = 'a4';
     if (impCruda.includes('etiqueta')) preferencia = 'etiqueta';
-    else if (impCruda.includes('a4')) preferencia = 'a4';
+    else if (impCruda.includes('ticket')) preferencia = 'ticket';
     
     let styleTag = document.getElementById('dynamic-print-style');
     if (!styleTag) {
@@ -270,8 +272,8 @@ function ajustarFormatoImpresion() {
     }
 
     if (preferencia === 'etiqueta') styleTag.innerHTML = `@media print { @page { size: 100mm 200mm; margin: 2mm; } }`;
-    else if (preferencia === 'a4') styleTag.innerHTML = `@media print { @page { size: A4 portrait; margin: 10mm; } }`;
-    else styleTag.innerHTML = `@media print { @page { size: 80mm auto; margin: 2mm; } }`;
+    else if (preferencia === 'ticket') styleTag.innerHTML = `@media print { @page { size: 80mm auto; margin: 2mm; } }`;
+    else styleTag.innerHTML = `@media print { @page { size: A4 portrait; margin: 10mm; } }`;
 }
 
 // ==========================================
@@ -578,7 +580,7 @@ function initCalculadoraTarifas() {
 
     window.ejecutarCalculo = () => {
         if(!transporteSelect) return;
-        const transporte = transporteSelect.value;
+        const transporte = String(transporteSelect.value).toLowerCase();
         const inputCant = document.getElementById('cantidad');
         const inputPesoKg = document.getElementById('peso_kg');
         const inputPesoVol = document.getElementById('peso_volumetrico');
@@ -592,12 +594,12 @@ function initCalculadoraTarifas() {
         
         let total = 0; let pesoAUsar = Math.max(pesoKg, pesoVol); 
 
-        if (transporte === 'Thunuppa Xpress'||transporte==='Kolla Plus') {
+        if (transporte.includes('thunup') || transporte.includes('kolla')) {
             if(containerPesos) containerPesos.style.display = 'none'; total = (cant * 55);
-        } else if (transporte === 'BC plus') {
+        } else if (transporte.includes('bc')) {
             if(containerPesos) containerPesos.style.display = 'grid';
             if (pesoAUsar > 0) { total = 120; if (pesoAUsar > 1) total += (pesoAUsar - 1) * 25; }
-        } else if (transporte === 'Moxbor (Osyuaa)') {
+        } else if (transporte.includes('moxbor') || transporte.includes('osyuaa')) {
             if(containerPesos) containerPesos.style.display = 'grid';
             if (pesoAUsar > 0) { total = 90; if (pesoAUsar > 1) total += (pesoAUsar - 1) * 15; }
         } else { 
@@ -689,7 +691,6 @@ function initListasDesplegables() {
             const val = e.target.value;
             if (!val) return;
             
-            // CORRECCIÓN: REGLAS DE TRANSPORTE ANTI-ERRORES DE MAYÚSCULAS
             const valStr = String(val).toLowerCase();
             
             if (valStr.includes('thunup') || valStr.includes('kolla')) { 
@@ -817,7 +818,6 @@ function renderTablaMisEnvios() {
         const itemsAMostrar = guiasActivas.slice(start, start + itemsPerPageMisEnvios);
 
         itemsAMostrar.forEach((guia) => {
-            // CORRECCIÓN VITAL PARA EVITAR CONGELAMIENTO CON LOS NUMEROS
             const numGuia = (guia.numero_guia != null && guia.numero_guia !== '') ? String(guia.numero_guia) : String(guia.id).substring(0, 8).toUpperCase();
             
             const estadoGuia = (guia.estado || '').toLowerCase(); 
@@ -1110,7 +1110,11 @@ async function imprimirGuia(idGuia) {
     const originalTitle = document.title; document.title = `Guia_Envio_${numGuia}`;
     
     const template = generarTemplateTicket(guia);
+    
     const t1 = document.getElementById('ticket-1'); if(t1) t1.innerHTML = template;
+    const t2 = document.getElementById('ticket-2'); if(t2) t2.innerHTML = template;
+    const t3 = document.getElementById('ticket-3'); if(t3) t3.innerHTML = template;
+    
     const pSec = document.getElementById('print-section');
     if(pSec) {
         await esperarImagenes(pSec);
