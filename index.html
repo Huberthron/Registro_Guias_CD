@@ -176,7 +176,7 @@
         .form-card { background: #ffffff; border-radius: var(--card-radius); border: none; box-shadow: var(--shadow-soft); padding: 35px; margin-bottom: 25px; transition: all 0.3s;}
 
         /* =========================================
-           VISTA AJUSTES (INTERFAZ FULL APP)
+           VISTA AJUSTES (DISEÑO TARJETAS TIPO APP)
            ========================================= */
         .settings-layout { display: grid; grid-template-columns: 300px 1fr; gap: 30px; }
         
@@ -197,7 +197,7 @@
         .settings-action { margin-left: 20px; }
         .settings-divider { height: 1px; background: var(--border-color); margin: 0; width: 100%; }
 
-        /* DASHBOARD Y RESTO DE VISTAS (Mantenidas iguales) */
+        /* DASHBOARD DARK UI NEON */
         .dark-dashboard { background: var(--dash-bg); padding: 20px; border-radius: var(--card-radius); margin-bottom: 30px; box-shadow: 0 15px 40px rgba(0,0,0,0.2); }
         .dark-dashboard .page-title { color: var(--dash-text-main); }
         .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
@@ -473,15 +473,15 @@
                 <span class="nav-icon">📊</span><span class="nav-text">Dashboard de Envíos</span>
             </li>
             
-            <!-- CONTENEDOR INFERIOR PARA ALINEAR AJUSTES ABAJO -->
-            <div style="margin-top: auto;">
-                <li id="menu-auditoria" data-target="view-auditoria" style="display: none;" title="Auditoría (Admin)">
-                    <span class="nav-icon">🕵️‍♂️</span><span class="nav-text">Auditoría (Admin)</span>
-                </li>
-                <li data-target="view-ajustes" title="Ajustes">
-                    <span class="nav-icon">⚙️</span><span class="nav-text">Ajustes</span>
-                </li>
-            </div>
+            <!-- SECCIÓN INFERIOR DE AJUSTES EN HTML VÁLIDO -->
+            <li class="nav-spacer" style="flex: 1; pointer-events: none; background: transparent !important; box-shadow: none !important;"></li>
+            
+            <li id="menu-auditoria" data-target="view-auditoria" style="display: none;" title="Auditoría (Admin)">
+                <span class="nav-icon">🕵️‍♂️</span><span class="nav-text">Auditoría (Admin)</span>
+            </li>
+            <li data-target="view-ajustes" title="Ajustes">
+                <span class="nav-icon">⚙️</span><span class="nav-text">Ajustes</span>
+            </li>
         </ul>
     </aside>
 
@@ -495,7 +495,7 @@
             <div class="user-info">
                 <span id="user-email-display" style="display:none;">Usuario</span>
                 <span style="background: var(--bg-active); padding: 6px 16px 6px 6px; border-radius: 50px; font-size: 13px; font-weight: 800; color: var(--text-dark); border: 1px solid var(--border-color); display: inline-flex; align-items: center; gap: 10px;">
-                    <img id="topbar-avatar" src="https://via.placeholder.com/40" class="avatar-mini" alt="Avatar">
+                    <img id="topbar-avatar" src="https://ui-avatars.com/api/?name=U&background=1CBCEC&color=fff&rounded=true" class="avatar-mini" alt="Avatar">
                     <span id="topbar-name">Mi Perfil</span>
                 </span>
             </div>
@@ -504,7 +504,7 @@
         <div class="content-wrapper">
 
             <!-- =========================================
-                 NUEVA VISTA: AJUSTES Y PERFIL (FULL APP)
+                 VISTA AJUSTES Y PERFIL (FULL APP)
                  ========================================= -->
             <div id="view-ajustes" class="view-section">
                 <h1 class="page-title" style="margin-bottom: 25px;">Configuración</h1>
@@ -513,7 +513,7 @@
                     <!-- TARJETA IZQUIERDA: PERFIL -->
                     <div class="profile-card">
                         <div class="avatar-wrapper">
-                            <img id="ajustes-avatar-preview" src="https://via.placeholder.com/150" class="avatar-img" alt="Foto de perfil">
+                            <img id="ajustes-avatar-preview" src="https://ui-avatars.com/api/?name=U&background=1CBCEC&color=fff&rounded=true" class="avatar-img" alt="Foto de perfil">
                             <label class="avatar-upload-btn" title="Cambiar foto">
                                 📷 <input type="file" id="ajustes-avatar-file" accept="image/*">
                             </label>
@@ -605,6 +605,14 @@
 
                         <h3 class="settings-group-title">Seguridad</h3>
                         <div class="settings-card">
+                            <div class="settings-item">
+                                <div class="settings-icon">👤</div>
+                                <div class="settings-content">
+                                    <strong>Cuenta Activa</strong>
+                                    <p id="ajustes-correo">micorreo@farmaciaschavez.com.bo</p>
+                                </div>
+                            </div>
+                            <div class="settings-divider"></div>
                             <div class="settings-item">
                                 <div class="settings-icon">🔑</div>
                                 <div class="settings-content">
