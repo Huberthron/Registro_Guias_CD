@@ -100,19 +100,28 @@
         
         .marquee-container { width: 100%; overflow: hidden; display: flex; }
         
-        /* Contenedor con medida exacta para evitar "cortes" */
-        .marquee-track { display: flex; width: max-content; animation: scrollMarquee 50s linear infinite; }
-        .marquee-group { display: flex; align-items: center; justify-content: space-around; }
+        /* CORRECCIÓN: Bucle Infinito Matemático */
+        .marquee-track { 
+            display: flex; 
+            width: max-content; 
+            animation: scrollMarquee 40s linear infinite; 
+        }
         
-        /* screen borra el fondo negro y 55px de tamaño */
+        .marquee-group { 
+            display: flex; 
+            align-items: center; 
+            gap: 80px; /* Distancia exacta entre logos */
+            padding-right: 80px; /* Distancia exacta para empatar con el Grupo 2 */
+        }
+        
         .marquee-logo { 
             height: 55px; 
-            margin: 0 40px; 
             object-fit: contain;
             mix-blend-mode: screen; 
             opacity: 0.7; 
             transition: all 0.3s ease; 
         }
+        
         .marquee-logo:hover { opacity: 1; transform: scale(1.05); }
 
         @keyframes scrollMarquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
@@ -416,9 +425,31 @@
                         <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
                         <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
                         <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
+                        
+                        <!-- Duplicado dentro del grupo para evitar cortes en pantallas muy grandes -->
+                        <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
+                        <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
+                        <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
+                        <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
+                        
+                        <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
+                        <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
+                        <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
+                        <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
                     </div>
                     <!-- Grupo 2 (Idéntico para bucle perfecto) -->
                     <div class="marquee-group">
+                        <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
+                        <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
+                        <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
+                        <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
+                        
+                        <!-- Duplicado dentro del grupo para evitar cortes en pantallas muy grandes -->
+                        <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
+                        <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
+                        <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
+                        <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
+                        
                         <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
                         <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
                         <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
