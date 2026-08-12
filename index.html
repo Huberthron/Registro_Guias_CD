@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#1CBCEC">
     <link rel="apple-touch-icon" href="logo chavez 3.png">
     
-    <!-- FUENTE ELEGANTE Y MODERNA -->
+    <!-- FUENTE ELEGANTE Y MODERNA NUNITO -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
@@ -59,7 +59,7 @@
             --border-color: #1A273A;
             --dash-card: #0D1623;
         }
-        body.dark-mode .form-card, body.dark-mode .settings-card { background: #0D1623; border: 1px solid #1A273A; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        body.dark-mode .form-card, body.dark-mode .settings-card, body.dark-mode .profile-card { background: #0D1623; border: 1px solid #1A273A; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
         body.dark-mode .form-control { background: #050B14; color: #E2E8F0; border-color: #1A273A; }
         body.dark-mode .data-table th, body.dark-mode .data-table td { border-bottom: 1px solid #1A273A; }
         body.dark-mode .data-table tbody tr:hover { background-color: #111D2E; }
@@ -95,6 +95,8 @@
 
         .hero-main { display: flex; justify-content: space-between; align-items: center; padding: 0 50px; max-width: 1400px; margin: 0 auto; width: 100%; flex: 1; z-index: 10; position: relative;}
         .hero-text { max-width: 600px; }
+        
+        /* CORRECCIÓN: Quitamos Arial, solo usamos Nunito. Letras mayúsculas forzadas. */
         .hero-text h1 { text-transform: uppercase; font-size: 65px; font-weight: 900; color: white; line-height: 1.1; margin-bottom: 20px; text-shadow: 0 4px 20px rgba(0,0,0,0.5); }
         .hero-text p { font-size: 26px; font-weight: 700; color: var(--dash-neon); text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
 
@@ -495,7 +497,7 @@
             <div class="user-info">
                 <span id="user-email-display" style="display:none;">Usuario</span>
                 <span style="background: var(--bg-active); padding: 6px 16px 6px 6px; border-radius: 50px; font-size: 13px; font-weight: 800; color: var(--text-dark); border: 1px solid var(--border-color); display: inline-flex; align-items: center; gap: 10px;">
-                    <img id="topbar-avatar" src="https://ui-avatars.com/api/?name=U&background=1CBCEC&color=fff&rounded=true" class="avatar-mini" alt="Avatar">
+                    <img id="topbar-avatar" src="" class="avatar-mini" alt="Avatar">
                     <span id="topbar-name">Mi Perfil</span>
                 </span>
             </div>
@@ -504,7 +506,7 @@
         <div class="content-wrapper">
 
             <!-- =========================================
-                 VISTA AJUSTES Y PERFIL (FULL APP)
+                 NUEVA VISTA: AJUSTES Y PERFIL (FULL APP)
                  ========================================= -->
             <div id="view-ajustes" class="view-section">
                 <h1 class="page-title" style="margin-bottom: 25px;">Configuración</h1>
@@ -513,7 +515,7 @@
                     <!-- TARJETA IZQUIERDA: PERFIL -->
                     <div class="profile-card">
                         <div class="avatar-wrapper">
-                            <img id="ajustes-avatar-preview" src="https://ui-avatars.com/api/?name=U&background=1CBCEC&color=fff&rounded=true" class="avatar-img" alt="Foto de perfil">
+                            <img id="ajustes-avatar-preview" src="" class="avatar-img" alt="Foto de perfil">
                             <label class="avatar-upload-btn" title="Cambiar foto">
                                 📷 <input type="file" id="ajustes-avatar-file" accept="image/*">
                             </label>
@@ -541,10 +543,11 @@
                                     <p>Elige tu modo visual favorito.</p>
                                 </div>
                                 <div class="settings-action">
+                                    <!-- CORRECCIÓN: "claro" como primera opción y por defecto -->
                                     <select class="form-control" id="ajustes-tema" style="width: auto; padding: 8px 15px;">
-                                        <option value="sistema">Predeterminado del Sistema</option>
-                                        <option value="claro">Modo Claro ☀️</option>
+                                        <option value="claro">Modo Claro ☀️ (Recomendado)</option>
                                         <option value="oscuro">Modo Oscuro 🌙</option>
+                                        <option value="sistema">Tema del Sistema</option>
                                     </select>
                                 </div>
                             </div>
@@ -627,7 +630,7 @@
                             <div class="settings-item" id="btn-logout-ajustes">
                                 <div class="settings-icon">🚪</div>
                                 <div class="settings-content">
-                                    <strong style="color: var(--btn-cancel);">Cerrar Sesión Segura</strong>
+                                    <strong style="color: var(--btn-cancel); cursor: pointer;">Cerrar Sesión Segura</strong>
                                 </div>
                             </div>
                         </div>
