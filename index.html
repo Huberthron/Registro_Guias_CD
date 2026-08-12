@@ -141,7 +141,7 @@
 
         /* TOPBAR & CONTENIDO */
         .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; position: relative;}
-        .topbar { background-color: transparent; padding: 15px 40px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 900;}
+        .topbar { background-color: rgba(244, 247, 246, 0.95); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border-color); padding: 15px 40px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 900;}
         .topbar .user-info { color: var(--text-muted); font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 15px;}
         .avatar-mini { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border-color); background: white; }
         .content-wrapper { padding: 10px 40px 40px 40px; max-width: 1400px; margin: 0 auto; width: 100%;}
@@ -280,7 +280,7 @@
 
         .app-footer { text-align: center; padding: 20px; color: #A0AAB5; font-size: 12px; font-weight: 700; margin-top: auto; }
 
-        /* IMPRESIÓN BASE (Los tamaños se inyectan por JS) */
+        /* IMPRESIÓN BASE */
         .print-container { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; font-family: Arial, sans-serif; }
         .print-ticket { border: 2px solid #000; border-radius: 6px; padding: 0; font-size: 9px; background: #fff; overflow: hidden; page-break-inside: avoid; color: #000; }
         .print-header-top { text-align: center; padding: 5px; border-bottom: 1px solid #000; }
@@ -1066,12 +1066,12 @@
         </div>
     </div>
 
-    <!-- EL TRUCO PARA VENCER LA CACHÉ: ?v=3.0 -->
+    <!-- EL TRUCO PARA VENCER LA CACHÉ DE VERCEL -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
-    <script src="app.js?v=3.0"></script>
+    <script src="app.js?v=4.0"></script>
 </body>
 </html>
