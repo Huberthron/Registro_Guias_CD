@@ -59,34 +59,26 @@
            ========================================= */
         #login-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999; display: flex; flex-direction: column; justify-content: space-between; background-color: #010A0F; overflow: hidden; }
         
-        /* Sistema de Capas (Z-Index) Corregido para que los fondos se vean */
         .hero-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; background-position: center; transition: opacity 2s ease-in-out; }
-        
         .night-bg { background-image: url('cedis-noche.jpg'); filter: saturate(1.2) brightness(0.3) contrast(1.3); z-index: 1; }
-        
         .stars-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: radial-gradient(white, rgba(255,255,255,0.2) 1px, transparent 2px); background-size: 150px 150px; animation: fadeStars 12s infinite alternate ease-in-out; opacity: 0; z-index: 2; }
-        
         .day-bg { background-image: url('cedis-dia.jpg'); filter: saturate(1.3); animation: fadeDay 12s infinite alternate ease-in-out; z-index: 3; }
-        
         .hero-gradient { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(90deg, rgba(0,0,0,0.85) 0%, rgba(28, 188, 236, 0.4) 100%); z-index: 4; }
 
         @keyframes fadeDay { 0%, 40% { opacity: 1; } 60%, 100% { opacity: 0; } }
         @keyframes fadeStars { 0%, 40% { opacity: 0; } 60%, 100% { opacity: 0.6; } }
 
-        /* Navegación Superior de la Portada */
         .hero-nav { display: flex; justify-content: space-between; align-items: center; padding: 25px 50px; z-index: 10; position: relative; }
         .hero-nav img { max-width: 180px; filter: brightness(0) invert(1); }
         .hero-nav a { color: white; text-decoration: none; font-size: 15px; font-weight: 800; border: 2px solid rgba(255,255,255,0.3); padding: 10px 24px; border-radius: 50px; transition: 0.3s; }
         .hero-nav a:hover { background: white; color: var(--btn-primary); }
 
-        /* Contenido Principal (Textos y Login) */
         .hero-main { display: flex; justify-content: space-between; align-items: center; padding: 0 50px; max-width: 1400px; margin: 0 auto; width: 100%; flex: 1; z-index: 10; position: relative;}
         
         .hero-text { max-width: 600px; }
         .hero-text h1 { text-transform: uppercase; font-size: 65px; font-weight: 900; color: white; line-height: 1.1; margin-bottom: 20px; text-shadow: 0 4px 20px rgba(0,0,0,0.5); }
         .hero-text p { font-size: 26px; font-weight: 700; color: var(--dash-neon); text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
 
-        /* Tarjeta de Login */
         .login-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(15px); padding: 45px 40px; border-radius: var(--card-radius); box-shadow: 0 20px 50px rgba(0,0,0,0.3); width: 100%; max-width: 400px; text-align: center; }
         .login-card h2 { font-weight: 800; color: var(--text-dark); margin-bottom: 25px; font-size: 22px; letter-spacing: -0.5px;}
         .login-card input { width: 100%; padding: 16px; margin-bottom: 15px; border: 2px solid #EAECEF; border-radius: var(--input-radius); font-size: 15px; font-weight: 600; background: #FAFBFC; transition: 0.3s;}
@@ -94,34 +86,13 @@
         .login-card button { width: 100%; padding: 16px; background: var(--btn-primary); color: white; border: none; border-radius: var(--btn-radius); font-size: 16px; font-weight: 800; cursor: pointer; transition: 0.3s; margin-top: 10px;}
         .login-card button:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(26, 29, 31, 0.2); }
 
-        /* Franja Inferior Marquee (Transportes) */
         .hero-footer { background: linear-gradient(to top, rgba(0,0,0,0.9), transparent); padding: 30px 0 20px 0; z-index: 10; position: relative; width: 100%; overflow: hidden;}
         .hero-footer-title { text-align: center; color: rgba(255,255,255,0.7); font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 15px; }
         
         .marquee-container { width: 100%; overflow: hidden; display: flex; }
-        
-        /* CORRECCIÓN: Bucle Infinito Matemático */
-        .marquee-track { 
-            display: flex; 
-            width: max-content; 
-            animation: scrollMarquee 80s linear infinite; 
-        }
-        
-        .marquee-group { 
-            display: flex; 
-            align-items: center; 
-            gap: 80px; /* Distancia exacta entre logos */
-            padding-right: 80px; /* Distancia exacta para empatar con el Grupo 2 */
-        }
-        
-        .marquee-logo { 
-            height: 50px; 
-            object-fit: contain;
-            mix-blend-mode: screen; 
-            opacity: 0.7; 
-            transition: all 0.3s ease; 
-        }
-        
+        .marquee-track { display: flex; width: max-content; animation: scrollMarquee 80s linear infinite; }
+        .marquee-group { display: flex; align-items: center; gap: 80px; padding-right: 80px; }
+        .marquee-logo { height: 50px; object-fit: contain; mix-blend-mode: screen; opacity: 0.7; transition: all 0.3s ease; }
         .marquee-logo:hover { opacity: 1; transform: scale(1.05); }
 
         @keyframes scrollMarquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
@@ -138,7 +109,6 @@
         .logo-img { max-width: 150px; filter: brightness(0) invert(1) opacity(0.95); transition: opacity 0.2s, width 0.2s; white-space: nowrap; overflow: hidden; cursor: pointer; }
         .sidebar.collapsed .logo-img { opacity: 0; width: 0; display: none; }
 
-        /* Icono Toggle Gemini en Sidebar (Desktop) */
         #btn-menu-toggle-desktop { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; color: white; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
         #btn-menu-toggle-desktop:hover { background: rgba(255,255,255,0.15); }
         #btn-menu-toggle-desktop svg { stroke: white; }
@@ -176,9 +146,6 @@
         .topbar { background-color: rgba(244, 247, 246, 0.92); backdrop-filter: blur(8px); padding: 10px 40px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 900; border-bottom: 1px solid rgba(0,0,0,0.03);}
         .topbar .user-info { color: var(--text-muted); font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 15px;}
         
-        #btn-menu-toggle-mobile { display: none; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 8px; color: var(--text-dark); cursor: pointer; transition: background 0.2s; }
-        #btn-menu-toggle-mobile:hover { background: rgba(0,0,0,0.06); }
-        
         .content-wrapper { padding: 10px 40px 40px 40px; max-width: 1400px; margin: 0 auto; width: 100%;}
         
         .view-section { display: none; animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
@@ -188,6 +155,18 @@
         .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
         .page-title { font-size: 28px; color: var(--text-dark); font-weight: 900; letter-spacing: -0.5px;}
         .form-card { background: #ffffff; border-radius: var(--card-radius); border: none; box-shadow: var(--shadow-soft); padding: 35px; margin-bottom: 25px; transition: all 0.3s;}
+
+        /* =========================================
+           VISTA AJUSTES (DISEÑO TARJETAS TIPO APP)
+           ========================================= */
+        .settings-group-title { font-size: 13px; font-weight: 800; color: #8C949D; text-transform: uppercase; letter-spacing: 0.8px; margin: 25px 0 10px 10px; }
+        .settings-card { background: #ffffff; border-radius: 20px; box-shadow: 0 8px 25px rgba(0,0,0,0.03); padding: 5px 20px; border: 1px solid #EAECEF; margin-bottom: 20px;}
+        .settings-item { display: flex; align-items: center; padding: 18px 0; cursor: pointer; transition: 0.2s;}
+        .settings-item:hover .settings-text { color: var(--btn-success); }
+        .settings-icon { font-size: 22px; width: 40px; display: flex; justify-content: flex-start; }
+        .settings-text { flex: 1; font-size: 16px; font-weight: 700; color: var(--text-dark); transition: 0.2s;}
+        .settings-arrow { font-size: 24px; color: #D1D5DB; font-weight: 300; }
+        .settings-divider { height: 1px; background: #F0F2F4; margin: 0; width: 100%; }
 
         /* DASHBOARD DARK UI NEON */
         .dark-dashboard { background: var(--dash-bg); padding: 20px; border-radius: var(--card-radius); margin-bottom: 30px; box-shadow: 0 15px 40px rgba(0,0,0,0.2); }
@@ -257,7 +236,6 @@
         .form-control { padding: 14px 18px; border: 2px solid #EAECEF; border-radius: var(--input-radius); font-size: 15px; font-weight: 600; width: 100%; background-color: #FAFBFC; transition: all 0.2s; color: var(--text-dark);}
         .form-control:focus { outline: none; border-color: var(--bg-sidebar); background-color: #fff; box-shadow: 0 0 0 4px rgba(28, 188, 236, 0.2); }
         
-        /* TAGS Y ARCHIVOS */
         .input-with-btn { display: flex; gap: 10px; }
         .input-with-btn input { flex: 1; }
         .tag-container { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -324,10 +302,12 @@
             #print-section * { visibility: visible; }
         }
 
-        .mobile-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.3); backdrop-filter: blur(5px); z-index: 998; }
-        .mobile-overlay.show { display: block; }
+        /* =========================================
+           NAVEGACIÓN MÓVIL INFERIOR (BOTTOM TAB BAR)
+           ========================================= */
+        .mobile-bottom-nav { display: none; }
 
-        /* RESPONSIVE MEJORADO */
+        /* RESPONSIVE MEJORADO Y APP-LIKE MÓVIL */
         @media (max-width: 1000px) {
             .hero-main { flex-direction: column; justify-content: center; text-align: center; }
             .hero-text h1 { font-size: 45px; }
@@ -338,21 +318,92 @@
             .grid-2 { grid-template-columns: 1fr; }
         }
         @media (max-width: 768px) {
-            .sidebar { position: fixed; left: -280px; width: 270px !important; height: 100%; border-radius: 0; transition: left 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
-            .sidebar.open { left: 0; box-shadow: 10px 0 30px rgba(0,0,0,0.1); }
+            /* OCULTAMOS EL SIDEBAR ANTIGUO EN MÓVIL */
+            .sidebar { display: none !important; }
             
-            #btn-menu-toggle-desktop { display: none; }
-            #btn-menu-toggle-mobile { display: flex; }
+            /* Ajustamos la barra superior para móvil */
+            .topbar { padding: 15px 20px; justify-content: center; }
             
-            .sidebar.collapsed .nav-text { display: block; opacity: 1; width: auto; }
-            .sidebar.collapsed .nav-menu li { justify-content: flex-start; width: auto; border-radius: 25px 0 0 25px; padding: 12px 15px; margin: 8px 0; }
-            .sidebar.collapsed .logo-img { display: block; opacity: 1; width: auto; }
-            .sidebar.collapsed .sidebar-header { justify-content: space-between; padding: 25px 20px 20px 20px; }
-            .sidebar.collapsed .nav-icon { border: 2px solid transparent; background: transparent; }
-            .sidebar.collapsed .nav-menu li.active { background: linear-gradient(90deg, #ffffff 0%, var(--bg-active) 100%) !important; }
-
+            /* Ajustamos el fondo para que no lo tape el Bottom Nav */
+            .main-content { padding-bottom: 90px; }
             .content-wrapper { padding: 10px 20px 30px 20px; }
             .form-card { padding: 20px; border-radius: 20px;}
+            
+            /* ACTIVAMOS BOTTOM TAB BAR */
+            .mobile-bottom-nav {
+                display: flex;
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                width: 100%;
+                background: #ffffff;
+                box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.08);
+                z-index: 1000;
+                justify-content: space-around;
+                align-items: center;
+                height: 70px;
+                border-top-left-radius: 25px;
+                border-top-right-radius: 25px;
+                padding: 0 10px;
+            }
+
+            .mobile-bottom-nav .nav-item {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                color: #A0AAB5;
+                cursor: pointer;
+                transition: 0.3s;
+                flex: 1;
+                text-decoration: none;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .mobile-bottom-nav .nav-item.active {
+                color: var(--bg-sidebar);
+            }
+
+            .mobile-bottom-nav .nav-item .icon {
+                font-size: 22px;
+                margin-bottom: 4px;
+                transition: transform 0.2s;
+            }
+
+            .mobile-bottom-nav .nav-item.active .icon {
+                transform: translateY(-2px);
+            }
+
+            .mobile-bottom-nav .nav-item .label {
+                font-size: 10px;
+                font-weight: 800;
+            }
+
+            /* BOTÓN FLOTANTE CENTRAL (FAB) */
+            .mobile-bottom-nav .fab-button {
+                position: relative;
+                top: -28px;
+                flex: 0.8;
+                z-index: 1001;
+            }
+
+            .mobile-bottom-nav .fab-inner {
+                background: var(--bg-sidebar);
+                width: 62px;
+                height: 62px;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                box-shadow: 0 8px 25px rgba(28, 188, 236, 0.4);
+                border: 6px solid var(--bg-body); /* Corte visual circular */
+                color: white;
+                font-size: 26px;
+                transition: 0.3s;
+            }
+            .mobile-bottom-nav .fab-inner:active { transform: scale(0.92); }
+
+            /* Ajustes menores UI Móvil */
             .page-header { flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 15px;}
             .grid-3 { grid-template-columns: 1fr; gap: 15px; } 
             .table-controls { flex-direction: column; align-items: stretch; gap: 15px; }
@@ -365,7 +416,6 @@
             .qr-img { width: 90px; height: 90px; }
             .input-with-btn { flex-direction: column; }
             .input-with-btn button { width: 100%; }
-            .topbar { padding: 15px 20px; }
             
             .hero-nav { padding: 20px; }
             .hero-nav a { display: none; }
@@ -375,28 +425,18 @@
 </head>
 <body>
 
-    <!-- =========================================
-         NUEVA PORTADA DE INICIO DE SESIÓN
-         ========================================= -->
+    <!-- PORTADA DE INICIO DE SESIÓN -->
     <div id="login-overlay">
-        
-        <!-- Fondos Animados Día/Noche -->
         <div class="hero-bg night-bg"></div>
         <div class="hero-bg day-bg"></div>
-        
-        <!-- Capa de Estrellas CSS -->
         <div class="stars-overlay"></div>
-        
-        <!-- Degradado Oscuro Corporativo -->
         <div class="hero-gradient"></div>
 
-        <!-- Barra Superior -->
         <nav class="hero-nav">
             <img src="logo chavez 3.png" alt="Farmacias Chávez">
             <a href="https://www.farmaciaschavez.com.bo/" target="_blank">Visitar Web Oficial</a>
         </nav>
 
-        <!-- Contenido Central -->
         <div class="hero-main">
             <div class="hero-text">
                 <h1>SISTEMA DE ENVIOS - CEDIS</h1>
@@ -414,42 +454,25 @@
             </div>
         </div>
 
-        <!-- Franja Inferior Marquee Transportes -->
         <div class="hero-footer">
             <p class="hero-footer-title">Nuestros productos van seguros, gracias a:</p>
             <div class="marquee-container">
                 <div class="marquee-track">
-                    <!-- Grupo 1 -->
                     <div class="marquee-group">
                         <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
                         <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
                         <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
                         <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
-                        
-                        <!-- Duplicado dentro del grupo para evitar cortes en pantallas muy grandes -->
-                        <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
-                        <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
-                        <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
-                        <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
-                        
                         <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
                         <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
                         <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
                         <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
                     </div>
-                    <!-- Grupo 2 (Idéntico para bucle perfecto) -->
                     <div class="marquee-group">
                         <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
                         <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
                         <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
                         <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
-                        
-                        <!-- Duplicado dentro del grupo para evitar cortes en pantallas muy grandes -->
-                        <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
-                        <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
-                        <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
-                        <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
-                        
                         <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
                         <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
                         <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
@@ -460,13 +483,10 @@
         </div>
     </div>
 
-    <!-- Resto del sistema -->
-    <div id="mobile-overlay" class="mobile-overlay"></div>
-
+    <!-- SIDEBAR PC -->
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
             <img src="logo%20chavez%203.png" alt="Farmacias Chávez" class="logo-img" id="sidebar-logo" title="Ir al Inicio">
-            
             <div id="btn-menu-toggle-desktop" title="Abrir / Contraer menú">
                 <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
@@ -478,20 +498,19 @@
         
         <ul class="nav-menu" id="mainMenu">
             <li class="active" data-target="view-mis-envios" title="Mis envíos">
-                <span class="nav-icon">📦</span>
-                <span class="nav-text">Mis envíos</span>
+                <span class="nav-icon">📦</span><span class="nav-text">Mis envíos</span>
             </li>
             <li data-target="view-historico" title="Histórico de Guías">
-                <span class="nav-icon">📋</span>
-                <span class="nav-text">Histórico de Guías</span>
-            </li>
-            <li id="menu-auditoria" data-target="view-auditoria" style="display: none;" title="Auditoría (Admin)">
-                <span class="nav-icon">🕵️‍♂️</span>
-                <span class="nav-text">Auditoría (Admin)</span>
+                <span class="nav-icon">📋</span><span class="nav-text">Histórico de Guías</span>
             </li>
             <li data-target="view-dashboard" title="Dashboard de Envíos">
-                <span class="nav-icon">📊</span>
-                <span class="nav-text">Dashboard de Envíos</span>
+                <span class="nav-icon">📊</span><span class="nav-text">Dashboard de Envíos</span>
+            </li>
+            <li id="menu-auditoria" data-target="view-auditoria" style="display: none;" title="Auditoría (Admin)">
+                <span class="nav-icon">🕵️‍♂️</span><span class="nav-text">Auditoría (Admin)</span>
+            </li>
+            <li data-target="view-ajustes" title="Ajustes y Perfil">
+                <span class="nav-icon">⚙️</span><span class="nav-text">Ajustes y Perfil</span>
             </li>
         </ul>
     </aside>
@@ -499,32 +518,63 @@
     <main class="main-content">
         <header class="topbar">
             <div style="display: flex; align-items: center; gap: 15px;">
-                
-                <div id="btn-menu-toggle-mobile" title="Abrir menú lateral">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                        <line x1="9" y1="3" x2="9" y2="21"></line>
-                        <polyline points="15 15 12 12 15 9"></polyline>
-                    </svg>
-                </div>
-                
                 <button id="btn-top-regresar" class="btn btn-volver btnVolverGeneral" style="display: none; padding: 8px 15px; font-size: 13px; margin: 0;">← Regresar</button>
                 <button id="btn-top-cancelar" class="btn btn-volver btnVolverGeneral" style="display: none; padding: 8px 15px; font-size: 13px; margin: 0;">← Cancelar y Volver</button>
             </div>
 
+            <!-- Botón de Cerrar Sesión movido al panel de Ajustes para limpiar interfaz -->
             <div class="user-info">
-                <span id="user-email-display">Usuario</span>
-                <button id="btn-logout" class="btn btn-danger btn-sm" style="border-radius: 10px;">Cerrar Sesión</button>
+                <span id="user-email-display" style="display:none;">Usuario</span>
+                <span style="background: white; padding: 8px 16px; border-radius: 50px; font-size: 13px; font-weight: 800; color: var(--bg-sidebar); border: 1px solid #EAECEF; display: inline-flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 16px;">👤</span> Perfil Activo
+                </span>
             </div>
         </header>
 
         <div class="content-wrapper">
 
-            <!-- =========================================
-                 VISTA DASHBOARD DARK UI NEON
-                 ========================================= -->
-            <div id="view-dashboard" class="view-section">
+            <!-- NUEVA VISTA: AJUSTES (DISEÑO APP) -->
+            <div id="view-ajustes" class="view-section">
+                <h1 class="page-title" style="margin-bottom: 5px;">Ajustes de Cuenta</h1>
                 
+                <h3 class="settings-group-title">General</h3>
+                <div class="settings-card">
+                    <div class="settings-item">
+                        <div class="settings-icon">👤</div>
+                        <div class="settings-text" id="ajustes-correo">micorreo@farmaciaschavez.com.bo</div>
+                        <div class="settings-arrow">›</div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-item">
+                        <div class="settings-icon">🔔</div>
+                        <div class="settings-text">Notificaciones de Retraso</div>
+                        <div class="settings-arrow">›</div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-item">
+                        <div class="settings-icon">🎨</div>
+                        <div class="settings-text">Apariencia (Próximamente)</div>
+                        <div class="settings-arrow">›</div>
+                    </div>
+                </div>
+
+                <h3 class="settings-group-title">Seguridad y Acceso</h3>
+                <div class="settings-card">
+                    <div class="settings-item">
+                        <div class="settings-icon">🔑</div>
+                        <div class="settings-text">Cambiar Contraseña</div>
+                        <div class="settings-arrow">›</div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-item" id="btn-logout-ajustes">
+                        <div class="settings-icon">🚪</div>
+                        <div class="settings-text" style="color: var(--btn-cancel);">Cerrar Sesión</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VISTA DASHBOARD -->
+            <div id="view-dashboard" class="view-section">
                 <div class="dark-dashboard">
                     <div class="page-header" style="margin-bottom: 20px;">
                         <h1 class="page-title">Dashboard de Envíos</h1>
@@ -533,14 +583,10 @@
 
                     <div class="dark-card" style="padding: 15px 25px; margin-bottom: 15px; border-radius: 20px; overflow: visible; z-index: 10;">
                         <div class="grid-4" style="gap: 15px;">
-                            
                             <div class="form-group" style="margin-bottom: 0;">
                                 <label style="letter-spacing: 1px; font-size: 10px; font-weight: 800;">FILTRAR POR MES</label>
                                 <div class="custom-select-wrapper" id="wrap-mes">
-                                    <div class="custom-select-header">
-                                        <span class="text">Todos los meses</span>
-                                        <span class="triangle">▼</span>
-                                    </div>
+                                    <div class="custom-select-header"><span class="text">Todos los meses</span><span class="triangle">▼</span></div>
                                     <div class="custom-select-body">
                                         <input type="text" class="custom-select-search" placeholder="Buscar mes...">
                                         <div class="custom-select-actions">
@@ -555,10 +601,7 @@
                             <div class="form-group" style="margin-bottom: 0;">
                                 <label style="letter-spacing: 1px; font-size: 10px; font-weight: 800;">TRANSPORTE</label>
                                 <div class="custom-select-wrapper" id="wrap-transporte">
-                                    <div class="custom-select-header">
-                                        <span class="text">Todas las empresas</span>
-                                        <span class="triangle">▼</span>
-                                    </div>
+                                    <div class="custom-select-header"><span class="text">Todas las empresas</span><span class="triangle">▼</span></div>
                                     <div class="custom-select-body">
                                         <input type="text" class="custom-select-search" placeholder="Buscar empresa...">
                                         <div class="custom-select-actions">
@@ -573,10 +616,7 @@
                             <div class="form-group" style="margin-bottom: 0;">
                                 <label style="letter-spacing: 1px; font-size: 10px; font-weight: 800;">TIPO DE ENVÍO</label>
                                 <div class="custom-select-wrapper" id="wrap-tipo-envio">
-                                    <div class="custom-select-header">
-                                        <span class="text">Todos los envíos</span>
-                                        <span class="triangle">▼</span>
-                                    </div>
+                                    <div class="custom-select-header"><span class="text">Todos los envíos</span><span class="triangle">▼</span></div>
                                     <div class="custom-select-body">
                                         <input type="text" class="custom-select-search" placeholder="Buscar tipo...">
                                         <div class="custom-select-actions">
@@ -591,10 +631,7 @@
                             <div class="form-group" style="margin-bottom: 0;">
                                 <label style="letter-spacing: 1px; font-size: 10px; font-weight: 800;">DESTINO</label>
                                 <div class="custom-select-wrapper" id="wrap-destino">
-                                    <div class="custom-select-header">
-                                        <span class="text">Todas las ciudades</span>
-                                        <span class="triangle">▼</span>
-                                    </div>
+                                    <div class="custom-select-header"><span class="text">Todas las ciudades</span><span class="triangle">▼</span></div>
                                     <div class="custom-select-body">
                                         <input type="text" class="custom-select-search" placeholder="Buscar ciudad...">
                                         <div class="custom-select-actions">
@@ -605,7 +642,6 @@
                                     </div>
                                 </div>
                             </div>
-
                         </div>
                     </div>
                     
@@ -654,7 +690,7 @@
             <div id="view-mis-envios" class="view-section active">
                 <div class="page-header">
                     <h1 class="page-title">Envíos Activos</h1>
-                    <button class="btn btn-success" id="btnNuevoRegistro" style="width: 100%; max-width: 200px; font-size: 15px;">➕ Nueva Guía</button>
+                    <button class="btn btn-success" id="btnNuevoRegistro" style="width: 100%; max-width: 200px; font-size: 15px; display: none;">➕ Nueva Guía</button>
                 </div>
                 <div class="form-card">
                     <div class="table-controls">
@@ -975,18 +1011,40 @@
                 </form>
             </div>
         </div>
-
-        <footer class="app-footer">
-            Registro de Guías 2026 | Desarrollado por Hubert Añez D (Farmacias Chávez S.A.)
-        </footer>
     </main>
+
+    <!-- BARRA DE NAVEGACIÓN INFERIOR (SOLO MÓVIL) -->
+    <nav class="mobile-bottom-nav">
+        <a href="#" class="nav-item active" data-target="view-mis-envios">
+            <span class="icon">📦</span>
+            <span class="label">Inicio</span>
+        </a>
+        <a href="#" class="nav-item" data-target="view-historico">
+            <span class="icon">📋</span>
+            <span class="label">Historial</span>
+        </a>
+        
+        <!-- Botón Central Flotante (FAB) -->
+        <a href="#" class="nav-item fab-button" id="btn-mobile-nuevo">
+            <div class="fab-inner">
+                <span class="icon">➕</span>
+            </div>
+        </a>
+        
+        <a href="#" class="nav-item" data-target="view-dashboard">
+            <span class="icon">📊</span>
+            <span class="label">Dashboard</span>
+        </a>
+        <a href="#" class="nav-item" data-target="view-ajustes">
+            <span class="icon">⚙️</span>
+            <span class="label">Ajustes</span>
+        </a>
+    </nav>
 
     <!-- TICKETS DE IMPRESIÓN OCULTOS -->
     <div id="print-section">
         <div class="print-container">
-            <div id="ticket-1"></div>
-            <div id="ticket-2"></div>
-            <div id="ticket-3"></div> 
+            <div id="ticket-1"></div><div id="ticket-2"></div><div id="ticket-3"></div> 
         </div>
     </div>
 
