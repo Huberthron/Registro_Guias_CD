@@ -123,7 +123,6 @@ async function handleSession(session) {
         const panelAjustesCorreo = document.getElementById('ajustes-correo');
         if (panelAjustesCorreo) panelAjustesCorreo.innerText = session.user.email;
         
-        // Generador robusto de avatar inicial
         const primeraLetra = session.user.email.charAt(0).toUpperCase();
         const avatarDefault = `https://ui-avatars.com/api/?name=${primeraLetra}&background=1CBCEC&color=fff&rounded=true`;
         
@@ -141,7 +140,7 @@ async function handleSession(session) {
         const inputCargo = document.getElementById('ajustes-cargo');
         if(inputCargo) inputCargo.value = perfilUsuario.cargo || '';
         
-        // LIMPIADOR DE SUPABASE PARA TEMAS: Si eligió expresamente oscuro, lo ponemos oscuro. Si no, forzamos claro.
+        // LIMPIADOR DE SUPABASE PARA TEMAS: Si eligió oscuro lo pone, sino fuerza CLARO (Ignora el "Default: sistema" que está en tu DB)
         const temaCrudo = String(perfilUsuario.tema_interfaz || '').toLowerCase();
         let temaLimpio = 'claro';
         if (temaCrudo.includes('oscuro')) temaLimpio = 'oscuro';
@@ -150,7 +149,6 @@ async function handleSession(session) {
         if(elTema) elTema.value = temaLimpio;
         aplicarTemaVisual(temaLimpio);
 
-        // LIMPIADOR DE IMPRESIÓN
         const impCruda = String(perfilUsuario.preferencia_impresion || 'ticket').toLowerCase();
         let impLimpia = 'ticket';
         if (impCruda.includes('etiqueta')) impLimpia = 'etiqueta';
@@ -159,7 +157,6 @@ async function handleSession(session) {
         const elImpresion = document.getElementById('ajustes-impresion');
         if(elImpresion) elImpresion.value = impLimpia;
         
-        // LIMPIADOR DE ALERTA DÍAS (Saca solo el número, previene que "Default: 5" rompa el JS)
         let diasLimpios = parseInt(String(perfilUsuario.dias_alerta).replace(/\D/g, '')) || 5;
         const elDias = document.getElementById('ajustes-dias');
         if(elDias) elDias.value = diasLimpios;
@@ -252,7 +249,6 @@ async function cambiarContrasenaSegura() {
 }
 
 function aplicarTemaVisual(tema) {
-    // Si la DB dice oscuro, lo pone oscuro. Todo lo demás será Claro por defecto.
     if (String(tema).includes('oscuro')) {
         document.body.classList.add('dark-mode');
     } else {
@@ -424,7 +420,6 @@ function aplicarReglasTransporte() {
     }
 }
 
-// INICIADOR DE APP ULTRA BLINDADO
 async function iniciarApp() {
     try { solicitarPermisoNotificaciones(); } catch(e){ console.warn(e); }
     try { await cargarTransportes(); } catch(e){ console.warn(e); }
@@ -692,8 +687,23 @@ function initListasDesplegables() {
     if (transporteSelect) {
         transporteSelect.addEventListener('change', async (e) => {
             const val = e.target.value;
-            if (val === 'Thunuppa Xpress' || val === 'Kolla Plus') { ensureOptionExists('tipo_transporte', 'Transportadora'); if(tipoTransporteSelect) tipoTransporteSelect.value = 'Transportadora'; ensureOptionExists('tipo_envio', 'Terrestre'); if(tipoEnvioSelect) tipoEnvioSelect.value = 'Terrestre'; } 
-            else if (val === 'BC plus' || val === 'Moxbor (Osyuaa)') { ensureOptionExists('tipo_transporte', 'Courier'); if(tipoTransporteSelect) tipoTransporteSelect.value = 'Courier'; if(tipoEnvioSelect && !tipoEnvioSelect.value) tipoEnvioSelect.value = ''; }
+            if (!val) return;
+            
+            // CORRECCIÓN: REGLAS DE TRANSPORTE ANTI-ERRORES DE MAYÚSCULAS
+            const valStr = String(val).toLowerCase();
+            
+            if (valStr.includes('thunup') || valStr.includes('kolla')) { 
+                ensureOptionExists('tipo_transporte', 'Transportadora'); 
+                if(tipoTransporteSelect) tipoTransporteSelect.value = 'Transportadora'; 
+                ensureOptionExists('tipo_envio', 'Terrestre'); 
+                if(tipoEnvioSelect) tipoEnvioSelect.value = 'Terrestre'; 
+            } 
+            else if (valStr.includes('bc') || valStr.includes('moxbor') || valStr.includes('osyuaa')) { 
+                ensureOptionExists('tipo_transporte', 'Courier'); 
+                if(tipoTransporteSelect) tipoTransporteSelect.value = 'Courier'; 
+                if(tipoEnvioSelect && !tipoEnvioSelect.value) tipoEnvioSelect.value = 'Terrestre'; 
+            }
+            
             if (val === 'Agregar Transporte') { 
                 const nuevoT = prompt("Ingrese el nombre de la nueva empresa de transporte:"); 
                 if (nuevoT) { 
@@ -807,8 +817,8 @@ function renderTablaMisEnvios() {
         const itemsAMostrar = guiasActivas.slice(start, start + itemsPerPageMisEnvios);
 
         itemsAMostrar.forEach((guia) => {
-            // CORRECCIÓN VITAL PARA EVITAR CONGELAMIENTO (Evita .substring en números)
-            const numGuia = guia.numero_guia || String(guia.id).substring(0, 8).toUpperCase();
+            // CORRECCIÓN VITAL PARA EVITAR CONGELAMIENTO CON LOS NUMEROS
+            const numGuia = (guia.numero_guia != null && guia.numero_guia !== '') ? String(guia.numero_guia) : String(guia.id).substring(0, 8).toUpperCase();
             
             const estadoGuia = (guia.estado || '').toLowerCase(); 
             const isCompletado = estadoGuia === 'completado';
@@ -885,8 +895,7 @@ function renderTablaHistorico() {
         
         const start = (currentPageHistorico - 1) * itemsPerPageHistorico; const itemsAMostrar = datosFiltrados.slice(start, start + itemsPerPageHistorico);
         itemsAMostrar.forEach((guia, index) => {
-            // CORRECCIÓN VITAL AQUÍ TAMBIÉN
-            const numGuia = guia.numero_guia || String(guia.id).substring(0, 8).toUpperCase();
+            const numGuia = (guia.numero_guia != null && guia.numero_guia !== '') ? String(guia.numero_guia) : String(guia.id).substring(0, 8).toUpperCase();
             
             let badgeEnvio = '<span class="badge badge-warning badge-live">En Camino</span>';
             if ((guia.estado || '').toUpperCase() === 'COMPLETADO') badgeEnvio = '<span class="badge badge-success">Completado</span>';
@@ -974,7 +983,9 @@ function mostrarDetalle(idGuia) {
     const setText = (id, text) => { const el = document.getElementById(id); if(el) el.innerText = text; };
     const setHTML = (id, html) => { const el = document.getElementById(id); if(el) el.innerHTML = html; };
     
-    setText('det-titulo', `Guía N° ${guia.numero_guia || String(guia.id).substring(0, 8).toUpperCase()}`);
+    const numGuia = (guia.numero_guia != null && guia.numero_guia !== '') ? String(guia.numero_guia) : String(guia.id).substring(0, 8).toUpperCase();
+    
+    setText('det-titulo', `Guía N° ${numGuia}`);
     setText('det-destinatario', guia.empresa_nombre || '-'); 
     setText('det-fecha', new Date(guia.fecha_registro).toLocaleString());
     setText('det-sucursal', guia.sucursal || '-'); 
@@ -990,6 +1001,25 @@ function mostrarDetalle(idGuia) {
     setText('det-observaciones', guia.observaciones || '-'); 
     setText('det-attn', guia.attn || '-'); 
     setText('det-descripcion', guia.descripcion_contenido || '-');
+
+    // RESTAURACIÓN DE LAS ETIQUETAS "REVISAR CONTENEDORES"
+    const elMsgEntrega = document.getElementById('msg-pdf-entrega');
+    if(elMsgEntrega) {
+        if(guia.cant_entregas_pdf > 0) {
+            elMsgEntrega.innerText = `Revisar ${guia.cant_entregas_pdf} Contenedores`;
+            elMsgEntrega.style.display = 'block';
+        } else { elMsgEntrega.style.display = 'none'; }
+    }
+    setText('det-entrega', guia.numero_entrega || '-');
+
+    const elMsgTraspaso = document.getElementById('msg-pdf-traspaso');
+    if(elMsgTraspaso) {
+        if(guia.cant_traspasos_pdf > 0) {
+            elMsgTraspaso.innerText = `Revisar ${guia.cant_traspasos_pdf} Traspasos`;
+            elMsgTraspaso.style.display = 'block';
+        } else { elMsgTraspaso.style.display = 'none'; }
+    }
+    setText('det-traspaso', guia.numero_traspaso || '-');
 
     const btnContainerEntrega = document.getElementById('btn-descargar-pdf-entrega-container');
     if(btnContainerEntrega) btnContainerEntrega.innerHTML = guia.pdf_entrega ? `<a href="${guia.pdf_entrega}" target="_blank" class="btn btn-primary btn-sm">📥 Descargar PDF Entrega</a>` : '';
@@ -1018,7 +1048,7 @@ function mostrarDetalle(idGuia) {
 }
 
 function generarTemplateTicket(guia) {
-    const numGuia = guia.numero_guia || String(guia.id).substring(0, 8).toUpperCase();
+    const numGuia = (guia.numero_guia != null && guia.numero_guia !== '') ? String(guia.numero_guia) : String(guia.id).substring(0, 8).toUpperCase();
     const fecha = new Date(guia.fecha_registro).toLocaleDateString();
     let costoFormat = guia.costo_total ? `${guia.costo_total} Bs` : '-';
 
@@ -1026,7 +1056,7 @@ function generarTemplateTicket(guia) {
     let urlQRPrint = waPhone.length > 0 ? `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent('https://wa.me/' + waPhone)}` : 'https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=SinTelefono';
     let urlQRMapsPrint = (guia.link_google_maps && guia.link_google_maps.trim() !== '') ? `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(guia.link_google_maps)}` : 'https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=SinUbicacion';
 
-    let arrE = guia.numero_entrega ? guia.numero_entrega.split(',').map(s => s.trim()).filter(s => s) : [];
+    let arrE = guia.numero_entrega ? String(guia.numero_entrega).split(',').map(s => s.trim()).filter(s => s) : [];
     let prevE = arrE.slice(0, 3).join(', ') + (arrE.length > 3 ? '...' : '');
     let textoEntrega = guia.cant_entregas_pdf > 0 ? (prevE ? `${prevE} (Revisar ${guia.cant_entregas_pdf} Contenedores)` : `Revisar ${guia.cant_entregas_pdf} Contenedores`) : (prevE || '-');
 
@@ -1076,9 +1106,10 @@ async function imprimirGuia(idGuia) {
     const guia = listaDeGuias.find(g => g.id === idGuia); if (!guia) return;
     ajustarFormatoImpresion(); 
     
-    const originalTitle = document.title; document.title = `Guia_Envio_${guia.numero_guia || String(guia.id).substring(0, 8)}`;
-    const template = generarTemplateTicket(guia);
+    const numGuia = (guia.numero_guia != null && guia.numero_guia !== '') ? String(guia.numero_guia) : String(guia.id).substring(0, 8).toUpperCase();
+    const originalTitle = document.title; document.title = `Guia_Envio_${numGuia}`;
     
+    const template = generarTemplateTicket(guia);
     const t1 = document.getElementById('ticket-1'); if(t1) t1.innerHTML = template;
     const pSec = document.getElementById('print-section');
     if(pSec) {
