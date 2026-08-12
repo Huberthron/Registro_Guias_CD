@@ -62,11 +62,11 @@
         /* Sistema de Capas (Z-Index) Corregido para que los fondos se vean */
         .hero-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; background-position: center; transition: opacity 2s ease-in-out; }
         
-        .night-bg { background-image: url('./cedis-noche.jpg'); filter: saturate(1.2) brightness(0.3) contrast(1.3); z-index: 1; }
+        .night-bg { background-image: url('cedis-noche.jpg'); filter: saturate(1.2) brightness(0.3) contrast(1.3); z-index: 1; }
         
         .stars-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: radial-gradient(white, rgba(255,255,255,0.2) 1px, transparent 2px); background-size: 150px 150px; animation: fadeStars 12s infinite alternate ease-in-out; opacity: 0; z-index: 2; }
         
-        .day-bg { background-image: url('./cedis-dia.jpg'); filter: saturate(1.3); animation: fadeDay 12s infinite alternate ease-in-out; z-index: 3; }
+        .day-bg { background-image: url('cedis-dia.jpg'); filter: saturate(1.3); animation: fadeDay 12s infinite alternate ease-in-out; z-index: 3; }
         
         .hero-gradient { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(90deg, rgba(0,0,0,0.85) 0%, rgba(28, 188, 236, 0.4) 100%); z-index: 4; }
 
@@ -100,11 +100,11 @@
         
         .marquee-container { width: 100%; overflow: hidden; display: flex; }
         
-        /* CORRECCIÓN DE ANIMACIÓN: Contenedor con medida exacta para evitar "cortes" */
+        /* Contenedor con medida exacta para evitar "cortes" */
         .marquee-track { display: flex; width: max-content; animation: scrollMarquee 50s linear infinite; }
         .marquee-group { display: flex; align-items: center; justify-content: space-around; }
         
-        /* CORRECCIÓN LOGOS: screen borra el fondo negro y 55px de tamaño */
+        /* screen borra el fondo negro y 55px de tamaño */
         .marquee-logo { 
             height: 55px; 
             margin: 0 40px; 
@@ -115,7 +115,6 @@
         }
         .marquee-logo:hover { opacity: 1; transform: scale(1.05); }
 
-        /* El -50% funciona perfecto porque ahora hay 2 grupos exactos */
         @keyframes scrollMarquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
 
         /* =========================================
@@ -130,6 +129,7 @@
         .logo-img { max-width: 150px; filter: brightness(0) invert(1) opacity(0.95); transition: opacity 0.2s, width 0.2s; white-space: nowrap; overflow: hidden; cursor: pointer; }
         .sidebar.collapsed .logo-img { opacity: 0; width: 0; display: none; }
 
+        /* Icono Toggle Gemini en Sidebar (Desktop) */
         #btn-menu-toggle-desktop { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; color: white; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
         #btn-menu-toggle-desktop:hover { background: rgba(255,255,255,0.15); }
         #btn-menu-toggle-desktop svg { stroke: white; }
@@ -412,17 +412,17 @@
                 <div class="marquee-track">
                     <!-- Grupo 1 -->
                     <div class="marquee-group">
-                        <img src="logo-thunupa_2.png" alt="Thunuppa" class="marquee-logo">
-                        <img src="logo-bcplus_2.png" alt="BC Plus" class="marquee-logo">
-                        <img src="logo-kolla_2.png" alt="Kolla Plus" class="marquee-logo">
-                        <img src="logo-osyuaa_2.png" alt="Osyuaa" class="marquee-logo">
+                        <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
+                        <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
+                        <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
+                        <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
                     </div>
                     <!-- Grupo 2 (Idéntico para bucle perfecto) -->
                     <div class="marquee-group">
-                        <img src="logo-thunupa_2.png" alt="Thunuppa" class="marquee-logo">
-                        <img src="logo-bcplus_2.png" alt="BC Plus" class="marquee-logo">
-                        <img src="logo-kolla_2.png" alt="Kolla Plus" class="marquee-logo">
-                        <img src="logo-osyuaa_2.png" alt="Osyuaa" class="marquee-logo">
+                        <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
+                        <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
+                        <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
+                        <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
                     </div>
                 </div>
             </div>
