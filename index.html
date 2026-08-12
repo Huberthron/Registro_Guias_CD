@@ -54,9 +54,7 @@
         body.dark-mode .form-control { background: #050B14; color: #E2E8F0; border-color: #1A273A; }
         body.dark-mode .data-table th, body.dark-mode .data-table td { border-bottom: 1px solid #1A273A; }
         body.dark-mode .data-table tbody tr:hover { background-color: #111D2E; }
-        /* BARRA SUPERIOR MODO OSCURO */
         body.dark-mode .topbar { background-color: rgba(5, 11, 20, 0.95); border-bottom: 1px solid #1A273A; backdrop-filter: blur(8px); }
-        
         body.dark-mode .detalle-row { background: transparent !important; }
         body.dark-mode .qr-wrapper { background: #050B14; border-color: #1A273A; }
         body.dark-mode .settings-item:hover { background: #111D2E; }
@@ -141,13 +139,12 @@
         .sidebar.collapsed .nav-menu li.active::before, .sidebar.collapsed .nav-menu li.active::after { display: none; }
         .sidebar.collapsed .nav-menu li.active .nav-icon { background: #ffffff; border: 2px solid #ffffff; box-shadow: 0 4px 15px rgba(0,0,0,0.15); color: #1CBCEC;}
 
-        /* TOPBAR (CON FONDO PARA EVITAR CHOQUES) */
+        /* TOPBAR & CONTENIDO */
         .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; position: relative;}
-        .topbar { background-color: rgba(244, 247, 246, 0.95); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border-color); padding: 15px 40px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 900;}
+        .topbar { background-color: transparent; padding: 15px 40px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 900;}
         .topbar .user-info { color: var(--text-muted); font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 15px;}
         .avatar-mini { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border-color); background: white; }
-        
-        .content-wrapper { padding: 20px 40px 40px 40px; max-width: 1400px; margin: 0 auto; width: 100%;}
+        .content-wrapper { padding: 10px 40px 40px 40px; max-width: 1400px; margin: 0 auto; width: 100%;}
         
         .view-section { display: none; animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
         .view-section.active { display: block; }
@@ -283,7 +280,7 @@
 
         .app-footer { text-align: center; padding: 20px; color: #A0AAB5; font-size: 12px; font-weight: 700; margin-top: auto; }
 
-        /* IMPRESIÓN BASE */
+        /* IMPRESIÓN BASE (Los tamaños se inyectan por JS) */
         .print-container { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; font-family: Arial, sans-serif; }
         .print-ticket { border: 2px solid #000; border-radius: 6px; padding: 0; font-size: 9px; background: #fff; overflow: hidden; page-break-inside: avoid; color: #000; }
         .print-header-top { text-align: center; padding: 5px; border-bottom: 1px solid #000; }
@@ -525,7 +522,6 @@
                                     <p>Tamaño por defecto para la generación de PDFs.</p>
                                 </div>
                                 <div class="settings-action">
-                                    <!-- A4 COMO PREDETERMINADO -->
                                     <select class="form-control" id="ajustes-impresion" style="width: auto; padding: 8px 15px;">
                                         <option value="a4">Hoja Estándar (A4) - Por Defecto</option>
                                         <option value="ticket">Ticket Térmico (80mm)</option>
@@ -894,7 +890,6 @@
                 </div>
             </div>
 
-            <!-- REGISTRO DE GUÍA -->
             <div id="view-registro-guia" class="view-section">
                 <h1 class="page-title" id="titulo-form-registro" style="margin-bottom: 25px;">Crear Nueva Guía</h1>
                 
@@ -1071,11 +1066,12 @@
         </div>
     </div>
 
+    <!-- EL TRUCO PARA VENCER LA CACHÉ: ?v=3.0 -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
-    <script src="app.js"></script>
+    <script src="app.js?v=3.0"></script>
 </body>
 </html>
