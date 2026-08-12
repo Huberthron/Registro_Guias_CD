@@ -53,6 +53,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         handleSession(null);
     });
     
+    // Botón de cerrar sesión dentro del menú de Ajustes
+    const btnLogoutAjustes = document.getElementById('btn-logout-ajustes');
+    if (btnLogoutAjustes) {
+        btnLogoutAjustes.addEventListener('click', async () => {
+            await supabaseClient.auth.signOut();
+            handleSession(null);
+        });
+    }
+    
     const btnActAuditoria = document.getElementById('btn-actualizar-auditoria');
     if(btnActAuditoria) btnActAuditoria.addEventListener('click', cargarAuditoria);
     
@@ -65,7 +74,10 @@ async function handleSession(session) {
     const overlay = document.getElementById('login-overlay');
     if (session) {
         overlay.style.display = 'none';
+        
         document.getElementById('user-email-display').innerText = session.user.email;
+        const panelAjustesCorreo = document.getElementById('ajustes-correo');
+        if (panelAjustesCorreo) panelAjustesCorreo.innerText = session.user.email;
         
         const { data: perfil } = await supabaseClient
             .from('perfiles_usuarios')
@@ -74,7 +86,16 @@ async function handleSession(session) {
             .single();
             
         perfilUsuario = perfil || { rol: 'Desconocido' };
+
+        // 🛡️ BARRERA ANTI-ERRORES: Limpiamos espacios y estandarizamos el texto
+        if (perfilUsuario.rol) {
+            const rolNormalizado = String(perfilUsuario.rol).trim().toLowerCase();
+            if (rolNormalizado === 'admin') perfilUsuario.rol = 'Admin';
+            else if (rolNormalizado === 'farmacia') perfilUsuario.rol = 'Farmacia';
+            else if (rolNormalizado === 'transportista') perfilUsuario.rol = 'Transportista';
+        }
         
+        // Habilitar panel de auditoría solo si es Admin (En Desktop)
         const menuAuditoria = document.getElementById('menu-auditoria');
         if (perfilUsuario.rol === 'Admin') {
             if(menuAuditoria) menuAuditoria.style.display = 'flex';
@@ -325,14 +346,12 @@ function activarTiempoReal() {
 
 function configurarNavegacion() {
     const menuItems = document.querySelectorAll('#mainMenu li');
+    const mobileNavItems = document.querySelectorAll('.mobile-bottom-nav .nav-item:not(.fab-button)');
     const views = document.querySelectorAll('.view-section');
     const sidebar = document.getElementById('sidebar');
     const mobileOverlay = document.getElementById('mobile-overlay');
     
     const btnMenuToggleDesktop = document.getElementById('btn-menu-toggle-desktop');
-    const btnMenuToggleMobile = document.getElementById('btn-menu-toggle-mobile');
-    
-    // Novedad: Evento para el logo del sidebar
     const sidebarLogo = document.getElementById('sidebar-logo');
 
     if(btnMenuToggleDesktop) {
@@ -341,30 +360,12 @@ function configurarNavegacion() {
         });
     }
 
-    if(btnMenuToggleMobile) {
-        btnMenuToggleMobile.addEventListener('click', () => {
-            sidebar.classList.toggle('open');
-            mobileOverlay.classList.toggle('show');
-        });
-    }
-
-    if(mobileOverlay) {
-        mobileOverlay.addEventListener('click', () => {
-            sidebar.classList.remove('open');
-            mobileOverlay.classList.remove('show');
-        });
-    }
-    
-    // Función de reinicio al hacer click en el Logo
     if (sidebarLogo) {
         sidebarLogo.addEventListener('click', () => {
             document.getElementById('registroGuiaForm').reset();
             document.getElementById('editando_id').value = '';
             
-            menuItems.forEach(i => {
-                if(i.getAttribute('data-target') === 'view-mis-envios') i.classList.add('active');
-                else i.classList.remove('active');
-            });
+            sincronizarBotonesNavegacion('view-mis-envios');
             switchView('view-mis-envios');
             
             const mainContent = document.querySelector('.main-content');
@@ -387,19 +388,53 @@ function configurarNavegacion() {
         
         if (window.innerWidth <= 768) {
             sidebar.classList.remove('open');
-            mobileOverlay.classList.remove('show');
+            if (mobileOverlay) mobileOverlay.classList.remove('show');
         }
     };
 
+    function sincronizarBotonesNavegacion(target) {
+        menuItems.forEach(i => {
+            if(i.getAttribute('data-target') === target) i.classList.add('active');
+            else i.classList.remove('active');
+        });
+        mobileNavItems.forEach(i => {
+            if(i.getAttribute('data-target') === target) i.classList.add('active');
+            else i.classList.remove('active');
+        });
+    }
+
+    // CLICKS EN EL MENÚ LATERAL (PC)
     menuItems.forEach(item => {
         item.addEventListener('click', (e) => {
-            menuItems.forEach(i => i.classList.remove('active'));
-            e.currentTarget.classList.add('active');
-            switchView(e.currentTarget.getAttribute('data-target'));
+            const target = e.currentTarget.getAttribute('data-target');
+            sincronizarBotonesNavegacion(target);
+            switchView(target);
         });
     });
 
-    document.getElementById('btnNuevoRegistro').addEventListener('click', () => {
+    // CLICKS EN LA BARRA INFERIOR (MÓVIL)
+    mobileNavItems.forEach(item => {
+        item.addEventListener('click', (e) => {
+            e.preventDefault();
+            const target = e.currentTarget.getAttribute('data-target');
+            sincronizarBotonesNavegacion(target);
+            switchView(target);
+        });
+    });
+
+    // BOTÓN FLOTANTE CENTRAL (FAB MÓVIL)
+    const btnMobileNuevo = document.getElementById('btn-mobile-nuevo');
+    if (btnMobileNuevo) {
+        btnMobileNuevo.addEventListener('click', (e) => {
+            e.preventDefault();
+            abrirFormularioNuevaGuia();
+        });
+    }
+
+    // BOTÓN NUEVA GUÍA (PC)
+    document.getElementById('btnNuevoRegistro').addEventListener('click', abrirFormularioNuevaGuia);
+
+    function abrirFormularioNuevaGuia() {
         document.getElementById('registroGuiaForm').reset();
         document.getElementById('editando_id').value = '';
         document.getElementById('titulo-form-registro').innerText = 'Registrar Guía';
@@ -413,19 +448,18 @@ function configurarNavegacion() {
         document.getElementById('cant_traspasos_pdf').value = 0;
         
         aplicarReglasTransporte();
-        
         if(window.ejecutarCalculo) window.ejecutarCalculo();
 
+        // Desmarcar todos los botones de navegación porque estamos en un modo "Acción"
         menuItems.forEach(i => i.classList.remove('active')); 
+        mobileNavItems.forEach(i => i.classList.remove('active')); 
+
         switchView('view-registro-guia');
-    });
+    }
 
     document.querySelectorAll('.btnVolverGeneral').forEach(btn => {
         btn.addEventListener('click', () => {
-            menuItems.forEach(i => {
-                if(i.getAttribute('data-target') === 'view-mis-envios') i.classList.add('active');
-                else i.classList.remove('active');
-            });
+            sincronizarBotonesNavegacion('view-mis-envios');
             switchView('view-mis-envios');
         });
     });
