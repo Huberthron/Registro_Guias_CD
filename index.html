@@ -9,33 +9,25 @@
     <meta name="theme-color" content="#1CBCEC">
     <link rel="apple-touch-icon" href="logo chavez 3.png">
     
-    <!-- FUENTE ELEGANTE Y MODERNA NUNITO -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 
     <style>
         :root {
-            /* PALETA CORPORATIVA FARMACIAS CHÁVEZ */
             --bg-sidebar: #1CBCEC; 
             --bg-sidebar-hover: #31BDEC;
             --bg-active: #F4F7F6; 
             --bg-body: #F4F7F6; 
-            
             --text-light: #ffffff;
             --text-dark: #121417; 
             --text-sidebar: #ffffff; 
             --text-muted: #6F767E; 
-            
             --border-color: #EFEFEF;
-            
-            /* BOTONES Y ACENTOS */
             --btn-primary: #1A1D1F; 
             --btn-success: #1CBCEC; 
             --btn-cancel: #E25E66;
             --btn-info: #54CCF4;
-
-            /* COLORES DASHBOARD DARK NEON */
             --dash-bg: #0D1117;
             --dash-card: #13171C;
             --dash-border: #2A3439;
@@ -43,7 +35,6 @@
             --dash-neon-dim: rgba(28, 188, 236, 0.15);
             --dash-text-main: #FFFFFF;
             --dash-text-muted: #8B949E;
-            
             --card-radius: 20px;
             --btn-radius: 50px; 
             --input-radius: 16px;
@@ -51,7 +42,6 @@
             --shadow-hover: 0 15px 35px rgba(0, 0, 0, 0.08);
         }
 
-        /* MODO OSCURO GLOBAL */
         body.dark-mode {
             --bg-body: #050B14;
             --bg-active: #0D1623;
@@ -75,9 +65,11 @@
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Nunito', sans-serif !important; }
         body { display: flex; height: 100vh; background-color: var(--bg-body); overflow: hidden; color: var(--text-dark); transition: background-color 0.3s ease; }
 
-        /* =========================================
-           PORTADA (HERO SECTION)
-           ========================================= */
+        /* Ocultar flechas en los inputs numéricos para que se vean limpios */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+
         #login-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999; display: flex; flex-direction: column; justify-content: space-between; background-color: #010A0F; overflow: hidden; }
         .hero-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; background-position: center; transition: opacity 2s ease-in-out; }
         .night-bg { background-image: url('cedis-noche.jpg'); filter: saturate(1.2) brightness(0.3) contrast(1.3); z-index: 1; }
@@ -95,7 +87,7 @@
 
         .hero-main { display: flex; justify-content: space-between; align-items: center; padding: 0 50px; max-width: 1400px; margin: 0 auto; width: 100%; flex: 1; z-index: 10; position: relative;}
         .hero-text { max-width: 600px; }
-        .hero-text h1 { text-transform: uppercase; font-family: 'Nunito', sans-serif; font-size: 65px; font-weight: 900; color: white; line-height: 1.1; margin-bottom: 20px; text-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+        .hero-text h1 { text-transform: uppercase; font-size: 65px; font-weight: 900; color: white; line-height: 1.1; margin-bottom: 20px; text-shadow: 0 4px 20px rgba(0,0,0,0.5); }
         .hero-text p { font-size: 26px; font-weight: 700; color: var(--dash-neon); text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
 
         .login-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(15px); padding: 45px 40px; border-radius: var(--card-radius); box-shadow: 0 20px 50px rgba(0,0,0,0.3); width: 100%; max-width: 400px; text-align: center; }
@@ -115,16 +107,12 @@
 
         @keyframes scrollMarquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
 
-        /* =========================================
-           SIDEBAR CON ESTILO GEMINI
-           ========================================= */
         .sidebar { width: 270px; background-color: var(--bg-sidebar); display: flex; flex-direction: column; flex-shrink: 0; z-index: 1000; transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1); overflow: hidden; position: relative;}
         .sidebar.collapsed { width: 88px; }
         .sidebar-header { display: flex; align-items: center; justify-content: space-between; padding: 25px 20px 20px 20px; transition: padding 0.3s; height: 90px; }
         .sidebar.collapsed .sidebar-header { justify-content: center; padding: 25px 0 20px 0; }
         .logo-img { max-width: 150px; filter: brightness(0) invert(1) opacity(0.95); transition: opacity 0.2s, width 0.2s; white-space: nowrap; overflow: hidden; cursor: pointer; }
         .sidebar.collapsed .logo-img { opacity: 0; width: 0; display: none; }
-
         #btn-menu-toggle-desktop { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; color: white; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
         #btn-menu-toggle-desktop:hover { background: rgba(255,255,255,0.15); }
         #btn-menu-toggle-desktop svg { stroke: white; }
@@ -133,7 +121,6 @@
 
         .nav-menu { list-style: none; padding: 10px 0 10px 15px; transition: padding 0.3s; display: flex; flex-direction: column; flex: 1;}
         .sidebar.collapsed .nav-menu { padding: 10px; }
-        
         .nav-menu li { padding: 12px 15px; cursor: pointer; color: var(--text-sidebar); font-size: 15px; font-weight: 800; display: flex; align-items: center; margin: 8px 0; border-radius: 25px 0 0 25px; transition: all 0.3s ease; position: relative; white-space: nowrap; }
         .nav-menu li:hover:not(.active) { background-color: var(--bg-sidebar-hover); }
         .nav-icon { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; font-size: 19px; border-radius: 12px; border: 2px solid transparent; transition: all 0.3s ease; flex-shrink: 0; }
@@ -150,7 +137,6 @@
         .sidebar.collapsed .nav-menu li.active::before, .sidebar.collapsed .nav-menu li.active::after { display: none; }
         .sidebar.collapsed .nav-menu li.active .nav-icon { background: #ffffff; border: 2px solid #ffffff; box-shadow: 0 4px 15px rgba(0,0,0,0.15); color: #1CBCEC;}
 
-        /* TOPBAR & CONTENIDO */
         .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; position: relative;}
         .topbar { background-color: transparent; padding: 15px 40px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 900;}
         .topbar .user-info { color: var(--text-muted); font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 15px;}
@@ -165,7 +151,6 @@
         .page-title { font-size: 28px; color: var(--text-dark); font-weight: 900; letter-spacing: -0.5px;}
         .form-card { background: #ffffff; border-radius: var(--card-radius); border: none; box-shadow: var(--shadow-soft); padding: 35px; margin-bottom: 25px; transition: all 0.3s;}
 
-        /* VISTA AJUSTES */
         .settings-layout { display: grid; grid-template-columns: 300px 1fr; gap: 30px; }
         .profile-card { background: #ffffff; border-radius: 20px; padding: 30px; text-align: center; border: 1px solid var(--border-color); box-shadow: var(--shadow-soft); height: fit-content; position: sticky; top: 80px;}
         .avatar-wrapper { position: relative; width: 120px; height: 120px; margin: 0 auto 20px auto; }
@@ -183,7 +168,6 @@
         .settings-action { margin-left: 20px; }
         .settings-divider { height: 1px; background: var(--border-color); margin: 0; width: 100%; }
 
-        /* DASHBOARD DARK UI NEON */
         .dark-dashboard { background: var(--dash-bg); padding: 20px; border-radius: var(--card-radius); margin-bottom: 30px; box-shadow: 0 15px 40px rgba(0,0,0,0.2); }
         .dark-dashboard .page-title { color: var(--dash-text-main); }
         .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
@@ -195,7 +179,6 @@
         .dark-card .kpi-value { font-size: 34px; font-weight: 900; color: var(--dash-text-main); margin-top: 5px; z-index: 2;}
         .dark-card .kpi-icon-bg { position: absolute; right: -15px; bottom: -25px; font-size: 85px; z-index: 1; transform: rotate(-15deg); color: var(--dash-neon); opacity: 0.05;}
 
-        /* FILTROS CORTINA */
         .dark-dashboard .form-group label { color: var(--dash-text-muted); }
         .custom-select-wrapper { position: relative; width: 100%; font-family: 'Nunito', sans-serif; }
         .custom-select-header { background: transparent; border: 2px solid var(--dash-neon); border-radius: 50px; padding: 10px 18px; font-size: 14px; font-weight: 800; color: var(--dash-neon); cursor: pointer; display: flex; justify-content: center; align-items: center; transition: 0.2s; position: relative; }
@@ -216,7 +199,6 @@
         .custom-select-item input[type="checkbox"] { cursor: pointer; width: 16px; height: 16px; accent-color: var(--dash-neon); }
         .custom-select-item label { font-size: 13px; font-weight: 700; cursor: pointer; margin: 0; color: var(--dash-text-main); flex: 1;}
 
-        /* BOTONES GLOBALES */
         .btn { padding: 10px 20px; border: none; border-radius: var(--btn-radius); cursor: pointer; font-size: 13px; font-weight: 800; color: white; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; box-shadow: 0 4px 12px rgba(0,0,0,0.06); letter-spacing: 0.3px;}
         .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.12); }
         .btn:active { transform: translateY(0); }
@@ -291,7 +273,7 @@
 
         .app-footer { text-align: center; padding: 20px; color: #A0AAB5; font-size: 12px; font-weight: 700; margin-top: auto; }
 
-        /* IMPRESIÓN BASE (Los tamaños se inyectan por JS) */
+        /* IMPRESIÓN BASE */
         .print-container { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; font-family: Arial, sans-serif; }
         .print-ticket { border: 2px solid #000; border-radius: 6px; padding: 0; font-size: 9px; background: #fff; overflow: hidden; page-break-inside: avoid; color: #000; }
         .print-header-top { text-align: center; padding: 5px; border-bottom: 1px solid #000; }
@@ -826,6 +808,7 @@
                 </div>
             </div>
 
+            <!-- DETALLE DE GUÍA (RESTAURADO CON CONTENEDORES Y TRASPASOS) -->
             <div id="view-detalle-guia" class="view-section">
                 <div class="form-card">
                     <h2 style="margin-bottom: 30px; font-size: 28px; font-weight: 900; color: var(--text-dark);" id="det-titulo">Guía N° ...</h2>
@@ -856,6 +839,7 @@
                             <div class="detalle-row"><div class="detalle-label">Dirección:</div><div id="det-direccion"></div></div>
                             <div class="detalle-row"><div class="detalle-label">Enviado por:</div><div id="det-attn"></div></div>
                             
+                            <!-- CONTENEDORES Y TRASPASOS (AQUÍ ESTABAN OCULTOS) -->
                             <div class="detalle-row" style="background: #FAFBFC; padding: 15px; border-radius: 16px; margin-top: 15px; border: 1px solid var(--border-color);">
                                 <div class="detalle-label">N° Entrega:</div>
                                 <div style="display:flex; flex-direction:column; gap:8px; width: 100%;">
@@ -907,7 +891,8 @@
                     <div class="form-card">
                         
                         <div class="grid-2">
-                            <div class="form-group"><label>Número de Guía Oficial *</label><input type="text" class="form-control" id="numero_guia" placeholder="Ej. 10050" required></div>
+                            <!-- LOS INPUTS DE NÚMEROS AHORA SON type="number" PARA BLOQUEAR LETRAS -->
+                            <div class="form-group"><label>Número de Guía Oficial *</label><input type="number" class="form-control" id="numero_guia" placeholder="Ej. 10050" required></div>
                             <div class="form-group">
                                 <label>Ciudad de Destino *</label>
                                 <select class="form-control" id="destino" required>
@@ -951,7 +936,7 @@
                                 <label>Ubicación (Maps)</label>
                                 <input type="url" class="form-control" id="link_google_maps" placeholder="https://maps.app.goo.gl/...">
                             </div>
-                            <div class="form-group"><label>Teléfono Contacto</label><input type="text" class="form-control" id="telefono" placeholder="Ej. 70012345"></div>
+                            <div class="form-group"><label>Teléfono Contacto</label><input type="number" class="form-control" id="telefono" placeholder="Ej. 70012345"></div>
                             
                             <div class="form-group"><label>Enviado por</label><input type="text" class="form-control" id="attn" placeholder="Nombre de quien Envía"></div>
                         </div>
@@ -997,7 +982,7 @@
                             <div class="form-group" style="background: transparent; padding: 20px; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); border: 1px solid var(--border-color);">
                                 <label style="color: var(--btn-primary);">N° de Contenedores / Entrega</label>
                                 <div class="input-with-btn">
-                                    <input type="text" class="form-control" id="input_entrega" placeholder="Presiona Enter para agregar más...">
+                                    <input type="number" class="form-control" id="input_entrega" placeholder="Presiona Enter para agregar más...">
                                     <button type="button" class="btn btn-primary" id="btn_add_entrega" style="border-radius: 14px;">➕</button>
                                 </div>
                                 <div class="tag-container" id="list_entregas"></div>
@@ -1013,7 +998,7 @@
                             <div class="form-group" style="background: transparent; padding: 20px; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); border: 1px solid var(--border-color);">
                                 <label style="color: var(--btn-primary);">N° de Traspasos</label>
                                 <div class="input-with-btn">
-                                    <input type="text" class="form-control" id="input_traspaso" placeholder="Presiona Enter para agregar más...">
+                                    <input type="number" class="form-control" id="input_traspaso" placeholder="Presiona Enter para agregar más...">
                                     <button type="button" class="btn btn-primary" id="btn_add_traspaso" style="border-radius: 14px;">➕</button>
                                 </div>
                                 <div class="tag-container" id="list_traspasos"></div>
@@ -1052,25 +1037,19 @@
 
     <nav class="mobile-bottom-nav">
         <a href="#" class="nav-item active" data-target="view-mis-envios">
-            <span class="icon">📦</span>
-            <span class="label">Inicio</span>
+            <span class="icon">📦</span><span class="label">Inicio</span>
         </a>
         <a href="#" class="nav-item" data-target="view-historico">
-            <span class="icon">📋</span>
-            <span class="label">Historial</span>
+            <span class="icon">📋</span><span class="label">Historial</span>
         </a>
         <a href="#" class="nav-item fab-button" id="btn-mobile-nuevo">
-            <div class="fab-inner">
-                <span class="icon">➕</span>
-            </div>
+            <div class="fab-inner"><span class="icon">➕</span></div>
         </a>
         <a href="#" class="nav-item" data-target="view-dashboard">
-            <span class="icon">📊</span>
-            <span class="label">Dashboard</span>
+            <span class="icon">📊</span><span class="label">Dashboard</span>
         </a>
         <a href="#" class="nav-item" data-target="view-ajustes">
-            <span class="icon">⚙️</span>
-            <span class="label">Ajustes</span>
+            <span class="icon">⚙️</span><span class="label">Ajustes</span>
         </a>
     </nav>
 
