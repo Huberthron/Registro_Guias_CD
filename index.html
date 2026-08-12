@@ -16,7 +16,7 @@
 
     <style>
         :root {
-            /* NUEVA PALETA CORPORATIVA FARMACIAS CHÁVEZ */
+            /* PALETA CORPORATIVA FARMACIAS CHÁVEZ */
             --bg-sidebar: #1CBCEC; 
             --bg-sidebar-hover: #31BDEC;
             --bg-active: #F4F7F6; 
@@ -35,7 +35,7 @@
             --btn-cancel: #E25E66;
             --btn-info: #54CCF4;
 
-            /* COLORES DASHBOARD DARK NEON (ADAPTADO A LA MARCA) */
+            /* COLORES DASHBOARD DARK NEON */
             --dash-bg: #0D1117;
             --dash-card: #13171C;
             --dash-border: #2A3439;
@@ -54,15 +54,63 @@
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Nunito', sans-serif; }
         body { display: flex; height: 100vh; background-color: var(--bg-body); overflow: hidden; color: var(--text-dark); }
 
-        /* LOGIN OVERLAY */
-        #login-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(28, 188, 236, 0.95); backdrop-filter: blur(10px); display: flex; justify-content: center; align-items: center; z-index: 9999; padding: 20px;}
-        .login-card { background: white; padding: 50px 40px; border-radius: var(--card-radius); box-shadow: var(--shadow-hover); width: 100%; max-width: 420px; text-align: center; border: 1px solid rgba(255,255,255,0.5); }
-        .login-card img { max-width: 200px; margin-bottom: 25px; filter: drop-shadow(0px 4px 6px rgba(0,0,0,0.05));}
-        .login-card h2 { font-weight: 800; color: var(--text-dark); margin-bottom: 25px; font-size: 24px; letter-spacing: -0.5px;}
-        .login-card input { width: 100%; padding: 16px; margin-bottom: 15px; border: 2px solid #F0F2F4; border-radius: var(--input-radius); font-size: 15px; font-weight: 600; background: #FAFBFC; transition: 0.3s;}
+        /* =========================================
+           NUEVA PORTADA (HERO SECTION)
+           ========================================= */
+        #login-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999; display: flex; flex-direction: column; justify-content: space-between; background-color: #000; overflow: hidden; }
+        
+        /* Fondos Animados Día/Noche */
+        .hero-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; background-position: center; z-index: -4; transition: opacity 2s ease-in-out; }
+        
+        /* Imagen de Día (Se desvanece para mostrar la noche) */
+        .day-bg { background-image: url('image_3ed6dc.jpg'); z-index: -3; filter: saturate(1.3); animation: fadeDay 12s infinite alternate ease-in-out; }
+        
+        /* Imagen de Noche (Fija de fondo) */
+        .night-bg { background-image: url('image_3ed6bf.jpg'); filter: saturate(1.2) brightness(0.3) contrast(1.3); }
+        
+        @keyframes fadeDay { 0%, 40% { opacity: 1; } 60%, 100% { opacity: 0; } }
+
+        /* Capa de Estrellas simulada por CSS */
+        .stars-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: radial-gradient(white, rgba(255,255,255,0.2) 1px, transparent 2px); background-size: 150px 150px; z-index: -2; animation: fadeStars 12s infinite alternate ease-in-out; opacity: 0; }
+        
+        @keyframes fadeStars { 0%, 40% { opacity: 0; } 60%, 100% { opacity: 0.6; } }
+
+        /* Degradado Oscuro Integrado */
+        .hero-gradient { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(90deg, rgba(0,0,0,0.85) 0%, rgba(28, 188, 236, 0.4) 100%); z-index: -1; }
+
+        /* Navegación Superior de la Portada */
+        .hero-nav { display: flex; justify-content: space-between; align-items: center; padding: 25px 50px; z-index: 10; position: relative; }
+        .hero-nav img { max-width: 180px; filter: brightness(0) invert(1); }
+        .hero-nav a { color: white; text-decoration: none; font-size: 15px; font-weight: 800; border: 2px solid rgba(255,255,255,0.3); padding: 10px 24px; border-radius: 50px; transition: 0.3s; }
+        .hero-nav a:hover { background: white; color: var(--btn-primary); }
+
+        /* Contenido Principal (Textos y Login) */
+        .hero-main { display: flex; justify-content: space-between; align-items: center; padding: 0 50px; max-width: 1400px; margin: 0 auto; width: 100%; flex: 1; z-index: 10; }
+        
+        .hero-text { max-width: 600px; }
+        .hero-text h1 { font-size: 65px; font-weight: 900; color: white; line-height: 1.1; margin-bottom: 20px; text-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+        .hero-text p { font-size: 26px; font-weight: 700; color: var(--dash-neon); text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+
+        /* Tarjeta de Login Adaptada */
+        .login-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(15px); padding: 45px 40px; border-radius: var(--card-radius); box-shadow: 0 20px 50px rgba(0,0,0,0.3); width: 100%; max-width: 400px; text-align: center; }
+        .login-card h2 { font-weight: 800; color: var(--text-dark); margin-bottom: 25px; font-size: 22px; letter-spacing: -0.5px;}
+        .login-card input { width: 100%; padding: 16px; margin-bottom: 15px; border: 2px solid #EAECEF; border-radius: var(--input-radius); font-size: 15px; font-weight: 600; background: #FAFBFC; transition: 0.3s;}
         .login-card input:focus { outline: none; border-color: var(--bg-sidebar); background: white; box-shadow: 0 0 0 4px rgba(28, 188, 236, 0.2); }
         .login-card button { width: 100%; padding: 16px; background: var(--btn-primary); color: white; border: none; border-radius: var(--btn-radius); font-size: 16px; font-weight: 800; cursor: pointer; transition: 0.3s; margin-top: 10px;}
         .login-card button:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(26, 29, 31, 0.2); }
+
+        /* Franja Inferior Marquee (Transportes) */
+        .hero-footer { background: linear-gradient(to top, rgba(0,0,0,0.9), transparent); padding: 30px 0 20px 0; z-index: 10; width: 100%; overflow: hidden;}
+        .hero-footer-title { text-align: center; color: rgba(255,255,255,0.7); font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 15px; }
+        
+        .marquee-container { width: 100%; overflow: hidden; white-space: nowrap; display: flex; align-items: center; }
+        .marquee-track { display: inline-flex; animation: scrollMarquee 30s linear infinite; align-items: center; }
+        
+        /* Filtro Mágico: Convierte logos a color en vectores blancos transparentes */
+        .marquee-logo { height: 45px; margin: 0 40px; filter: brightness(0) invert(1) opacity(0.7); transition: opacity 0.3s; object-fit: contain; }
+        .marquee-logo:hover { opacity: 1; }
+
+        @keyframes scrollMarquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
 
         /* =========================================
            SIDEBAR CON ESTILO GEMINI (Lógica de Colapso)
@@ -81,11 +129,9 @@
         #btn-menu-toggle-desktop:hover { background: rgba(255,255,255,0.15); }
         #btn-menu-toggle-desktop svg { stroke: white; }
 
-        /* Flecha animada del toggle */
         .gemini-arrow { transform-origin: 13.5px 12px; transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
         .sidebar.collapsed .gemini-arrow { transform: rotate(180deg); }
 
-        /* Menú y Efectos */
         .nav-menu { list-style: none; padding: 10px 0 10px 15px; transition: padding 0.3s; }
         .sidebar.collapsed .nav-menu { padding: 10px; }
         
@@ -95,13 +141,11 @@
         .nav-icon { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; font-size: 19px; border-radius: 12px; border: 2px solid transparent; transition: all 0.3s ease; flex-shrink: 0; }
         .nav-text { margin-left: 12px; transition: opacity 0.2s; opacity: 1; }
         
-        /* Active State Normal (Expandido) */
         .nav-menu li.active { background: linear-gradient(90deg, #ffffff 0%, var(--bg-active) 100%) !important; color: var(--text-dark) !important; }
         .nav-menu li.active::before, .nav-menu li.active::after { content: ''; position: absolute; right: 0; width: 40px; height: 40px; background-color: transparent; border-radius: 50%; pointer-events: none; }
         .nav-menu li.active::before { top: -40px; box-shadow: 20px 20px 0 var(--bg-active); }
         .nav-menu li.active::after { bottom: -40px; box-shadow: 20px -20px 0 var(--bg-active); }
 
-        /* Estilo Gemini Oculto (Cajas grises y herramienta tooltip) */
         .sidebar.collapsed .nav-menu li { border-radius: 12px; justify-content: center; padding: 12px 0; margin: 10px auto; width: 58px; }
         .sidebar.collapsed .nav-text { opacity: 0; width: 0; display: none; }
         
@@ -118,7 +162,6 @@
         .topbar { background-color: rgba(244, 247, 246, 0.92); backdrop-filter: blur(8px); padding: 10px 40px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 900; border-bottom: 1px solid rgba(0,0,0,0.03);}
         .topbar .user-info { color: var(--text-muted); font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 15px;}
         
-        /* Icono Toggle Gemini en Topbar (Móvil) */
         #btn-menu-toggle-mobile { display: none; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 8px; color: var(--text-dark); cursor: pointer; transition: background 0.2s; }
         #btn-menu-toggle-mobile:hover { background: rgba(0,0,0,0.06); }
         
@@ -132,9 +175,7 @@
         .page-title { font-size: 28px; color: var(--text-dark); font-weight: 900; letter-spacing: -0.5px;}
         .form-card { background: #ffffff; border-radius: var(--card-radius); border: none; box-shadow: var(--shadow-soft); padding: 35px; margin-bottom: 25px; transition: all 0.3s;}
 
-        /* =========================================
-           DASHBOARD DARK UI NEON
-           ========================================= */
+        /* DASHBOARD DARK UI NEON */
         .dark-dashboard { background: var(--dash-bg); padding: 20px; border-radius: var(--card-radius); margin-bottom: 30px; box-shadow: 0 15px 40px rgba(0,0,0,0.2); }
         .dark-dashboard .page-title { color: var(--dash-text-main); }
         .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
@@ -174,25 +215,21 @@
         .btn-primary { background-color: var(--btn-primary); } 
         .btn-success { background-color: var(--btn-success); color: var(--text-light); } 
         .btn-info { background-color: var(--btn-info); color: #ffffff; box-shadow: 0 4px 10px rgba(84, 204, 244, 0.2);} 
-        
         .btn-neon { background-color: var(--dash-neon); color: #000; box-shadow: 0 0 15px var(--dash-neon-dim); }
         .btn-neon:hover { box-shadow: 0 0 25px rgba(28, 188, 236, 0.4); }
         .btn-danger { background-color: var(--btn-cancel); }
-        
         .btn-volver { background: #D1D5DB; color: var(--text-dark); box-shadow: 0 4px 10px rgba(0,0,0,0.05); font-weight: 900;}
         .btn-volver:hover { background: #9CA3AF; color: #000; box-shadow: 0 6px 15px rgba(0,0,0,0.1);}
         .btn-sm { padding: 6px 14px; font-size: 12px; }
 
-        /* MENÚ DROPDOWN DE LA TABLA */
+        /* MENÚ DROPDOWN */
         .btn-group { display: inline-flex; align-items: stretch; border-radius: var(--btn-radius); box-shadow: 0 4px 12px rgba(0,0,0,0.06); position: relative; }
         .btn-group .btn { border-radius: 0; box-shadow: none; }
         .btn-group .btn:first-child { border-top-left-radius: var(--btn-radius); border-bottom-left-radius: var(--btn-radius); }
         .btn-group .btn:last-child { border-top-right-radius: var(--btn-radius); border-bottom-right-radius: var(--btn-radius); border-left: 1px solid rgba(255,255,255,0.4); padding: 0 12px; }
-        
         .btn-group .btn:hover { transform: none; box-shadow: none; color: white;}
         .btn-group .btn-info:hover { background: #43C4EC; }
         .btn-group .btn-danger:hover { background: #CB454D; }
-
         .dropdown { position: relative; }
         .dropdown-menu { display: none; position: absolute; top: 100%; right: 0; background-color: #fff; min-width: 180px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); z-index: 100; border-radius: 16px; border: 1px solid var(--border-color); margin-top: 8px; padding: 8px;}
         .dropdown-menu.show { display: block; animation: dropFade 0.2s ease;}
@@ -231,31 +268,10 @@
         .badge-success { background-color: #00C853; color: #FFFFFF; box-shadow: 0 4px 10px rgba(0,200,83,0.3); }
         .badge-danger { background-color: #F44336; color: #FFFFFF; box-shadow: 0 4px 10px rgba(244,67,54,0.3); }
         
-        /* EFECTO LIVE / PARPADEO PARA "EN CAMINO" */
-        @keyframes pulse-live {
-            0% { box-shadow: 0 0 0 0 rgba(255, 143, 0, 0.7); }
-            70% { box-shadow: 0 0 0 8px rgba(255, 143, 0, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(255, 143, 0, 0); }
-        }
-        @keyframes blink-dot {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.2; }
-        }
-        .badge-live { 
-            animation: pulse-live 2s infinite; 
-            display: inline-flex !important; 
-            align-items: center; 
-            gap: 5px;
-        }
-        .badge-live::before {
-            content: '';
-            display: block;
-            width: 6px;
-            height: 6px;
-            background-color: #FFFFFF;
-            border-radius: 50%;
-            animation: blink-dot 1.5s infinite;
-        }
+        @keyframes pulse-live { 0% { box-shadow: 0 0 0 0 rgba(255, 143, 0, 0.7); } 70% { box-shadow: 0 0 0 8px rgba(255, 143, 0, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 143, 0, 0); } }
+        @keyframes blink-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+        .badge-live { animation: pulse-live 2s infinite; display: inline-flex !important; align-items: center; gap: 5px; }
+        .badge-live::before { content: ''; display: block; width: 6px; height: 6px; background-color: #FFFFFF; border-radius: 50%; animation: blink-dot 1.5s infinite; }
 
         .pagination { display: flex; list-style: none; padding: 0; margin-top: 25px; justify-content: flex-end; gap: 8px; flex-wrap: wrap;}
         .pagination li { cursor: pointer; padding: 8px 16px; border: none; background: #F0F2F4; color: var(--text-muted); border-radius: 50px; font-size: 14px; font-weight: 700; transition: 0.2s;}
@@ -298,6 +314,11 @@
         .mobile-overlay.show { display: block; }
 
         /* RESPONSIVE MEJORADO */
+        @media (max-width: 1000px) {
+            .hero-main { flex-direction: column; justify-content: center; text-align: center; }
+            .hero-text h1 { font-size: 45px; }
+            .hero-text p { font-size: 20px; margin-bottom: 30px;}
+        }
         @media (max-width: 900px) {
             .grid-4 { grid-template-columns: 1fr 1fr; } 
             .grid-2 { grid-template-columns: 1fr; }
@@ -309,7 +330,6 @@
             #btn-menu-toggle-desktop { display: none; }
             #btn-menu-toggle-mobile { display: flex; }
             
-            /* En móvil restauramos la apariencia de la barra lateral expandida */
             .sidebar.collapsed .nav-text { display: block; opacity: 1; width: auto; }
             .sidebar.collapsed .nav-menu li { justify-content: flex-start; width: auto; border-radius: 25px 0 0 25px; padding: 12px 15px; margin: 8px 0; }
             .sidebar.collapsed .logo-img { display: block; opacity: 1; width: auto; }
@@ -332,31 +352,88 @@
             .input-with-btn { flex-direction: column; }
             .input-with-btn button { width: 100%; }
             .topbar { padding: 15px 20px; }
+            
+            .hero-nav { padding: 20px; }
+            .hero-nav a { display: none; }
+            .hero-text h1 { font-size: 35px; }
         }
     </style>
 </head>
 <body>
 
+    <!-- =========================================
+         NUEVA PORTADA DE INICIO DE SESIÓN
+         ========================================= -->
     <div id="login-overlay">
-        <div class="login-card">
-            <img src="logo%20chavez%203.png" alt="Farmacias Chávez">
-            <h2>¡Hola, Bienvenido!</h2>
-            <form id="loginForm">
-                <input type="email" id="login-email" placeholder="Correo Electrónico" required>
-                <input type="password" id="login-password" placeholder="Contraseña" required>
-                <button type="submit" id="btn-submit-login">Iniciar Sesión</button>
-                <p id="login-error" style="color: var(--btn-cancel); font-size: 13px; font-weight: 700; margin-top: 15px; display: none;">Credenciales incorrectas.</p>
-            </form>
+        
+        <!-- Fondos Animados Día/Noche -->
+        <div class="hero-bg night-bg"></div>
+        <div class="hero-bg day-bg"></div>
+        
+        <!-- Capa de Estrellas CSS -->
+        <div class="stars-overlay"></div>
+        
+        <!-- Degradado Oscuro Corporativo -->
+        <div class="hero-gradient"></div>
+
+        <!-- Barra Superior -->
+        <nav class="hero-nav">
+            <img src="logo chavez 3.png" alt="Farmacias Chávez">
+            <a href="https://www.farmaciaschavez.com.bo/" target="_blank">Visitar Web Oficial</a>
+        </nav>
+
+        <!-- Contenido Central -->
+        <div class="hero-main">
+            <div class="hero-text">
+                <h1>Sistema de Envíos - Cedis</h1>
+                <p>Registra tus envíos</p>
+            </div>
+            
+            <div class="login-card">
+                <h2>Acceso Seguro</h2>
+                <form id="loginForm">
+                    <input type="email" id="login-email" placeholder="Correo Corporativo" required>
+                    <input type="password" id="login-password" placeholder="Contraseña" required>
+                    <button type="submit" id="btn-submit-login">Iniciar Sesión</button>
+                    <p id="login-error" style="color: var(--btn-cancel); font-size: 13px; font-weight: 700; margin-top: 15px; display: none;">Credenciales incorrectas.</p>
+                </form>
+            </div>
+        </div>
+
+        <!-- Franja Inferior Marquee Transportes -->
+        <div class="hero-footer">
+            <p class="hero-footer-title">Nuestros productos van seguros, gracias a:</p>
+            <div class="marquee-container">
+                <div class="marquee-track">
+                    <!-- Los logos se duplican para hacer el ciclo infinito -->
+                    <img src="image_3ede3f.png" alt="Thunuppa" class="marquee-logo">
+                    <img src="image_3edafa.png" alt="BC Plus" class="marquee-logo">
+                    <img src="image_3eda5d.png" alt="Kolla Plus" class="marquee-logo">
+                    <img src="image_3ed734.png" alt="Osyuaa" class="marquee-logo">
+                    
+                    <!-- Duplicado -->
+                    <img src="image_3ede3f.png" alt="Thunuppa" class="marquee-logo">
+                    <img src="image_3edafa.png" alt="BC Plus" class="marquee-logo">
+                    <img src="image_3eda5d.png" alt="Kolla Plus" class="marquee-logo">
+                    <img src="image_3ed734.png" alt="Osyuaa" class="marquee-logo">
+                    
+                    <!-- Duplicado 2 -->
+                    <img src="image_3ede3f.png" alt="Thunuppa" class="marquee-logo">
+                    <img src="image_3edafa.png" alt="BC Plus" class="marquee-logo">
+                    <img src="image_3eda5d.png" alt="Kolla Plus" class="marquee-logo">
+                    <img src="image_3ed734.png" alt="Osyuaa" class="marquee-logo">
+                </div>
+            </div>
         </div>
     </div>
 
+    <!-- Resto del sistema -->
     <div id="mobile-overlay" class="mobile-overlay"></div>
 
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
             <img src="logo%20chavez%203.png" alt="Farmacias Chávez" class="logo-img" id="sidebar-logo" title="Ir al Inicio">
             
-            <!-- Botón Toggle Estilo Gemini (Desktop) -->
             <div id="btn-menu-toggle-desktop" title="Abrir / Contraer menú">
                 <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
@@ -390,7 +467,6 @@
         <header class="topbar">
             <div style="display: flex; align-items: center; gap: 15px;">
                 
-                <!-- Botón Toggle Estilo Gemini (Mobile) -->
                 <div id="btn-menu-toggle-mobile" title="Abrir menú lateral">
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
@@ -399,7 +475,6 @@
                     </svg>
                 </div>
                 
-                <!-- Botones fijos para Vistas de Detalle / Edición -->
                 <button id="btn-top-regresar" class="btn btn-volver btnVolverGeneral" style="display: none; padding: 8px 15px; font-size: 13px; margin: 0;">← Regresar</button>
                 <button id="btn-top-cancelar" class="btn btn-volver btnVolverGeneral" style="display: none; padding: 8px 15px; font-size: 13px; margin: 0;">← Cancelar y Volver</button>
             </div>
@@ -462,7 +537,6 @@
                                 </div>
                             </div>
 
-                            <!-- NUEVO FILTRO: TIPO DE ENVÍO -->
                             <div class="form-group" style="margin-bottom: 0;">
                                 <label style="letter-spacing: 1px; font-size: 10px; font-weight: 800;">TIPO DE ENVÍO</label>
                                 <div class="custom-select-wrapper" id="wrap-tipo-envio">
@@ -565,7 +639,6 @@
                         <table class="data-table">
                             <thead>
                                 <tr>
-                                    <!-- TABLA LIMPIA: TIPO TRANSPORTE Y TIPO ENVIO OCULTOS AQUÍ -->
                                     <th>↓ N° Guía</th>
                                     <th>Origen</th>
                                     <th>Destino</th>
