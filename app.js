@@ -51,7 +51,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    // Cierre de Sesión (Ajustes)
     const btnLogoutAjustes = document.getElementById('btn-logout-ajustes');
     if (btnLogoutAjustes) {
         btnLogoutAjustes.addEventListener('click', async () => {
@@ -60,19 +59,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    // Guardar Perfil
     const btnGuardarPerfil = document.getElementById('btn-guardar-perfil');
     if (btnGuardarPerfil) {
         btnGuardarPerfil.addEventListener('click', guardarConfiguracionPerfil);
     }
 
-    // Cambiar Contraseña
     const btnCambiarPass = document.getElementById('btn-cambiar-pass');
     if (btnCambiarPass) {
         btnCambiarPass.addEventListener('click', cambiarContrasenaSegura);
     }
     
-    // Carga de avatar preview
     const fileAvatar = document.getElementById('ajustes-avatar-file');
     if (fileAvatar) {
         fileAvatar.addEventListener('change', (e) => {
@@ -83,7 +79,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    // Al cambiar el Tema en Ajustes (Previsualización en vivo)
     const selectTema = document.getElementById('ajustes-tema');
     if (selectTema) {
         selectTema.addEventListener('change', (e) => aplicarTemaVisual(e.target.value));
@@ -103,12 +98,17 @@ async function handleSession(session) {
     if (session) {
         if(overlay) overlay.style.display = 'none';
         
-        // 1. Obtener perfil (Manejo seguro sin colgarse si no existe)
-        const { data: perfil } = await supabaseClient
-            .from('perfiles_usuarios')
-            .select('*, proveedores_transporte(nombre_empresa)')
-            .eq('id', session.user.id)
-            .single();
+        // 1. Obtener perfil ULTRA SEGURO (Evita el choque si la fila no existe)
+        let perfil = null;
+        try {
+            const { data, error } = await supabaseClient
+                .from('perfiles_usuarios')
+                .select('*, proveedores_transporte(nombre_empresa)')
+                .eq('id', session.user.id)
+                .maybeSingle(); 
+            
+            if (data) perfil = data;
+        } catch (e) { console.warn("Aviso: El usuario aún no tiene fila en perfiles_usuarios."); }
             
         perfilUsuario = perfil || { rol: 'Desconocido' };
 
@@ -120,7 +120,7 @@ async function handleSession(session) {
             else if (rolNormalizado === 'transportista') perfilUsuario.rol = 'Transportista';
         }
 
-        // 3. Poblar la vista de Ajustes y Perfil Superior de forma super segura
+        // 3. Poblar la vista de Ajustes y Perfil
         const elEmail = document.getElementById('user-email-display');
         if(elEmail) elEmail.innerText = session.user.email;
         
@@ -145,7 +145,8 @@ async function handleSession(session) {
         const inputCargo = document.getElementById('ajustes-cargo');
         if(inputCargo) inputCargo.value = perfilUsuario.cargo || '';
         
-        const temaBase = perfilUsuario.tema_interfaz || 'sistema';
+        // FORZAR TEMA CLARO POR DEFECTO
+        const temaBase = perfilUsuario.tema_interfaz || 'claro';
         const elTema = document.getElementById('ajustes-tema');
         if(elTema) elTema.value = temaBase;
         aplicarTemaVisual(temaBase);
@@ -234,7 +235,6 @@ async function guardarConfiguracionPerfil() {
         const { error } = await supabaseClient.from('perfiles_usuarios').update(datosActualizar).eq('id', userSession.user.id);
         if (error) throw error;
 
-        // Actualizamos memoria y UI local sin recargar
         perfilUsuario = { ...perfilUsuario, ...datosActualizar };
         
         const topbarName = document.getElementById('topbar-name');
@@ -255,37 +255,30 @@ async function guardarConfiguracionPerfil() {
 async function cambiarContrasenaSegura() {
     const passInput = document.getElementById('ajustes-new-pass');
     if(!passInput) return;
-    
     const newPass = passInput.value;
     
     if (newPass.length < 6) return alert('La contraseña debe tener al menos 6 caracteres.');
     
     const { error } = await supabaseClient.auth.updateUser({ password: newPass });
-    
-    if (error) {
-        alert('Error: ' + error.message);
-    } else {
-        alert('Contraseña actualizada correctamente.');
-        passInput.value = '';
-    }
+    if (error) { alert('Error: ' + error.message); } 
+    else { alert('Contraseña actualizada correctamente.'); passInput.value = ''; }
 }
 
 function aplicarTemaVisual(tema) {
     if (tema === 'oscuro') {
         document.body.classList.add('dark-mode');
-    } else if (tema === 'claro') {
-        document.body.classList.remove('dark-mode');
-    } else {
-        // Tema del Sistema
+    } else if (tema === 'sistema') {
         if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
             document.body.classList.add('dark-mode');
         } else {
             document.body.classList.remove('dark-mode');
         }
+    } else {
+        // Por defecto: Claro
+        document.body.classList.remove('dark-mode');
     }
 }
 
-// Inyección dinámica del CSS para la Impresora
 function ajustarFormatoImpresion() {
     const preferencia = perfilUsuario ? (perfilUsuario.preferencia_impresion || 'ticket') : 'ticket';
     let styleTag = document.getElementById('dynamic-print-style');
@@ -301,7 +294,6 @@ function ajustarFormatoImpresion() {
     } else if (preferencia === 'a4') {
         styleTag.innerHTML = `@media print { @page { size: A4 portrait; margin: 10mm; } }`;
     } else {
-        // Por defecto: Ticket 80mm
         styleTag.innerHTML = `@media print { @page { size: 80mm auto; margin: 2mm; } }`;
     }
 }
