@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro de Guías - Farmacias Chávez</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1CBCEC">
+    <link rel="apple-touch-icon" href="logo chavez 3.png">
+    
+    <!-- FUENTE ELEGANTE Y MODERNA NUNITO -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-sidebar: #1CBCEC; 
+            --bg-sidebar-hover: #31BDEC;
+            --bg-active: #F4F7F6; 
+            --bg-body: #F4F7F6; 
+            --text-light: #ffffff;
+            --text-dark: #121417; 
+            --text-sidebar: #ffffff; 
+            --text-muted: #6F767E; 
+            --border-color: #EFEFEF;
+            --btn-primary: #1A1D1F; 
+            --btn-success: #1CBCEC; 
+            --btn-cancel: #E25E66;
+            --btn-info: #54CCF4;
+            --dash-bg: #0D1117;
+            --dash-card: #13171C;
+            --dash-border: #2A3439;
+            --dash-neon: #1CBCEC;
+            --dash-neon-dim: rgba(28, 188, 236, 0.15);
+            --dash-text-main: #FFFFFF;
+            --dash-text-muted: #8B949E;
+            --card-radius: 20px;
+            --btn-radius: 50px; 
+            --input-radius: 16px;
+            --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.04);
+            --shadow-hover: 0 15px 35px rgba(0, 0, 0, 0.08);
+        }
+
+        body.dark-mode {
+            --bg-body: #050B14;
+            --bg-active: #0D1623;
+            --text-dark: #E2E8F0;
+            --border-color: #1A273A;
+            --dash-card: #0D1623;
+        }
+        body.dark-mode .form-card, body.dark-mode .settings-card, body.dark-mode .profile-card { background: #0D1623; border: 1px solid #1A273A; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        body.dark-mode .form-control { background: #050B14; color: #E2E8F0; border-color: #1A273A; }
+        body.dark-mode .data-table th, body.dark-mode .data-table td { border-bottom: 1px solid #1A273A; }
+        body.dark-mode .data-table tbody tr:hover { background-color: #111D2E; }
+        body.dark-mode .topbar { background-color: rgba(5, 11, 20, 0.95); border-bottom: 1px solid #1A273A; backdrop-filter: blur(8px); }
+        body.dark-mode .detalle-row { background: transparent !important; }
+        body.dark-mode .qr-wrapper { background: #050B14; border-color: #1A273A; }
+        body.dark-mode .settings-item:hover { background: #111D2E; }
+        body.dark-mode .settings-divider { background: #1A273A; }
+        body.dark-mode .mobile-bottom-nav { background: #0D1623; border-top: 1px solid #1A273A; }
+        body.dark-mode .mobile-bottom-nav .nav-item { color: #8B949E; }
+        body.dark-mode .mobile-bottom-nav .nav-item.active { color: var(--dash-neon); }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Nunito', sans-serif !important; }
+        body { display: flex; height: 100vh; background-color: var(--bg-body); overflow: hidden; color: var(--text-dark); transition: background-color 0.3s ease; }
+
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+
+        /* PORTADA */
+        #login-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999; display: flex; flex-direction: column; justify-content: space-between; background-color: #010A0F; overflow: hidden; }
+        .hero-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; background-position: center; transition: opacity 2s ease-in-out; }
+        .night-bg { background-image: url('cedis-noche.jpg'); filter: saturate(1.2) brightness(0.3) contrast(1.3); z-index: 1; }
+        .stars-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: radial-gradient(white, rgba(255,255,255,0.2) 1px, transparent 2px); background-size: 150px 150px; animation: fadeStars 12s infinite alternate ease-in-out; opacity: 0; z-index: 2; }
+        .day-bg { background-image: url('cedis-dia.jpg'); filter: saturate(1.3); animation: fadeDay 12s infinite alternate ease-in-out; z-index: 3; }
+        .hero-gradient { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(90deg, rgba(0,0,0,0.85) 0%, rgba(28, 188, 236, 0.4) 100%); z-index: 4; }
+
+        @keyframes fadeDay { 0%, 40% { opacity: 1; } 60%, 100% { opacity: 0; } }
+        @keyframes fadeStars { 0%, 40% { opacity: 0; } 60%, 100% { opacity: 0.6; } }
+
+        .hero-nav { display: flex; justify-content: space-between; align-items: center; padding: 25px 50px; z-index: 10; position: relative; }
+        .hero-nav img { max-width: 180px; filter: brightness(0) invert(1); }
+        .hero-nav a { color: white; text-decoration: none; font-size: 15px; font-weight: 800; border: 2px solid rgba(255,255,255,0.3); padding: 10px 24px; border-radius: 50px; transition: 0.3s; }
+        .hero-nav a:hover { background: white; color: var(--btn-primary); }
+
+        .hero-main { display: flex; justify-content: space-between; align-items: center; padding: 0 50px; max-width: 1400px; margin: 0 auto; width: 100%; flex: 1; z-index: 10; position: relative;}
+        .hero-text { max-width: 600px; }
+        .hero-text h1 { text-transform: uppercase; font-size: 65px; font-weight: 900; color: white; line-height: 1.1; margin-bottom: 20px; text-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+        .hero-text p { font-size: 26px; font-weight: 700; color: var(--dash-neon); text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+
+        .login-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(15px); padding: 45px 40px; border-radius: var(--card-radius); box-shadow: 0 20px 50px rgba(0,0,0,0.3); width: 100%; max-width: 400px; text-align: center; }
+        .login-card h2 { font-weight: 800; color: #121417; margin-bottom: 25px; font-size: 22px; letter-spacing: -0.5px;}
+        .login-card input { width: 100%; padding: 16px; margin-bottom: 15px; border: 2px solid #EAECEF; border-radius: var(--input-radius); font-size: 15px; font-weight: 600; background: #FAFBFC; transition: 0.3s; color:#121417;}
+        .login-card input:focus { outline: none; border-color: var(--bg-sidebar); background: white; box-shadow: 0 0 0 4px rgba(28, 188, 236, 0.2); }
+        .login-card button { width: 100%; padding: 16px; background: var(--btn-primary); color: white; border: none; border-radius: var(--btn-radius); font-size: 16px; font-weight: 800; cursor: pointer; transition: 0.3s; margin-top: 10px;}
+        .login-card button:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(26, 29, 31, 0.2); }
+
+        .hero-footer { background: linear-gradient(to top, rgba(0,0,0,0.9), transparent); padding: 30px 0 20px 0; z-index: 10; position: relative; width: 100%; overflow: hidden;}
+        .hero-footer-title { text-align: center; color: rgba(255,255,255,0.7); font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 15px; }
+        .marquee-container { width: 100%; overflow: hidden; display: flex; }
+        .marquee-track { display: flex; width: max-content; animation: scrollMarquee 80s linear infinite; }
+        .marquee-group { display: flex; align-items: center; gap: 80px; padding-right: 80px; }
+        .marquee-logo { height: 50px; object-fit: contain; mix-blend-mode: screen; opacity: 0.7; transition: all 0.3s ease; }
+        .marquee-logo:hover { opacity: 1; transform: scale(1.05); }
+
+        @keyframes scrollMarquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+        /* SIDEBAR */
+        .sidebar { width: 270px; background-color: var(--bg-sidebar); display: flex; flex-direction: column; flex-shrink: 0; z-index: 1000; transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1); overflow: hidden; position: relative;}
+        .sidebar.collapsed { width: 88px; }
+        .sidebar-header { display: flex; align-items: center; justify-content: space-between; padding: 25px 20px 20px 20px; transition: padding 0.3s; height: 90px; }
+        .sidebar.collapsed .sidebar-header { justify-content: center; padding: 25px 0 20px 0; }
+        .logo-img { max-width: 150px; filter: brightness(0) invert(1) opacity(0.95); transition: opacity 0.2s, width 0.2s; white-space: nowrap; overflow: hidden; cursor: pointer; }
+        .sidebar.collapsed .logo-img { opacity: 0; width: 0; display: none; }
+        #btn-menu-toggle-desktop { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; color: white; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
+        #btn-menu-toggle-desktop:hover { background: rgba(255,255,255,0.15); }
+        #btn-menu-toggle-desktop svg { stroke: white; }
+        .gemini-arrow { transform-origin: 13.5px 12px; transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+        .sidebar.collapsed .gemini-arrow { transform: rotate(180deg); }
+
+        .nav-menu { list-style: none; padding: 10px 0 10px 15px; transition: padding 0.3s; display: flex; flex-direction: column; flex: 1;}
+        .sidebar.collapsed .nav-menu { padding: 10px; }
+        .nav-menu li { padding: 12px 15px; cursor: pointer; color: var(--text-sidebar); font-size: 15px; font-weight: 800; display: flex; align-items: center; margin: 8px 0; border-radius: 25px 0 0 25px; transition: all 0.3s ease; position: relative; white-space: nowrap; }
+        .nav-menu li:hover:not(.active) { background-color: var(--bg-sidebar-hover); }
+        .nav-icon { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; font-size: 19px; border-radius: 12px; border: 2px solid transparent; transition: all 0.3s ease; flex-shrink: 0; }
+        .nav-text { margin-left: 12px; transition: opacity 0.2s; opacity: 1; }
+        .nav-menu li.active { background: linear-gradient(90deg, #ffffff 0%, var(--bg-active) 100%) !important; color: var(--text-dark) !important; }
+        .nav-menu li.active::before, .nav-menu li.active::after { content: ''; position: absolute; right: 0; width: 40px; height: 40px; background-color: transparent; border-radius: 50%; pointer-events: none; }
+        .nav-menu li.active::before { top: -40px; box-shadow: 20px 20px 0 var(--bg-active); }
+        .nav-menu li.active::after { bottom: -40px; box-shadow: 20px -20px 0 var(--bg-active); }
+        .sidebar.collapsed .nav-menu li { border-radius: 12px; justify-content: center; padding: 12px 0; margin: 10px auto; width: 58px; }
+        .sidebar.collapsed .nav-text { opacity: 0; width: 0; display: none; }
+        .sidebar.collapsed .nav-icon { border: 2px solid rgba(255,255,255,0.4); background: rgba(255,255,255,0.05); }
+        .sidebar.collapsed .nav-menu li:hover:not(.active) .nav-icon { border: 2px solid rgba(255,255,255,0.8); background: rgba(255,255,255,0.15); }
+        .sidebar.collapsed .nav-menu li.active { background: transparent !important; }
+        .sidebar.collapsed .nav-menu li.active::before, .sidebar.collapsed .nav-menu li.active::after { display: none; }
+        .sidebar.collapsed .nav-menu li.active .nav-icon { background: #ffffff; border: 2px solid #ffffff; box-shadow: 0 4px 15px rgba(0,0,0,0.15); color: #1CBCEC;}
+
+        /* TOPBAR & CONTENIDO */
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; position: relative;}
+        .topbar { background-color: rgba(244, 247, 246, 0.95); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border-color); padding: 15px 40px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 900;}
+        .topbar .user-info { color: var(--text-muted); font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 15px;}
+        .avatar-mini { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border-color); background: white; }
+        .content-wrapper { padding: 10px 40px 40px 40px; max-width: 1400px; margin: 0 auto; width: 100%;}
+        
+        .view-section { display: none; animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        .view-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .page-title { font-size: 28px; color: var(--text-dark); font-weight: 900; letter-spacing: -0.5px;}
+        .form-card { background: #ffffff; border-radius: var(--card-radius); border: none; box-shadow: var(--shadow-soft); padding: 35px; margin-bottom: 25px; transition: all 0.3s;}
+
+        /* VISTA AJUSTES */
+        .settings-layout { display: grid; grid-template-columns: 300px 1fr; gap: 30px; }
+        .profile-card { background: #ffffff; border-radius: 20px; padding: 30px; text-align: center; border: 1px solid var(--border-color); box-shadow: var(--shadow-soft); height: fit-content; position: sticky; top: 100px;}
+        .avatar-wrapper { position: relative; width: 120px; height: 120px; margin: 0 auto 20px auto; }
+        .avatar-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 4px solid var(--bg-body); box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .avatar-upload-btn { position: absolute; bottom: 0; right: 0; background: var(--btn-success); color: white; width: 35px; height: 35px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 3px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.1); transition: 0.2s;}
+        .avatar-upload-btn:hover { transform: scale(1.1); }
+        .avatar-upload-btn input { display: none; }
+        .settings-group-title { font-size: 12px; font-weight: 900; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin: 0 0 15px 10px; }
+        .settings-card { background: #ffffff; border-radius: 20px; box-shadow: var(--shadow-soft); padding: 10px 20px; border: 1px solid var(--border-color); margin-bottom: 30px;}
+        .settings-item { display: flex; align-items: center; padding: 20px 0; transition: 0.2s;}
+        .settings-icon { font-size: 24px; width: 50px; display: flex; justify-content: flex-start; color: var(--bg-sidebar); }
+        .settings-content { flex: 1; }
+        .settings-content strong { display: block; font-size: 15px; color: var(--text-dark); margin-bottom: 4px; }
+        .settings-content p { font-size: 12px; color: var(--text-muted); font-weight: 700; }
+        .settings-action { margin-left: 20px; }
+        .settings-divider { height: 1px; background: var(--border-color); margin: 0; width: 100%; }
+
+        /* DASHBOARD DARK UI NEON */
+        .dark-dashboard { background: var(--dash-bg); padding: 20px; border-radius: var(--card-radius); margin-bottom: 30px; box-shadow: 0 15px 40px rgba(0,0,0,0.2); }
+        .dark-dashboard .page-title { color: var(--dash-text-main); }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+        .dark-card { padding: 20px; border-radius: var(--card-radius); background: var(--dash-card); border: 1px solid var(--dash-border); display: flex; flex-direction: column; justify-content: center; position: relative; overflow: hidden; transition: 0.3s; }
+        .dark-card:hover { border-color: var(--dash-neon); transform: translateY(-3px); box-shadow: 0 8px 25px var(--dash-neon-dim);}
+        .dark-card .kpi-title { font-size: 11px; font-weight: 800; color: var(--dash-text-muted); text-transform: uppercase; letter-spacing: 0.8px; z-index: 2;}
+        .dark-card .kpi-value { font-size: 34px; font-weight: 900; color: var(--dash-text-main); margin-top: 5px; z-index: 2;}
+        .dark-card .kpi-icon-bg { position: absolute; right: -15px; bottom: -25px; font-size: 85px; z-index: 1; transform: rotate(-15deg); color: var(--dash-neon); opacity: 0.05;}
+
+        /* FILTROS CORTINA */
+        .dark-dashboard .form-group label { color: var(--dash-text-muted); }
+        .custom-select-wrapper { position: relative; width: 100%; font-family: 'Nunito', sans-serif; }
+        .custom-select-header { background: transparent; border: 2px solid var(--dash-neon); border-radius: 50px; padding: 10px 18px; font-size: 14px; font-weight: 800; color: var(--dash-neon); cursor: pointer; display: flex; justify-content: center; align-items: center; transition: 0.2s; position: relative; }
+        .custom-select-header:hover { box-shadow: 0 0 15px var(--dash-neon-dim); background: var(--dash-neon-dim); }
+        .custom-select-header .triangle { position: absolute; right: 18px; font-size: 10px; }
+        .custom-select-body { display: none; position: absolute; top: 100%; left: 0; width: 100%; background: var(--dash-card); border: 1px solid var(--dash-neon); border-radius: 16px; box-shadow: 0 15px 35px rgba(0,0,0,0.5); z-index: 999; margin-top: 8px; overflow: hidden;}
+        .custom-select-body.show { display: block; animation: dropFade 0.2s ease;}
+        .custom-select-search { width: 100%; padding: 12px 15px; border: none; border-bottom: 1px solid var(--dash-border); font-size: 13px; font-weight: 600; outline: none; background: var(--dash-bg); color: var(--dash-text-main);}
+        .custom-select-search::placeholder { color: var(--dash-text-muted); }
+        .custom-select-actions { display: flex; gap: 8px; padding: 10px; background: var(--dash-bg); border-bottom: 1px solid var(--dash-border);}
+        .custom-select-actions button { flex: 1; padding: 8px; font-size: 11px; font-weight: 800; border: none; border-radius: 8px; cursor: pointer; transition: 0.2s; background: var(--dash-card); color: var(--dash-text-main); border: 1px solid var(--dash-border);}
+        .custom-select-actions button:hover { background: var(--dash-neon); color: #000; border-color: var(--dash-neon);}
+        .custom-select-list { max-height: 180px; overflow-y: auto; padding: 5px 0;}
+        .custom-select-list::-webkit-scrollbar { width: 6px; }
+        .custom-select-list::-webkit-scrollbar-thumb { background: var(--dash-border); border-radius: 10px; }
+        .custom-select-item { padding: 8px 15px; display: flex; align-items: center; gap: 10px; cursor: pointer; transition: 0.2s;}
+        .custom-select-item:hover { background: var(--dash-border); }
+        .custom-select-item input[type="checkbox"] { cursor: pointer; width: 16px; height: 16px; accent-color: var(--dash-neon); }
+        .custom-select-item label { font-size: 13px; font-weight: 700; cursor: pointer; margin: 0; color: var(--dash-text-main); flex: 1;}
+
+        /* BOTONES GLOBALES */
+        .btn { padding: 10px 20px; border: none; border-radius: var(--btn-radius); cursor: pointer; font-size: 13px; font-weight: 800; color: white; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; box-shadow: 0 4px 12px rgba(0,0,0,0.06); letter-spacing: 0.3px;}
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.12); }
+        .btn:active { transform: translateY(0); }
+        .btn-primary { background-color: var(--btn-primary); } 
+        .btn-success { background-color: var(--btn-success); color: var(--text-light); } 
+        .btn-info { background-color: var(--btn-info); color: #ffffff; box-shadow: 0 4px 10px rgba(84, 204, 244, 0.2);} 
+        .btn-neon { background-color: var(--dash-neon); color: #000; box-shadow: 0 0 15px var(--dash-neon-dim); }
+        .btn-neon:hover { box-shadow: 0 0 25px rgba(28, 188, 236, 0.4); }
+        .btn-danger { background-color: var(--btn-cancel); }
+        .btn-volver { background: #D1D5DB; color: var(--text-dark); box-shadow: 0 4px 10px rgba(0,0,0,0.05); font-weight: 900;}
+        .btn-volver:hover { background: #9CA3AF; color: #000; box-shadow: 0 6px 15px rgba(0,0,0,0.1);}
+        .btn-sm { padding: 6px 14px; font-size: 12px; }
+
+        .btn-group { display: inline-flex; align-items: stretch; border-radius: var(--btn-radius); box-shadow: 0 4px 12px rgba(0,0,0,0.06); position: relative; }
+        .btn-group .btn { border-radius: 0; box-shadow: none; }
+        .btn-group .btn:first-child { border-top-left-radius: var(--btn-radius); border-bottom-left-radius: var(--btn-radius); }
+        .btn-group .btn:last-child { border-top-right-radius: var(--btn-radius); border-bottom-right-radius: var(--btn-radius); border-left: 1px solid rgba(255,255,255,0.4); padding: 0 12px; }
+        .btn-group .btn:hover { transform: none; box-shadow: none; color: white;}
+        .btn-group .btn-info:hover { background: #43C4EC; }
+        .btn-group .btn-danger:hover { background: #CB454D; }
+        .dropdown { position: relative; }
+        .dropdown-menu { display: none; position: absolute; top: 100%; right: 0; background-color: #fff; min-width: 180px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); z-index: 100; border-radius: 16px; border: 1px solid var(--border-color); margin-top: 8px; padding: 8px;}
+        .dropdown-menu.show { display: block; animation: dropFade 0.2s ease;}
+        .dropdown-menu.dropup { top: auto; bottom: 100%; margin-bottom: 8px; margin-top: 0; box-shadow: 0 -15px 35px rgba(0,0,0,0.1); }
+        .dropdown-menu a { color: var(--text-dark); padding: 10px 15px; text-decoration: none; display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; border-radius: 10px; transition: 0.2s;}
+        .dropdown-menu a:hover { background-color: #F4F7F6; color: var(--bg-sidebar);}
+        
+        .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px;}
+        .form-group label { font-size: 11px; font-weight: 800; color: #8C949D; text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: center; gap: 5px; margin-left: 4px;}
+        .form-control { padding: 14px 18px; border: 2px solid #EAECEF; border-radius: var(--input-radius); font-size: 15px; font-weight: 600; width: 100%; background-color: #FAFBFC; transition: all 0.2s; color: var(--text-dark);}
+        .form-control:focus { outline: none; border-color: var(--bg-sidebar); background-color: #fff; box-shadow: 0 0 0 4px rgba(28, 188, 236, 0.2); }
+        
+        .input-with-btn { display: flex; gap: 10px; }
+        .input-with-btn input { flex: 1; }
+        .tag-container { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
+        .tag-item { background: #D5F2FB; border: none; padding: 6px 14px; border-radius: 20px; display: flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 800; color: #1CBCEC; }
+        .btn-remove-tag { background: white; border-radius: 50%; width: 20px; height: 20px; border: none; color: var(--btn-cancel); font-weight: bold; cursor: pointer; font-size: 10px; display: flex; align-items: center; justify-content: center; transition: 0.2s;}
+        
+        .file-input-wrapper { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 13px; font-weight: 700; color: var(--text-muted); background: #FAFBFC; padding: 10px 15px; border-radius: 12px; border: 1px dashed #D1D5DB;}
+        .pdf-detail-msg { font-size: 13px; font-weight: 800; color: var(--btn-success); margin-bottom: 5px; display: block; background: #D5F2FB; padding: 4px 10px; border-radius: 12px; width: fit-content;}
+
+        .table-responsive { width: 100%; overflow-x: auto; overflow-y: visible; -webkit-overflow-scrolling: touch; padding-bottom: 120px;}
+        .table-controls { display: flex; gap: 20px; margin-bottom: 20px; align-items: flex-end; flex-wrap: wrap;}
+        .data-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; min-width: 800px;}
+        .data-table th, .data-table td { padding: 16px 20px; text-align: left; border-bottom: 1px solid var(--border-color); }
+        .data-table th { font-weight: 900; color: var(--bg-sidebar); text-transform: uppercase; font-size: 12px; letter-spacing: 1px; border-bottom: 2px solid var(--border-color);}
+        .data-table tbody tr { transition: all 0.2s; }
+        .data-table tbody tr:hover { background-color: #F8FAFC; }
+        
+        .badge { padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; border: none;}
+        .badge-warning { background-color: #FF8F00; color: #FFFFFF; box-shadow: 0 4px 10px rgba(255,143,0,0.3); }
+        .badge-success { background-color: #00C853; color: #FFFFFF; box-shadow: 0 4px 10px rgba(0,200,83,0.3); }
+        .badge-danger { background-color: #F44336; color: #FFFFFF; box-shadow: 0 4px 10px rgba(244,67,54,0.3); }
+        
+        @keyframes pulse-live { 0% { box-shadow: 0 0 0 0 rgba(255, 143, 0, 0.7); } 70% { box-shadow: 0 0 0 8px rgba(255, 143, 0, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 143, 0, 0); } }
+        @keyframes blink-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+        .badge-live { animation: pulse-live 2s infinite; display: inline-flex !important; align-items: center; gap: 5px; }
+        .badge-live::before { content: ''; display: block; width: 6px; height: 6px; background-color: #FFFFFF; border-radius: 50%; animation: blink-dot 1.5s infinite; }
+
+        .pagination { display: flex; list-style: none; padding: 0; margin-top: 25px; justify-content: flex-end; gap: 8px; flex-wrap: wrap;}
+        .pagination li { cursor: pointer; padding: 8px 16px; border: none; background: #F0F2F4; color: var(--text-muted); border-radius: 50px; font-size: 14px; font-weight: 700; transition: 0.2s;}
+        .pagination li:hover { background-color: #EAECEF; color: var(--text-dark);}
+        .pagination li.active { background-color: var(--btn-primary); color: white; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+
+        .detalle-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 40px; margin-top: 10px;}
+        .detalle-row { display: flex; margin-bottom: 18px; font-size: 15px; align-items: flex-start;}
+        .detalle-label { font-weight: 800; color: #8C949D; width: 130px; flex-shrink: 0;}
+        .detalle-qr-bar { display: flex; flex-direction: column; gap: 20px; align-items: center; padding-left: 30px; border-left: 2px dashed var(--border-color); justify-content: center;}
+        .qr-wrapper { text-align: center; background: #FAFBFC; padding: 15px; border-radius: 20px; border: 1px solid var(--border-color);}
+        .qr-title { font-size: 11px; font-weight: 800; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;}
+        .qr-img { width: 110px; height: 110px; border-radius: 12px; }
+
+        .app-footer { text-align: center; padding: 20px; color: #A0AAB5; font-size: 12px; font-weight: 700; margin-top: auto; }
+
+        /* IMPRESIÓN BASE */
+        .print-container { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; font-family: Arial, sans-serif; }
+        .print-ticket { border: 2px solid #000; border-radius: 6px; padding: 0; font-size: 9px; background: #fff; overflow: hidden; page-break-inside: avoid; color: #000; }
+        .print-header-top { text-align: center; padding: 5px; border-bottom: 1px solid #000; }
+        .print-section-header { background: #2B3238; color: white; text-align: center; padding: 3px; font-weight: bold; font-size: 10px; -webkit-print-color-adjust: exact; print-color-adjust: exact;}
+        .print-section-body { padding: 6px 8px; border-bottom: 1px solid #000; }
+        .print-section-body p { margin: 2px 0; font-size: 9px; color: #000; word-break: break-word; line-height: 1.2;}
+        .print-flex-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 5px; }
+        .print-qr-container { display: flex; gap: 4px; justify-content: flex-end; flex-shrink: 0; }
+        .print-qr-img { width: 60px; height: 60px; border: 1px solid #ccc; padding: 2px; } 
+        .print-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 9px; margin: 3px 0; color: #000;}
+        .print-table th { border-bottom: 1px solid #000; padding: 3px 0; }
+        .print-footer { padding: 10px 8px 5px 8px; text-align: center; font-size: 9px; color: #000; }
+
+        #print-section { display: none; }
+        @media print {
+            body * { visibility: hidden; } 
+            #print-section { display: block; position: absolute; left: 0; top: 0; width: 100%; visibility: visible; }
+            #print-section * { visibility: visible; }
+        }
+
+        .mobile-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.3); backdrop-filter: blur(5px); z-index: 998; }
+        .mobile-overlay.show { display: block; }
+        .mobile-bottom-nav { display: none; }
+
+        /* RESPONSIVE MEJORADO */
+        @media (max-width: 1000px) {
+            .hero-main { flex-direction: column; justify-content: center; text-align: center; }
+            .hero-text h1 { font-size: 45px; }
+            .hero-text p { font-size: 20px; margin-bottom: 30px;}
+            .settings-layout { grid-template-columns: 1fr; }
+            .profile-card { position: relative; top: 0; }
+        }
+        @media (max-width: 900px) {
+            .grid-4 { grid-template-columns: 1fr 1fr; } 
+            .grid-2 { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            .sidebar { display: none !important; }
+            .topbar { padding: 15px 20px; justify-content: center; }
+            #btnNuevoRegistro { display: none !important; } 
+            .main-content { padding-bottom: 90px; }
+            .content-wrapper { padding: 10px 20px 30px 20px; }
+            .form-card { padding: 20px; border-radius: 20px;}
+            
+            .mobile-bottom-nav {
+                display: flex; position: fixed; bottom: 0; left: 0; width: 100%;
+                background: #ffffff; box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.08); z-index: 1000;
+                justify-content: space-around; align-items: center; height: 70px;
+                border-top-left-radius: 25px; border-top-right-radius: 25px; padding: 0 10px;
+            }
+            .mobile-bottom-nav .nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #A0AAB5; cursor: pointer; transition: 0.3s; flex: 1; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+            .mobile-bottom-nav .nav-item.active { color: var(--bg-sidebar); }
+            .mobile-bottom-nav .nav-item .icon { font-size: 22px; margin-bottom: 4px; transition: transform 0.2s; }
+            .mobile-bottom-nav .nav-item.active .icon { transform: translateY(-2px); }
+            .mobile-bottom-nav .nav-item .label { font-size: 10px; font-weight: 800; }
+            
+            .mobile-bottom-nav .fab-button { position: relative; top: -28px; flex: 0.8; z-index: 1001; }
+            .mobile-bottom-nav .fab-inner { background: var(--bg-sidebar); width: 62px; height: 62px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 25px rgba(28, 188, 236, 0.4); border: 6px solid var(--bg-body); color: white; font-size: 26px; transition: 0.3s; }
+            .mobile-bottom-nav .fab-inner:active { transform: scale(0.92); }
+
+            .page-header { flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 15px;}
+            .grid-3 { grid-template-columns: 1fr; gap: 15px; } 
+            .table-controls { flex-direction: column; align-items: stretch; gap: 15px; }
+            .table-controls > div { width: 100%; display: flex; flex-direction: column; }
+            .detalle-grid { grid-template-columns: 1fr; gap: 20px; }
+            .detalle-row { flex-direction: column; gap: 5px; }
+            .detalle-label { width: 100%; }
+            .detalle-qr-bar { border-left: none; border-top: 2px dashed #EAECEF; padding-top: 25px; padding-left: 0; flex-direction: row; justify-content: center; gap: 20px;}
+            .qr-wrapper { padding: 10px; }
+            .qr-img { width: 90px; height: 90px; }
+            .input-with-btn { flex-direction: column; }
+            .input-with-btn button { width: 100%; }
+            
+            .hero-nav { padding: 20px; }
+            .hero-nav a { display: none; }
+            .hero-text h1 { font-size: 35px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="login-overlay">
+        <div class="hero-bg night-bg"></div>
+        <div class="hero-bg day-bg"></div>
+        <div class="stars-overlay"></div>
+        <div class="hero-gradient"></div>
+
+        <nav class="hero-nav">
+            <img src="logo chavez 3.png" alt="Farmacias Chávez">
+            <a href="https://www.farmaciaschavez.com.bo/" target="_blank">Visitar Web Oficial</a>
+        </nav>
+
+        <div class="hero-main">
+            <div class="hero-text">
+                <h1>SISTEMA DE ENVIOS - CEDIS</h1>
+                <p>Registra tus envíos</p>
+            </div>
+            
+            <div class="login-card">
+                <h2>¡Hola, Bienvenido!</h2>
+                <form id="loginForm">
+                    <input type="email" id="login-email" placeholder="Correo Corporativo" required>
+                    <input type="password" id="login-password" placeholder="Contraseña" required>
+                    <button type="submit" id="btn-submit-login">Iniciar Sesión</button>
+                    <p id="login-error" style="color: var(--btn-cancel); font-size: 13px; font-weight: 700; margin-top: 15px; display: none;">Credenciales incorrectas.</p>
+                </form>
+            </div>
+        </div>
+
+        <div class="hero-footer">
+            <p class="hero-footer-title">Nuestros productos van seguros, gracias a:</p>
+            <div class="marquee-container">
+                <div class="marquee-track">
+                    <div class="marquee-group">
+                        <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
+                        <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
+                        <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
+                        <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
+                        <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
+                        <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
+                        <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
+                        <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
+                    </div>
+                    <div class="marquee-group">
+                        <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
+                        <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
+                        <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
+                        <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
+                        <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
+                        <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
+                        <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
+                        <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="mobile-overlay" class="mobile-overlay"></div>
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <img src="logo%20chavez%203.png" alt="Farmacias Chávez" class="logo-img" id="sidebar-logo" title="Ir al Inicio">
+            <div id="btn-menu-toggle-desktop" title="Abrir / Contraer menú">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="9" y1="3" x2="9" y2="21"></line>
+                    <polyline points="15 15 12 12 15 9" class="gemini-arrow"></polyline>
+                </svg>
+            </div>
+        </div>
+        
+        <ul class="nav-menu" id="mainMenu">
+            <li class="active" data-target="view-mis-envios" title="Mis envíos">
+                <span class="nav-icon">📦</span><span class="nav-text">Mis envíos</span>
+            </li>
+            <li data-target="view-historico" title="Histórico de Guías">
+                <span class="nav-icon">📋</span><span class="nav-text">Histórico de Guías</span>
+            </li>
+            <li data-target="view-dashboard" title="Dashboard de Envíos">
+                <span class="nav-icon">📊</span><span class="nav-text">Dashboard de Envíos</span>
+            </li>
+            
+            <li class="nav-spacer" style="flex: 1; pointer-events: none; background: transparent !important; box-shadow: none !important;"></li>
+            
+            <li id="menu-auditoria" data-target="view-auditoria" style="display: none;" title="Auditoría (Admin)">
+                <span class="nav-icon">🕵️‍♂️</span><span class="nav-text">Auditoría (Admin)</span>
+            </li>
+            <li data-target="view-ajustes" title="Ajustes">
+                <span class="nav-icon">⚙️</span><span class="nav-text">Ajustes</span>
+            </li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <button id="btn-top-regresar" class="btn btn-volver btnVolverGeneral" style="display: none; padding: 8px 15px; font-size: 13px; margin: 0;">← Regresar</button>
+                <button id="btn-top-cancelar" class="btn btn-volver btnVolverGeneral" style="display: none; padding: 8px 15px; font-size: 13px; margin: 0;">← Cancelar y Volver</button>
+            </div>
+
+            <div class="user-info">
+                <span id="user-email-display" style="display:none;">Usuario</span>
+                <span style="background: var(--bg-active); padding: 6px 16px 6px 6px; border-radius: 50px; font-size: 13px; font-weight: 800; color: var(--text-dark); border: 1px solid var(--border-color); display: inline-flex; align-items: center; gap: 10px;">
+                    <img id="topbar-avatar" src="" class="avatar-mini" alt="Avatar">
+                    <span id="topbar-name">Mi Perfil</span>
+                </span>
+            </div>
+        </header>
+
+        <div class="content-wrapper">
+
+            <!-- VISTA AJUSTES -->
+            <div id="view-ajustes" class="view-section">
+                <h1 class="page-title" style="margin-bottom: 25px;">Configuración</h1>
+                
+                <div class="settings-layout">
+                    <div class="profile-card">
+                        <div class="avatar-wrapper">
+                            <img id="ajustes-avatar-preview" src="" class="avatar-img" alt="Foto de perfil">
+                            <label class="avatar-upload-btn" title="Cambiar foto">
+                                📷 <input type="file" id="ajustes-avatar-file" accept="image/*">
+                            </label>
+                        </div>
+                        
+                        <div class="form-group" style="text-align: left;">
+                            <label>Nombre Completo</label>
+                            <input type="text" id="ajustes-nombre" class="form-control" placeholder="Ej. Hubert Añez">
+                        </div>
+                        <div class="form-group" style="text-align: left;">
+                            <label>Cargo / Puesto</label>
+                            <input type="text" id="ajustes-cargo" class="form-control" placeholder="Ej. Jefe de Logística">
+                        </div>
+                        <button class="btn btn-primary" id="btn-guardar-perfil" style="width: 100%; margin-top: 10px;">💾 Guardar Perfil</button>
+                    </div>
+
+                    <div>
+                        <h3 class="settings-group-title">Preferencias del Sistema</h3>
+                        <div class="settings-card">
+                            <div class="settings-item">
+                                <div class="settings-icon">🎨</div>
+                                <div class="settings-content">
+                                    <strong>Tema de la Interfaz</strong>
+                                    <p>Elige tu modo visual favorito.</p>
+                                </div>
+                                <div class="settings-action">
+                                    <select class="form-control" id="ajustes-tema" style="width: auto; padding: 8px 15px;">
+                                        <option value="claro">Modo Claro ☀️ (Por Defecto)</option>
+                                        <option value="oscuro">Modo Oscuro 🌙</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="settings-divider"></div>
+                            
+                            <div class="settings-item">
+                                <div class="settings-icon">🖨️</div>
+                                <div class="settings-content">
+                                    <strong>Formato de Impresión</strong>
+                                    <p>Tamaño por defecto para la generación de PDFs.</p>
+                                </div>
+                                <div class="settings-action">
+                                    <select class="form-control" id="ajustes-impresion" style="width: auto; padding: 8px 15px;">
+                                        <option value="a4">Hoja Estándar (A4) - Por Defecto</option>
+                                        <option value="ticket">Ticket Térmico (80mm)</option>
+                                        <option value="etiqueta">Etiqueta (100x200 mm)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="settings-divider"></div>
+                            
+                            <div class="settings-item">
+                                <div class="settings-icon">🔔</div>
+                                <div class="settings-content">
+                                    <strong>Alertas de Retraso</strong>
+                                    <p>Notificarme si una guía no llega después de:</p>
+                                </div>
+                                <div class="settings-action" style="display: flex; align-items: center; gap: 8px;">
+                                    <input type="number" id="ajustes-dias" class="form-control" value="5" min="1" max="30" style="width: 70px; padding: 8px; text-align: center;">
+                                    <span style="font-size: 13px; font-weight: 800; color: var(--text-muted);">Días</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="panel-boveda-admin" style="display: none;">
+                            <h3 class="settings-group-title" style="color: var(--btn-cancel);">Bóveda de Administración 🛡️</h3>
+                            <div class="settings-card" style="border-color: #FCA5A5; background: rgba(254, 226, 226, 0.1);">
+                                <div class="settings-item" onclick="alert('Módulo de gestión de usuarios en desarrollo. ¡Próximamente!')">
+                                    <div class="settings-icon">👥</div>
+                                    <div class="settings-content">
+                                        <strong>Gestionar Usuarios y Roles</strong>
+                                        <p>Agrega o cambia permisos del personal.</p>
+                                    </div>
+                                    <div class="settings-arrow">›</div>
+                                </div>
+                                <div class="settings-divider" style="background: #FCA5A5;"></div>
+                                <div class="settings-item" onclick="alert('Módulo de transportistas en desarrollo. ¡Próximamente!')">
+                                    <div class="settings-icon">🚚</div>
+                                    <div class="settings-content">
+                                        <strong>Catálogo de Transportadoras</strong>
+                                        <p>Activa o desactiva empresas aliadas.</p>
+                                    </div>
+                                    <div class="settings-arrow">›</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h3 class="settings-group-title">Seguridad</h3>
+                        <div class="settings-card">
+                            <div class="settings-item">
+                                <div class="settings-icon">👤</div>
+                                <div class="settings-content">
+                                    <strong>Cuenta Activa</strong>
+                                    <p id="ajustes-correo">micorreo@farmaciaschavez.com.bo</p>
+                                </div>
+                            </div>
+                            <div class="settings-divider"></div>
+                            <div class="settings-item">
+                                <div class="settings-icon">🔑</div>
+                                <div class="settings-content">
+                                    <strong>Cambiar Contraseña</strong>
+                                    <div style="display: flex; gap: 10px; margin-top: 10px; max-width: 300px;">
+                                        <input type="password" id="ajustes-new-pass" class="form-control" placeholder="Nueva contraseña" style="padding: 8px 15px;">
+                                        <button class="btn btn-primary" id="btn-cambiar-pass" style="padding: 8px 15px;">Actualizar</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="settings-divider"></div>
+                            <div class="settings-item" id="btn-logout-ajustes">
+                                <div class="settings-icon">🚪</div>
+                                <div class="settings-content">
+                                    <strong style="color: var(--btn-cancel); cursor: pointer;">Cerrar Sesión Segura</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DASHBOARD -->
+            <div id="view-dashboard" class="view-section">
+                <div class="dark-dashboard">
+                    <div class="page-header" style="margin-bottom: 20px;">
+                        <h1 class="page-title">Dashboard de Envíos</h1>
+                        <button class="btn btn-neon btn-sm" onclick="window.cargarDatosDashboard()">🔄 Actualizar Datos</button>
+                    </div>
+
+                    <div class="dark-card" style="padding: 15px 25px; margin-bottom: 15px; border-radius: 20px; overflow: visible; z-index: 10;">
+                        <div class="grid-4" style="gap: 15px;">
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label style="letter-spacing: 1px; font-size: 10px; font-weight: 800;">FILTRAR POR MES</label>
+                                <div class="custom-select-wrapper" id="wrap-mes">
+                                    <div class="custom-select-header"><span class="text">Todos los meses</span><span class="triangle">▼</span></div>
+                                    <div class="custom-select-body">
+                                        <input type="text" class="custom-select-search" placeholder="Buscar mes...">
+                                        <div class="custom-select-actions">
+                                            <button type="button" onclick="window.marcarTodosFiltro('list-mes', true)">Marcar todos</button>
+                                            <button type="button" onclick="window.marcarTodosFiltro('list-mes', false)">Desmarcar</button>
+                                        </div>
+                                        <div class="custom-select-list" id="list-mes"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label style="letter-spacing: 1px; font-size: 10px; font-weight: 800;">TRANSPORTE</label>
+                                <div class="custom-select-wrapper" id="wrap-transporte">
+                                    <div class="custom-select-header"><span class="text">Todas las empresas</span><span class="triangle">▼</span></div>
+                                    <div class="custom-select-body">
+                                        <input type="text" class="custom-select-search" placeholder="Buscar empresa...">
+                                        <div class="custom-select-actions">
+                                            <button type="button" onclick="window.marcarTodosFiltro('list-transporte', true)">Marcar todos</button>
+                                            <button type="button" onclick="window.marcarTodosFiltro('list-transporte', false)">Desmarcar</button>
+                                        </div>
+                                        <div class="custom-select-list" id="list-transporte"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label style="letter-spacing: 1px; font-size: 10px; font-weight: 800;">TIPO DE ENVÍO</label>
+                                <div class="custom-select-wrapper" id="wrap-tipo-envio">
+                                    <div class="custom-select-header"><span class="text">Todos los envíos</span><span class="triangle">▼</span></div>
+                                    <div class="custom-select-body">
+                                        <input type="text" class="custom-select-search" placeholder="Buscar tipo...">
+                                        <div class="custom-select-actions">
+                                            <button type="button" onclick="window.marcarTodosFiltro('list-tipo-envio', true)">Marcar todos</button>
+                                            <button type="button" onclick="window.marcarTodosFiltro('list-tipo-envio', false)">Desmarcar</button>
+                                        </div>
+                                        <div class="custom-select-list" id="list-tipo-envio"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label style="letter-spacing: 1px; font-size: 10px; font-weight: 800;">DESTINO</label>
+                                <div class="custom-select-wrapper" id="wrap-destino">
+                                    <div class="custom-select-header"><span class="text">Todas las ciudades</span><span class="triangle">▼</span></div>
+                                    <div class="custom-select-body">
+                                        <input type="text" class="custom-select-search" placeholder="Buscar ciudad...">
+                                        <div class="custom-select-actions">
+                                            <button type="button" onclick="window.marcarTodosFiltro('list-destino', true)">Marcar todos</button>
+                                            <button type="button" onclick="window.marcarTodosFiltro('list-destino', false)">Desmarcar</button>
+                                        </div>
+                                        <div class="custom-select-list" id="list-destino"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid-4" style="margin-bottom: 15px;">
+                        <div class="dark-card">
+                            <div class="kpi-icon-bg">📦</div>
+                            <div class="kpi-title">Envíos Totales</div>
+                            <div class="kpi-value" id="kpi-totales">0</div>
+                        </div>
+                        <div class="dark-card">
+                            <div class="kpi-icon-bg">✅</div>
+                            <div class="kpi-title" style="color: var(--dash-neon);">Completados</div>
+                            <div class="kpi-value" id="kpi-completados" style="color: var(--dash-neon);">0</div>
+                        </div>
+                        <div class="dark-card">
+                            <div class="kpi-icon-bg">🚚</div>
+                            <div class="kpi-title">En Camino</div>
+                            <div class="kpi-value" id="kpi-encamino">0</div>
+                        </div>
+                        <div class="dark-card">
+                            <div class="kpi-icon-bg">💰</div>
+                            <div class="kpi-title">Costo Total (Bs)</div>
+                            <div class="kpi-value" id="kpi-costo">0.00</div>
+                        </div>
+                    </div>
+
+                    <div class="grid-2">
+                        <div class="dark-card" style="padding: 20px;">
+                            <h3 style="margin-bottom: 15px; font-size: 13px; color: var(--dash-text-main); text-transform: uppercase; font-weight: 800; letter-spacing:1px;">Estado de Operación</h3>
+                            <div style="position: relative; width: 100%; height: 230px; display: flex; justify-content: center;">
+                                <canvas id="chartAnillo"></canvas>
+                            </div>
+                        </div>
+                        
+                        <div class="dark-card" style="padding: 20px;">
+                            <h3 style="margin-bottom: 15px; font-size: 13px; color: var(--dash-text-main); text-transform: uppercase; font-weight: 800; letter-spacing:1px;">Cant. Envíos por Transporte</h3>
+                            <div style="position: relative; width: 100%; height: 230px;">
+                                <canvas id="chartTransporte"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div> 
+            </div>
+
+            <!-- VISTA: MIS ENVÍOS -->
+            <div id="view-mis-envios" class="view-section active">
+                <div class="page-header">
+                    <h1 class="page-title">Envíos Activos</h1>
+                    <button class="btn btn-success" id="btnNuevoRegistro" style="width: 100%; max-width: 200px; font-size: 15px;">➕ Nueva Guía</button>
+                </div>
+                <div class="form-card">
+                    <div class="table-controls">
+                        <div>
+                            <label class="detalle-label" style="font-size: 11px; margin-bottom: 5px;">Mostrar filas</label>
+                            <select class="form-control" id="show-mis-envios" style="width: auto; padding: 8px 16px; border-radius: 12px;">
+                                <option value="10">10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                                <option value="100">100</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>↓ N° Guía</th>
+                                    <th>Origen</th>
+                                    <th>Destino</th>
+                                    <th>Transporte</th>
+                                    <th>Contenido</th>
+                                    <th>Fecha Registro</th>
+                                    <th>Estado</th>
+                                    <th>Opciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaMisEnviosBody"></tbody>
+                        </table>
+                    </div>
+                    <ul class="pagination" id="pag-mis-envios"></ul>
+                </div>
+            </div>
+
+            <div id="view-historico" class="view-section">
+                <h1 class="page-title" style="margin-bottom: 25px;">Histórico Completo</h1>
+                <div class="form-card">
+                    <div class="table-controls">
+                        <div>
+                            <label class="detalle-label" style="font-size: 11px; margin-bottom: 5px;">Mostrar</label>
+                            <select class="form-control" id="show-historico" style="padding: 10px 16px; border-radius: 12px;">
+                                <option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="detalle-label" style="font-size: 11px; margin-bottom: 5px;">Fecha Inicio</label>
+                            <input type="date" class="form-control" id="filtro-fecha-inicio" style="padding: 10px 16px; border-radius: 12px;">
+                        </div>
+                        <div>
+                            <label class="detalle-label" style="font-size: 11px; margin-bottom: 5px;">Fecha Final</label>
+                            <input type="date" class="form-control" id="filtro-fecha-fin" style="padding: 10px 16px; border-radius: 12px;">
+                        </div>
+                        <div style="display: flex; gap: 10px; margin-bottom: 2px;">
+                            <button class="btn btn-primary" id="btn-filtrar-historico" style="height: 42px; border-radius: 12px;">🔍 Filtrar</button>
+                            <button class="btn btn-success" id="btn-exportar-excel" style="height: 42px; border-radius: 12px;">📊 Descargar Excel</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table" id="tabla-historico">
+                            <thead>
+                                <tr><th>#</th><th>N° Guía</th><th>Fecha</th><th>Remitente</th><th>Destino</th><th>Transporte</th><th>Estado</th><th>Piezas</th></tr>
+                            </thead>
+                            <tbody id="tablaHistoricoBody"></tbody>
+                        </table>
+                    </div>
+                    <ul class="pagination" id="pag-historico"></ul>
+                </div>
+            </div>
+
+            <div id="view-auditoria" class="view-section">
+                <h1 class="page-title" style="margin-bottom: 25px;">🕵️‍♂️ Auditoría del Sistema</h1>
+                <div class="form-card">
+                    <div class="table-controls" style="justify-content: flex-end;">
+                        <div style="display: flex; gap: 12px;">
+                            <button class="btn" style="background:var(--bg-active); color:var(--bg-sidebar);" id="btn-actualizar-auditoria">🔄 Actualizar</button>
+                            <button class="btn btn-success" id="btn-exportar-auditoria">📊 Exportar Reporte</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Fecha y Hora</th>
+                                    <th>N° Guía</th>
+                                    <th>Usuario Editor</th>
+                                    <th>Acción</th>
+                                    <th>Columna</th>
+                                    <th>Valor Anterior</th>
+                                    <th>Valor Nuevo</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaAuditoriaBody"></tbody>
+                        </table>
+                    </div>
+                    <p style="font-size: 13px; color: var(--text-muted); font-weight: 700; margin-top: 15px; text-align: center;">Mostrando los últimos 200 registros de la base de datos.</p>
+                </div>
+            </div>
+
+            <!-- DETALLE DE GUÍA -->
+            <div id="view-detalle-guia" class="view-section">
+                <div class="form-card">
+                    <h2 style="margin-bottom: 30px; font-size: 28px; font-weight: 900; color: var(--text-dark);" id="det-titulo">Guía N° ...</h2>
+                    <div class="detalle-grid">
+                        <div>
+                            <div class="detalle-row"><div class="detalle-label">Destino:</div><div id="det-destinatario"></div></div>
+                            <div class="detalle-row"><div class="detalle-label">Fecha:</div><div id="det-fecha"></div></div>
+                            <div class="detalle-row"><div class="detalle-label">Estado:</div><div id="det-estado"></div></div>
+                            <div class="detalle-row"><div class="detalle-label">Origen:</div><div id="det-sucursal"></div></div>
+                            <div class="detalle-row"><div class="detalle-label">Transporte:</div><div id="det-transporte" style="font-weight: 700;"></div></div>
+                            <div class="detalle-row"><div class="detalle-label">Tipo Transp:</div><div id="det-tipo-transporte"></div></div>
+                            <div class="detalle-row"><div class="detalle-label">Tipo Envío:</div><div id="det-tipo-envio"></div></div>
+                            <div class="detalle-row"><div class="detalle-label">Empaque:</div><div id="det-tipo-empaque"></div></div>
+                            <div class="detalle-row"><div class="detalle-label">Cantidad:</div><div id="det-cantidad" style="font-weight: 800; font-size: 18px;"></div></div>
+                            <div class="detalle-row" style="margin-top: 20px; background: #FAFBFC; padding: 15px; border-radius: 16px; border: 1px solid var(--border-color);">
+                                <div class="detalle-label">Costo Total:</div>
+                                <div id="det-costo-total" style="font-weight: 900; color: var(--btn-success); font-size: 20px;"></div>
+                            </div>
+                            
+                            <div class="detalle-row" style="margin-top: 30px; flex-direction: column; gap: 8px;">
+                                <div class="detalle-label" style="width: 100%;">Observaciones Operativas:</div>
+                                <div id="det-observaciones" style="font-style: italic; color: var(--text-muted); background: rgba(255, 143, 0, 0.1); padding: 15px; border-radius: 16px; width: 100%; border-left: 4px solid #FF8F00;"></div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="detalle-row"><div class="detalle-label">Teléfono:</div><div id="det-telefono"></div></div>
+                            <div class="detalle-row"><div class="detalle-label">Dirección:</div><div id="det-direccion"></div></div>
+                            <div class="detalle-row"><div class="detalle-label">Enviado por:</div><div id="det-attn"></div></div>
+                            
+                            <!-- CONTENEDORES Y TRASPASOS -->
+                            <div class="detalle-row" style="background: #FAFBFC; padding: 15px; border-radius: 16px; margin-top: 15px; border: 1px solid var(--border-color);">
+                                <div class="detalle-label">N° Entrega:</div>
+                                <div style="display:flex; flex-direction:column; gap:8px; width: 100%;">
+                                    <span id="msg-pdf-entrega" class="pdf-detail-msg"></span>
+                                    <div id="det-entrega" style="word-break: break-all; font-weight: 700;"></div>
+                                    <div id="btn-descargar-pdf-entrega-container" style="margin-top: 5px;"></div>
+                                </div>
+                            </div>
+                            <div class="detalle-row" style="background: #FAFBFC; padding: 15px; border-radius: 16px; margin-top: 15px; border: 1px solid var(--border-color);">
+                                <div class="detalle-label">N° Traspaso:</div>
+                                <div style="display:flex; flex-direction:column; gap:8px; width: 100%;">
+                                    <span id="msg-pdf-traspaso" class="pdf-detail-msg"></span>
+                                    <div id="det-traspaso" style="word-break: break-all; font-weight: 700;"></div>
+                                    <div id="btn-descargar-pdf-traspaso-container" style="margin-top: 5px;"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="detalle-row" style="margin-top: 20px;"><div class="detalle-label">Contenido:</div><div id="det-descripcion"></div></div>
+                            
+                            <div class="detalle-row" style="margin-top: 25px; border-top: 2px dashed var(--border-color); padding-top: 20px;">
+                                <div class="detalle-label" style="color: var(--bg-sidebar);">Registro por:</div>
+                                <div id="det-creado-por" style="font-size: 13px; font-weight: 700; color: var(--text-muted);"></div>
+                            </div>
+                            <div class="detalle-row" id="row-modificado-por" style="margin-top: 10px;">
+                                <div class="detalle-label" style="color: var(--bg-sidebar);">Últ. Edición:</div>
+                                <div id="det-modificado-por" style="font-size: 13px; font-weight: 700; color: var(--text-muted);"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="detalle-qr-bar">
+                            <div class="qr-wrapper">
+                                <div class="qr-title">WhatsApp</div>
+                                <img id="det-qr" class="qr-img" src="" alt="QR Code WhatsApp" title="Escanear para enviar WhatsApp">
+                            </div>
+                            <div class="qr-wrapper">
+                                <div class="qr-title">Ubicación</div>
+                                <img id="det-qr-maps" class="qr-img" src="" alt="QR Code Google Maps" title="Escanear para ver ubicación">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-registro-guia" class="view-section">
+                <h1 class="page-title" id="titulo-form-registro" style="margin-bottom: 25px;">Crear Nueva Guía</h1>
+                
+                <form id="registroGuiaForm">
+                    <input type="hidden" id="editando_id">
+                    <div class="form-card">
+                        
+                        <div class="grid-2">
+                            <!-- inputs limitados estrictamente a numeros -->
+                            <div class="form-group"><label>Número de Guía Oficial *</label><input type="number" class="form-control" id="numero_guia" placeholder="Ej. 10050" required></div>
+                            <div class="form-group">
+                                <label>Ciudad de Destino *</label>
+                                <select class="form-control" id="destino" required>
+                                    <option value="">Seleccione destino</option><option value="Santa Cruz">Santa Cruz</option><option value="La Paz">La Paz</option><option value="Agregar Destino">Agregar Destino...</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>Empresa de Transporte *</label>
+                                <select class="form-control" id="transporte" required>
+                                    <option value="">Seleccione empresa</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Tipo de Transporte *</label>
+                                <select class="form-control" id="tipo_transporte" required>
+                                    <option value="">Seleccione tipo</option>
+                                    <option value="Courier">Courier</option>
+                                    <option value="Transportadora">Transportadora</option>
+                                    <option value="Agregar otro">Agregar otro...</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Tipo de Envío *</label>
+                                <select class="form-control" id="tipo_envio" required>
+                                    <option value="">Seleccione envío</option>
+                                    <option value="Terrestre">Terrestre</option>
+                                    <option value="Aéreo">Aéreo</option>
+                                    <option value="Agregar otro">Agregar otro...</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Dirección Específica</label>
+                                <select class="form-control" id="direccion">
+                                    <option value="">Seleccione una dirección</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Ubicación (Maps)</label>
+                                <input type="url" class="form-control" id="link_google_maps" placeholder="https://maps.app.goo.gl/...">
+                            </div>
+                            <div class="form-group"><label>Teléfono Contacto</label><input type="number" class="form-control" id="telefono" placeholder="Ej. 70012345"></div>
+                            
+                            <div class="form-group"><label>Enviado por</label><input type="text" class="form-control" id="attn" placeholder="Nombre de quien Envía"></div>
+                        </div>
+
+                        <h2 style="font-size: 20px; font-weight: 800; color: var(--text-dark); margin: 40px 0 20px 0; border-bottom: 2px solid var(--border-color); padding-bottom: 10px;">Paquetería y Documentos</h2>
+                        <div class="grid-3">
+                            <div class="form-group">
+                                <label>Tipo de Empaque</label>
+                                <select class="form-control" id="tipo_empaque">
+                                    <option value="CAJA">CAJA</option>
+                                    <option value="PAQUETE">PAQUETE</option>
+                                    <option value="DOCUMENTO">DOCUMENTO</option>
+                                    <option value="Agregar otro">Agregar otro...</option>
+                                </select>
+                            </div>
+                            <div class="form-group"><label>Cantidad de Bultos</label><input type="number" class="form-control calc-trigger" id="cantidad" value="1"></div>
+                            <div class="form-group"><label>Contenido</label><input type="text" class="form-control" id="descripcion_contenido" placeholder="Breve descripción de lo que envías"></div>
+                        </div>
+
+                        <h2 style="font-size: 20px; font-weight: 800; color: var(--text-dark); margin: 40px 0 20px 0; border-bottom: 2px solid var(--border-color); padding-bottom: 10px;">Cálculo de Tarifas</h2>
+                        <div class="grid-2" id="container-pesos">
+                            <div class="form-group">
+                                <label>Peso Físico (Kg)</label>
+                                <input type="number" step="0.01" class="form-control calc-trigger" id="peso_kg" value="0">
+                            </div>
+                            <div class="form-group">
+                                <label>Peso Volumétrico</label>
+                                <input type="number" step="0.01" class="form-control calc-trigger" id="peso_volumetrico" value="0">
+                            </div>
+                        </div>
+                        <div class="grid-2" style="background: #FAFBFC; padding: 25px; border-radius: 20px; border: 1px solid var(--border-color); margin-top: 20px;">
+                            <div class="form-group">
+                                <label>Recargos Adicionales (Bs)</label>
+                                <input type="number" step="0.01" class="form-control calc-trigger" id="precio_adicional" value="0">
+                            </div>
+                            <div class="form-group">
+                                <label style="color: var(--btn-success);">Costo Total (Bs)</label>
+                                <input type="text" class="form-control" id="costo_total" readonly style="font-weight: 900; color: var(--btn-success); background: #fff; font-size: 20px; border-color: var(--btn-success); box-shadow: 0 4px 10px rgba(28,188,236,0.1);">
+                            </div>
+                        </div>
+
+                        <div class="grid-2" style="margin-top: 35px;">
+                            <div class="form-group" style="background: transparent; padding: 20px; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); border: 1px solid var(--border-color);">
+                                <label style="color: var(--btn-primary);">N° de Contenedores / Entrega</label>
+                                <div class="input-with-btn">
+                                    <input type="number" class="form-control" id="input_entrega" placeholder="Presiona Enter para agregar más...">
+                                    <button type="button" class="btn btn-primary" id="btn_add_entrega" style="border-radius: 14px;">➕</button>
+                                </div>
+                                <div class="tag-container" id="list_entregas"></div>
+                                <div class="file-input-wrapper">
+                                    <span>📄 Respaldo PDF: </span>
+                                    <input type="file" id="file_pdf_entrega" accept="application/pdf">
+                                </div>
+                                <span id="alerta_pdf_entrega" class="pdf-alert"></span>
+                                <input type="hidden" id="numero_entrega">
+                                <input type="hidden" id="cant_entregas_pdf">
+                            </div>
+                            
+                            <div class="form-group" style="background: transparent; padding: 20px; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); border: 1px solid var(--border-color);">
+                                <label style="color: var(--btn-primary);">N° de Traspasos</label>
+                                <div class="input-with-btn">
+                                    <input type="number" class="form-control" id="input_traspaso" placeholder="Presiona Enter para agregar más...">
+                                    <button type="button" class="btn btn-primary" id="btn_add_traspaso" style="border-radius: 14px;">➕</button>
+                                </div>
+                                <div class="tag-container" id="list_traspasos"></div>
+                                <div class="file-input-wrapper">
+                                    <span>📄 Respaldo PDF: </span>
+                                    <input type="file" id="file_pdf_traspaso" accept="application/pdf">
+                                </div>
+                                <span id="alerta_pdf_traspaso" class="pdf-alert"></span>
+                                <input type="hidden" id="numero_traspaso">
+                                <input type="hidden" id="cant_traspasos_pdf">
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="width: 100%; margin-top: 25px;">
+                            <label>Observaciones de Despacho</label>
+                            <textarea class="form-control" id="observaciones" rows="3" placeholder="Deja algún comentario (opcional)..."></textarea>
+                        </div>
+
+                        <div class="form-group" style="width: 50%; margin-top: 15px;">
+                            <label>Sucursal Origen (Remitente)</label>
+                            <select class="form-control" id="origen">
+                                <option value="Santa Cruz">Santa Cruz</option>
+                                <option value="La Paz">La Paz</option>
+                                <option value="Agregar otro Origen">Agregar otro Origen...</option>
+                            </select>
+                        </div>
+                        
+                        <div style="display: flex; justify-content: flex-end; margin-top: 40px; border-top: 2px solid var(--border-color); padding-top: 30px;">
+                            <button type="submit" id="btn-guardar-guia" class="btn btn-primary" style="width: 100%; max-width: 300px; font-size: 16px; padding: 16px; border-radius: 50px;">Guardar Registro Oficial</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <nav class="mobile-bottom-nav">
+        <a href="#" class="nav-item active" data-target="view-mis-envios">
+            <span class="icon">📦</span><span class="label">Inicio</span>
+        </a>
+        <a href="#" class="nav-item" data-target="view-historico">
+            <span class="icon">📋</span><span class="label">Historial</span>
+        </a>
+        <a href="#" class="nav-item fab-button" id="btn-mobile-nuevo">
+            <div class="fab-inner"><span class="icon">➕</span></div>
+        </a>
+        <a href="#" class="nav-item" data-target="view-dashboard">
+            <span class="icon">📊</span><span class="label">Dashboard</span>
+        </a>
+        <a href="#" class="nav-item" data-target="view-ajustes">
+            <span class="icon">⚙️</span><span class="label">Ajustes</span>
+        </a>
+    </nav>
+
+    <div id="print-section">
+        <div class="print-container">
+            <div id="ticket-1"></div><div id="ticket-2"></div><div id="ticket-3"></div> 
+        </div>
+    </div>
+
+    <!-- EL TRUCO PARA VENCER LA CACHÉ DE VERCEL -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+    <script src="app.js?v=4.1"></script>
+</body>
+</html>
