@@ -140,7 +140,6 @@ async function handleSession(session) {
         const inputCargo = document.getElementById('ajustes-cargo');
         if(inputCargo) inputCargo.value = perfilUsuario.cargo || '';
         
-        // LIMPIADOR DE SUPABASE PARA TEMAS
         const temaCrudo = String(perfilUsuario.tema_interfaz || '').toLowerCase();
         let temaLimpio = 'claro';
         if (temaCrudo === 'oscuro') temaLimpio = 'oscuro';
@@ -149,7 +148,6 @@ async function handleSession(session) {
         if(elTema) elTema.value = temaLimpio;
         aplicarTemaVisual(temaLimpio);
 
-        // LIMPIADOR DE IMPRESIÓN
         const impCruda = String(perfilUsuario.preferencia_impresion || '').toLowerCase();
         let impLimpia = 'a4';
         if (impCruda.includes('etiqueta')) impLimpia = 'etiqueta';
@@ -223,7 +221,7 @@ async function guardarConfiguracionPerfil() {
 
         const datosActualizar = { id: userSession.user.id, nombre_completo: nombre, cargo: cargo, tema_interfaz: tema, preferencia_impresion: impresion, dias_alerta: dias, avatar_url: avatarUrlActual };
 
-        // SOLUCIÓN PARA GUARDADO PERMANENTE (upsert en lugar de update)
+        // SOLUCIÓN: Usamos UPSERT para que lo cree si es primera vez
         const { error } = await supabaseClient.from('perfiles_usuarios').upsert(datosActualizar);
         if (error) throw error;
 
@@ -559,6 +557,7 @@ function configurarNavegacion() {
     });
 }
 
+// CORRECCIÓN PARA EVENTOS INLINE
 window.toggleDropdown = function(e) {
     e.preventDefault(); e.stopPropagation();
     const btn = e.currentTarget; const menu = btn.nextElementSibling;
@@ -573,6 +572,101 @@ window.toggleDropdown = function(e) {
         }
     } else { menu.classList.remove('show'); menu.classList.remove('dropup'); }
 };
+
+window.removeTag = function(type, index) {
+    if (type === 'entrega') { entregasArray.splice(index, 1); renderTags('entrega'); }
+    else { traspasosArray.splice(index, 1); renderTags('traspaso'); }
+};
+
+window.cambiarPaginaMisEnvios = function(page) {
+    const guiasActivas = listaDeGuias.filter(g => (g.estado || '').toUpperCase() !== 'ELIMINADO'); 
+    const totalPages = Math.ceil(guiasActivas.length / itemsPerPageMisEnvios);
+    if (page < 1 || page > totalPages) return; currentPageMisEnvios = page; renderTablaMisEnvios();
+};
+
+window.cambiarPaginaHistorico = function(page) { currentPageHistorico = page; renderTablaHistorico(); };
+
+window.editarGuia = function(id) {
+    const guia = listaDeGuias.find(g => g.id === id); if(!guia) return;
+
+    const isOwner = userSession && guia.user_id === userSession.user.id;
+    const isAdmin = perfilUsuario && perfilUsuario.rol === 'Admin';
+    if(!isOwner && !isAdmin) { alert('🔒 Acción denegada: Solo el creador de la guía o el administrador general pueden editarla.'); return; }
+    if((guia.estado || '').toLowerCase() === 'completado') { alert('🔒 Acción denegada: Esta guía ya ha sido completada y no admite modificaciones.'); return; }
+
+    document.getElementById('editando_id').value = guia.id;
+    document.getElementById('numero_guia').value = guia.numero_guia || '';
+    
+    ensureOptionExists('destino', guia.empresa_nombre); ensureOptionExists('direccion', guia.direccion);
+    ensureOptionExists('transporte', guia.transporte); ensureOptionExists('tipo_empaque', guia.tipo_empaque);
+    ensureOptionExists('origen', guia.sucursal); ensureOptionExists('tipo_transporte', guia.tipo_transporte);
+    ensureOptionExists('tipo_envio', guia.tipo_envio);
+
+    document.getElementById('link_google_maps').value = guia.link_google_maps || '';
+    document.getElementById('telefono').value = guia.telefono || '';
+    document.getElementById('attn').value = guia.attn || '';
+    document.getElementById('tipo_empaque').value = guia.tipo_empaque || 'CAJA';
+    document.getElementById('cantidad').value = guia.cantidad || 1;
+    document.getElementById('descripcion_contenido').value = guia.descripcion_contenido || '';
+    document.getElementById('observaciones').value = guia.observaciones || '';
+    document.getElementById('origen').value = guia.sucursal || 'Santa Cruz';
+    document.getElementById('tipo_transporte').value = guia.tipo_transporte || '';
+    document.getElementById('tipo_envio').value = guia.tipo_envio || '';
+    document.getElementById('peso_kg').value = guia.peso_kg || 0;
+    document.getElementById('peso_volumetrico').value = guia.peso_volumetrico || 0;
+    document.getElementById('precio_adicional').value = guia.precio_adicional || 0;
+    document.getElementById('costo_total').value = guia.costo_total || 0;
+    document.getElementById('cant_entregas_pdf').value = guia.cant_entregas_pdf || 0;
+    document.getElementById('cant_traspasos_pdf').value = guia.cant_traspasos_pdf || 0;
+
+    entregasArray = guia.numero_entrega ? String(guia.numero_entrega).split(',').map(s => s.trim()).filter(s => s) : [];
+    traspasosArray = guia.numero_traspaso ? String(guia.numero_traspaso).split(',').map(s => s.trim()).filter(s => s) : [];
+    renderTags('entrega'); renderTags('traspaso');
+    
+    document.getElementById('alerta_pdf_entrega').style.display = 'none';
+    document.getElementById('alerta_pdf_traspaso').style.display = 'none';
+
+    aplicarReglasTransporte();
+    if(window.ejecutarCalculo) window.ejecutarCalculo();
+
+    document.getElementById('titulo-form-registro').innerText = 'Editar Guía N° ' + (guia.numero_guia || '');
+    document.getElementById('btn-guardar-guia').innerText = 'Actualizar Guía';
+    
+    switchView('view-registro-guia');
+};
+
+window.eliminarGuia = async function(id) {
+    const guia = listaDeGuias.find(g => g.id === id); if(!guia) return;
+    const isOwner = userSession && guia.user_id === userSession.user.id;
+    const isAdmin = perfilUsuario && perfilUsuario.rol === 'Admin';
+    if(!isOwner && !isAdmin) { alert('🔒 Acción denegada: Solo el creador de la guía o el administrador general pueden eliminarla.'); return; }
+    if((guia.estado || '').toLowerCase() === 'completado') { alert('🔒 Acción denegada: No se puede eliminar una guía que ya está completada.'); return; }
+    if(!confirm('¿Estás SEGURO de eliminar este registro? (Quedará en el Histórico para trazabilidad)')) return;
+    try {
+        const { error } = await supabaseClient.from('guias').update({ estado: 'Eliminado', modificado_por: userSession.user.email, fecha_modificacion: new Date().toISOString() }).eq('id', id);
+        if(error) throw error; 
+    } catch(err) { alert('Error: ' + err.message); }
+};
+
+window.marcarCompletado = async function(id) {
+    const guia = listaDeGuias.find(g => g.id === id); if(!guia) return;
+    if((guia.estado || '').toLowerCase() === 'completado') { alert('🔒 Acción denegada: La guía ya está completada.'); return; }
+    let textoObservacion = prompt("¿Deseas registrar alguna observación al recibir la guía? (Ej: 'Cajas rotas', 'Faltó mercancía').\n\nDeja el espacio en blanco y presiona Aceptar si todo llegó perfecto.\nPresiona Cancelar para abortar.", guia.observaciones || "");
+    if (textoObservacion === null) return; 
+    let obsFinal = guia.observaciones || '';
+    if (textoObservacion.trim() !== '') { if (obsFinal !== '' && obsFinal !== textoObservacion) { obsFinal = obsFinal + " | Recepción: " + textoObservacion; } else { obsFinal = textoObservacion; } }
+    try {
+        const { error } = await supabaseClient.from('guias').update({ estado: 'Completado', observaciones: obsFinal, modificado_por: userSession.user.email, fecha_modificacion: new Date().toISOString() }).eq('id', id);
+        if(error) throw error;
+    } catch(err) { alert('Error: ' + err.message); }
+};
+
+function ensureOptionExists(selectId, value) {
+    if(!value) return; const select = document.getElementById(selectId); if(!select) return;
+    let exists = false; for(let i=0; i<select.options.length; i++) { if(select.options[i].value === value) exists = true; }
+    if(!exists) { const opt = document.createElement('option'); opt.value = value; opt.text = value; select.add(opt, select.options[select.options.length - 1]); }
+    select.value = value;
+}
 
 function initCalculadoraTarifas() {
     const transporteSelect = document.getElementById('transporte');
@@ -636,11 +730,6 @@ function addTag(type) {
     }
 }
 
-window.removeTag = function(type, index) {
-    if (type === 'entrega') { entregasArray.splice(index, 1); renderTags('entrega'); }
-    else { traspasosArray.splice(index, 1); renderTags('traspaso'); }
-}
-
 function renderTags(type) {
     let array = type === 'entrega' ? entregasArray : traspasosArray;
     let container = document.getElementById(type === 'entrega' ? 'list_entregas' : 'list_traspasos');
@@ -650,7 +739,7 @@ function renderTags(type) {
     container.innerHTML = ''; 
     array.forEach((item, index) => {
         const div = document.createElement('div'); div.className = 'tag-item';
-        div.innerHTML = `<span>${item}</span><button type="button" class="btn-remove-tag" onclick="removeTag('${type}', ${index})">✕</button>`;
+        div.innerHTML = `<span>${item}</span><button type="button" class="btn-remove-tag" onclick="window.removeTag('${type}', ${index})">✕</button>`;
         container.appendChild(div);
     });
     hiddenInput.value = array.join(', ');
@@ -748,55 +837,6 @@ async function contarFilasEnPDF(file) {
     });
 }
 
-// ==========================================
-// MÓDULO 1: OBTENER DATOS (BLINDADO)
-// ==========================================
-async function cargarGuias() {
-    try {
-        const { data, error } = await supabaseClient.from('guias').select('*').order('fecha_registro', { ascending: false });
-        if (error) throw error;
-        listaDeGuias = data || []; 
-    } catch (error) { 
-        console.error('Error al cargar guias:', error);
-        listaDeGuias = []; 
-    } finally {
-        renderTablaMisEnvios(); 
-        renderTablaHistorico();
-        if (!alertasDeRetrasoMostradas && listaDeGuias.length > 0) { 
-            verificarRetrasos(listaDeGuias); 
-            alertasDeRetrasoMostradas = true; 
-        }
-    }
-}
-
-function initFiltrosYPaginacion() {
-    const shMisEnvios = document.getElementById('show-mis-envios');
-    if(shMisEnvios) shMisEnvios.addEventListener('change', (e) => { itemsPerPageMisEnvios = parseInt(e.target.value); currentPageMisEnvios = 1; renderTablaMisEnvios(); });
-    
-    const shHistorico = document.getElementById('show-historico');
-    if(shHistorico) shHistorico.addEventListener('change', (e) => { itemsPerPageHistorico = parseInt(e.target.value); currentPageHistorico = 1; renderTablaHistorico(); });
-    
-    const btnFiltrarHist = document.getElementById('btn-filtrar-historico');
-    if(btnFiltrarHist) btnFiltrarHist.addEventListener('click', () => { currentPageHistorico = 1; renderTablaHistorico(); });
-    
-    const btnExport = document.getElementById('btn-exportar-excel');
-    if(btnExport) btnExport.addEventListener('click', exportarExcel);
-}
-
-function generarPaginacionHTML(totalItems, currentPage, itemsPerPage, callbackName) {
-    const totalPages = Math.ceil(totalItems / itemsPerPage); if (totalPages <= 1) return '';
-    let html = `<li onclick="${callbackName}(${currentPage - 1})" class="${currentPage === 1 ? 'disabled' : ''}">«</li>`;
-    for (let i = 1; i <= totalPages; i++) { if (i === 1 || i === totalPages || (i >= currentPage - 2 && i <= currentPage + 2)) { html += `<li onclick="${callbackName}(${i})" class="${currentPage === i ? 'active' : ''}">${i}</li>`; } else if (i === currentPage - 3 || i === currentPage + 3) { html += `<li class="disabled">...</li>`; } }
-    html += `<li onclick="${callbackName}(${currentPage + 1})" class="${currentPage === totalPages ? 'disabled' : ''}">»</li>`;
-    return html;
-}
-
-window.cambiarPaginaMisEnvios = function(page) {
-    const guiasActivas = listaDeGuias.filter(g => (g.estado || '').toUpperCase() !== 'ELIMINADO'); 
-    const totalPages = Math.ceil(guiasActivas.length / itemsPerPageMisEnvios);
-    if (page < 1 || page > totalPages) return; currentPageMisEnvios = page; renderTablaMisEnvios();
-}
-
 function renderTablaMisEnvios() {
     try {
         const tbody = document.getElementById('tablaMisEnviosBody'); 
@@ -825,10 +865,18 @@ function renderTablaMisEnvios() {
             const canEdit = (userSession && guia.user_id === userSession.user.id) || (perfilUsuario && perfilUsuario.rol === 'Admin');
             
             let badgeEnvio = isCompletado ? '<span class="badge badge-success">Completado</span>' : '<span class="badge badge-warning badge-live">En Camino</span>';
+            
+            // CORRECCIÓN: EVENT.PREVENTDEFAULT() en los enlaces para evitar que la página salte
             let opcionesDesplegables = `<a href="#" class="btn-accion-ver" data-id="${guia.id}">👁 Ver Detalle</a>`;
-            if (isCompletado) { opcionesDesplegables += `<span style="padding: 8px 15px; color: #999; font-size: 12px; display: flex; align-items: center; gap: 8px; cursor: not-allowed; background: #f8f9fa;">🔒 Completado / Bloqueado</span>`; } 
-            else if (!canEdit) { opcionesDesplegables += `<a href="#" onclick="marcarCompletado('${guia.id}')">✅ Recibir y Completar</a>`; } 
-            else { opcionesDesplegables += `<a href="#" onclick="editarGuia('${guia.id}')">✏️ Editar</a><a href="#" onclick="eliminarGuia('${guia.id}')">🗑️ Eliminar</a><a href="#" onclick="marcarCompletado('${guia.id}')">✅ Marcar Completado</a>`; }
+            if (isCompletado) { 
+                opcionesDesplegables += `<span style="padding: 8px 15px; color: #999; font-size: 12px; display: flex; align-items: center; gap: 8px; cursor: not-allowed; background: #f8f9fa;">🔒 Completado / Bloqueado</span>`; 
+            } else if (!canEdit) { 
+                opcionesDesplegables += `<a href="#" onclick="event.preventDefault(); window.marcarCompletado('${guia.id}')">✅ Recibir y Completar</a>`; 
+            } else { 
+                opcionesDesplegables += `<a href="#" onclick="event.preventDefault(); window.editarGuia('${guia.id}')">✏️ Editar</a>
+                                         <a href="#" onclick="event.preventDefault(); window.eliminarGuia('${guia.id}')">🗑️ Eliminar</a>
+                                         <a href="#" onclick="event.preventDefault(); window.marcarCompletado('${guia.id}')">✅ Marcar Completado</a>`; 
+            }
 
             const tr = document.createElement('tr');
             tr.innerHTML = `
@@ -838,12 +886,12 @@ function renderTablaMisEnvios() {
                 <td style="white-space: nowrap;">
                     <div class="btn-group dropdown" style="margin-right: 8px;">
                         <button class="btn btn-info btn-sm btn-accion-ver" data-id="${guia.id}" title="Ver Detalle">👁</button>
-                        <button class="btn btn-info btn-sm" onclick="toggleDropdown(event)">▼</button>
+                        <button class="btn btn-info btn-sm" onclick="window.toggleDropdown(event)">▼</button>
                         <div class="dropdown-menu">${opcionesDesplegables}</div>
                     </div>
                     <div class="btn-group dropdown">
                         <button class="btn btn-danger btn-sm btn-accion-ver-pdf" data-id="${guia.id}" title="Imprimir Ticket">📄</button>
-                        <button class="btn btn-danger btn-sm" onclick="toggleDropdown(event)">▼</button>
+                        <button class="btn btn-danger btn-sm" onclick="window.toggleDropdown(event)">▼</button>
                         <div class="dropdown-menu" style="right: 0; left: auto; min-width: 160px;">
                             <a href="#" class="btn-accion-ver-pdf" data-id="${guia.id}">🖨️ Imprimir Documento</a>
                         </div>
@@ -866,52 +914,12 @@ function renderTablaMisEnvios() {
     }
 }
 
-window.cambiarPaginaHistorico = function(page) { currentPageHistorico = page; renderTablaHistorico(); }
-
-function filtrarHistorico() {
-    if (!Array.isArray(listaDeGuias)) return [];
-    let filtrados = [...listaDeGuias]; 
-    const inputInicio = document.getElementById('filtro-fecha-inicio');
-    const inputFin = document.getElementById('filtro-fecha-fin');
-    
-    if (inputInicio && inputInicio.value) filtrados = filtrados.filter(g => new Date(g.fecha_registro).getTime() >= new Date(inputInicio.value).getTime());
-    if (inputFin && inputFin.value) filtrados = filtrados.filter(g => new Date(g.fecha_registro).getTime() <= new Date(inputFin.value).getTime() + 86400000);
-    return filtrados;
-}
-
-function renderTablaHistorico() {
-    try {
-        const tbody = document.getElementById('tablaHistoricoBody'); 
-        if(!tbody) return;
-        
-        tbody.innerHTML = '';
-        const datosFiltrados = filtrarHistorico();
-        if (datosFiltrados.length === 0) { 
-            tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding: 25px; font-weight:bold;">No hay registros para este filtro.</td></tr>'; 
-            const pag = document.getElementById('pag-historico');
-            if(pag) pag.innerHTML = ''; 
-            return; 
-        }
-        
-        const start = (currentPageHistorico - 1) * itemsPerPageHistorico; const itemsAMostrar = datosFiltrados.slice(start, start + itemsPerPageHistorico);
-        itemsAMostrar.forEach((guia, index) => {
-            const numGuia = (guia.numero_guia != null && guia.numero_guia !== '') ? String(guia.numero_guia) : String(guia.id).substring(0, 8).toUpperCase();
-            
-            let badgeEnvio = '<span class="badge badge-warning badge-live">En Camino</span>';
-            if ((guia.estado || '').toUpperCase() === 'COMPLETADO') badgeEnvio = '<span class="badge badge-success">Completado</span>';
-            if ((guia.estado || '').toUpperCase() === 'ELIMINADO') badgeEnvio = '<span class="badge badge-danger">Eliminado</span>';
-
-            const tr = document.createElement('tr');
-            tr.innerHTML = `<td>${start + index + 1}</td><td><b>${numGuia}</b></td><td>${new Date(guia.fecha_registro).toLocaleString()}</td><td>Farmacias Chávez S.A.</td><td>${guia.sucursal} - ${guia.empresa_nombre}</td><td>${guia.transporte}</td><td>${badgeEnvio}</td><td>${guia.cantidad}</td>`;
-            tbody.appendChild(tr);
-        });
-        
-        const pag = document.getElementById('pag-historico');
-        if(pag) pag.innerHTML = generarPaginacionHTML(datosFiltrados.length, currentPageHistorico, itemsPerPageHistorico, 'cambiarPaginaHistorico');
-        
-    } catch (err) {
-        console.error("Error al renderizar el histórico:", err);
-    }
+function generarPaginacionHTML(totalItems, currentPage, itemsPerPage, callbackName) {
+    const totalPages = Math.ceil(totalItems / itemsPerPage); if (totalPages <= 1) return '';
+    let html = `<li onclick="window.${callbackName}(${currentPage - 1})" class="${currentPage === 1 ? 'disabled' : ''}">«</li>`;
+    for (let i = 1; i <= totalPages; i++) { if (i === 1 || i === totalPages || (i >= currentPage - 2 && i <= currentPage + 2)) { html += `<li onclick="window.${callbackName}(${i})" class="${currentPage === i ? 'active' : ''}">${i}</li>`; } else if (i === currentPage - 3 || i === currentPage + 3) { html += `<li class="disabled">...</li>`; } }
+    html += `<li onclick="window.${callbackName}(${currentPage + 1})" class="${currentPage === totalPages ? 'disabled' : ''}">»</li>`;
+    return html;
 }
 
 function initRegistroFormListeners() {
@@ -977,150 +985,80 @@ async function manejarEnvioGuia(e) {
     } catch (error) { alert('Ocurrió un error: ' + error.message); } finally { btnSubmit.innerText = originalText; btnSubmit.disabled = false; }
 }
 
-function mostrarDetalle(idGuia) {
-    const guia = listaDeGuias.find(g => g.id === idGuia); if(!guia) return;
-    
-    const setText = (id, text) => { const el = document.getElementById(id); if(el) el.innerText = text; };
-    const setHTML = (id, html) => { const el = document.getElementById(id); if(el) el.innerHTML = html; };
-    
-    const numGuia = (guia.numero_guia != null && guia.numero_guia !== '') ? String(guia.numero_guia) : String(guia.id).substring(0, 8).toUpperCase();
-    
-    setText('det-titulo', `Guía N° ${numGuia}`);
-    setText('det-destinatario', guia.empresa_nombre || '-'); 
-    setText('det-fecha', new Date(guia.fecha_registro).toLocaleString());
-    setText('det-sucursal', guia.sucursal || '-'); 
-    setHTML('det-estado', (guia.estado || '').toUpperCase() === 'COMPLETADO' ? '<span class="badge badge-success">Completado</span>' : ((guia.estado || '').toUpperCase() === 'ELIMINADO' ? '<span class="badge badge-danger">Eliminado</span>' : '<span class="badge badge-warning badge-live">En Camino</span>'));
-    setText('det-transporte', guia.transporte || '-'); 
-    setText('det-tipo-transporte', guia.tipo_transporte || '-'); 
-    setText('det-tipo-envio', guia.tipo_envio || '-'); 
-    setText('det-telefono', guia.telefono || '-'); 
-    setText('det-direccion', guia.direccion || '-'); 
-    setText('det-tipo-empaque', guia.tipo_empaque || '-'); 
-    setText('det-cantidad', guia.cantidad || '-'); 
-    setText('det-costo-total', guia.costo_total ? `${guia.costo_total} Bs` : '-'); 
-    setText('det-observaciones', guia.observaciones || '-'); 
-    setText('det-attn', guia.attn || '-'); 
-    setText('det-descripcion', guia.descripcion_contenido || '-');
+window.editarGuia = function(id) {
+    const guia = listaDeGuias.find(g => g.id === id); if(!guia) return;
 
-    // RESTAURACIÓN DE LAS ETIQUETAS "REVISAR CONTENEDORES"
-    const elMsgEntrega = document.getElementById('msg-pdf-entrega');
-    if(elMsgEntrega) {
-        if(guia.cant_entregas_pdf > 0) {
-            elMsgEntrega.innerText = `Revisar ${guia.cant_entregas_pdf} Contenedores`;
-            elMsgEntrega.style.display = 'block';
-        } else { elMsgEntrega.style.display = 'none'; }
-    }
-    setText('det-entrega', guia.numero_entrega || '-');
+    const isOwner = userSession && guia.user_id === userSession.user.id;
+    const isAdmin = perfilUsuario && perfilUsuario.rol === 'Admin';
+    if(!isOwner && !isAdmin) { alert('🔒 Acción denegada: Solo el creador de la guía o el administrador general pueden editarla.'); return; }
+    if((guia.estado || '').toLowerCase() === 'completado') { alert('🔒 Acción denegada: Esta guía ya ha sido completada y no admite modificaciones.'); return; }
 
-    const elMsgTraspaso = document.getElementById('msg-pdf-traspaso');
-    if(elMsgTraspaso) {
-        if(guia.cant_traspasos_pdf > 0) {
-            elMsgTraspaso.innerText = `Revisar ${guia.cant_traspasos_pdf} Traspasos`;
-            elMsgTraspaso.style.display = 'block';
-        } else { elMsgTraspaso.style.display = 'none'; }
-    }
-    setText('det-traspaso', guia.numero_traspaso || '-');
-
-    const btnContainerEntrega = document.getElementById('btn-descargar-pdf-entrega-container');
-    if(btnContainerEntrega) btnContainerEntrega.innerHTML = guia.pdf_entrega ? `<a href="${guia.pdf_entrega}" target="_blank" class="btn btn-primary btn-sm">📥 Descargar PDF Entrega</a>` : '';
+    document.getElementById('editando_id').value = guia.id;
+    document.getElementById('numero_guia').value = guia.numero_guia || '';
     
-    const btnContainerTraspaso = document.getElementById('btn-descargar-pdf-traspaso-container');
-    if(btnContainerTraspaso) btnContainerTraspaso.innerHTML = guia.pdf_traspaso ? `<a href="${guia.pdf_traspaso}" target="_blank" class="btn btn-primary btn-sm">📥 Descargar PDF Traspaso</a>` : '';
+    ensureOptionExists('destino', guia.empresa_nombre); ensureOptionExists('direccion', guia.direccion);
+    ensureOptionExists('transporte', guia.transporte); ensureOptionExists('tipo_empaque', guia.tipo_empaque);
+    ensureOptionExists('origen', guia.sucursal); ensureOptionExists('tipo_transporte', guia.tipo_transporte);
+    ensureOptionExists('tipo_envio', guia.tipo_envio);
 
-    const fechaCreacion = guia.fecha_registro ? new Date(guia.fecha_registro).toLocaleString() : '';
-    setText('det-creado-por', fechaCreacion ? `${guia.creado_por || 'Sistema'} (${fechaCreacion})` : '-');
-    
-    const rowModificado = document.getElementById('row-modificado-por');
-    if(rowModificado) {
-        if (guia.modificado_por) { setText('det-modificado-por', `${guia.modificado_por} (${new Date(guia.fecha_modificacion).toLocaleString()})`); rowModificado.style.display = ''; } 
-        else { rowModificado.style.display = 'none'; }
-    }
+    document.getElementById('link_google_maps').value = guia.link_google_maps || '';
+    document.getElementById('telefono').value = guia.telefono || '';
+    document.getElementById('attn').value = guia.attn || '';
+    document.getElementById('tipo_empaque').value = guia.tipo_empaque || 'CAJA';
+    document.getElementById('cantidad').value = guia.cantidad || 1;
+    document.getElementById('descripcion_contenido').value = guia.descripcion_contenido || '';
+    document.getElementById('observaciones').value = guia.observaciones || '';
+    document.getElementById('origen').value = guia.sucursal || 'Santa Cruz';
+    document.getElementById('tipo_transporte').value = guia.tipo_transporte || '';
+    document.getElementById('tipo_envio').value = guia.tipo_envio || '';
+    document.getElementById('peso_kg').value = guia.peso_kg || 0;
+    document.getElementById('peso_volumetrico').value = guia.peso_volumetrico || 0;
+    document.getElementById('precio_adicional').value = guia.precio_adicional || 0;
+    document.getElementById('costo_total').value = guia.costo_total || 0;
+    document.getElementById('cant_entregas_pdf').value = guia.cant_entregas_pdf || 0;
+    document.getElementById('cant_traspasos_pdf').value = guia.cant_traspasos_pdf || 0;
 
-    let waPhone = (guia.telefono || '').replace(/\D/g, ''); if (waPhone.length > 0 && waPhone.length <= 8) waPhone = '591' + waPhone;
+    entregasArray = guia.numero_entrega ? String(guia.numero_entrega).split(',').map(s => s.trim()).filter(s => s) : [];
+    traspasosArray = guia.numero_traspaso ? String(guia.numero_traspaso).split(',').map(s => s.trim()).filter(s => s) : [];
+    renderTags('entrega'); renderTags('traspaso');
     
-    const detQr = document.getElementById('det-qr');
-    if(detQr) detQr.src = waPhone.length > 0 ? `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent('https://wa.me/' + waPhone)}` : 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=SinTelefono';
-    
-    const detQrMaps = document.getElementById('det-qr-maps');
-    if(detQrMaps) detQrMaps.src = (guia.link_google_maps && guia.link_google_maps.trim() !== '') ? `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(guia.link_google_maps)}` : 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=SinUbicacion';
-    
-    switchView('view-detalle-guia');
-}
+    const aE = document.getElementById('alerta_pdf_entrega'); if(aE) aE.style.display = 'none';
+    const aT = document.getElementById('alerta_pdf_traspaso'); if(aT) aT.style.display = 'none';
 
-function generarTemplateTicket(guia) {
-    const numGuia = (guia.numero_guia != null && guia.numero_guia !== '') ? String(guia.numero_guia) : String(guia.id).substring(0, 8).toUpperCase();
-    const fecha = new Date(guia.fecha_registro).toLocaleDateString();
-    let costoFormat = guia.costo_total ? `${guia.costo_total} Bs` : '-';
+    aplicarReglasTransporte();
+    if(window.ejecutarCalculo) window.ejecutarCalculo();
 
-    let waPhone = (guia.telefono || '').replace(/\D/g, ''); if (waPhone.length > 0 && waPhone.length <= 8) waPhone = '591' + waPhone;
-    let urlQRPrint = waPhone.length > 0 ? `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent('https://wa.me/' + waPhone)}` : 'https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=SinTelefono';
-    let urlQRMapsPrint = (guia.link_google_maps && guia.link_google_maps.trim() !== '') ? `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(guia.link_google_maps)}` : 'https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=SinUbicacion';
-
-    let arrE = guia.numero_entrega ? String(guia.numero_entrega).split(',').map(s => s.trim()).filter(s => s) : [];
-    let prevE = arrE.slice(0, 3).join(', ') + (arrE.length > 3 ? '...' : '');
-    let textoEntrega = guia.cant_entregas_pdf > 0 ? (prevE ? `${prevE} (Revisar ${guia.cant_entregas_pdf} Contenedores)` : `Revisar ${guia.cant_entregas_pdf} Contenedores`) : (prevE || '-');
-
-    return `
-        <div class="print-ticket">
-            <div class="print-header-top"><img src="logo%20chavez%203.png" alt="Farmacias Chávez" style="max-width: 110px; display: inline-block;"></div>
-            <div class="print-section-header">REMITENTE</div>
-            <div class="print-section-body"><p><b>ORIGEN:</b> ${guia.sucursal}</p></div>
-            <div class="print-section-header">DESTINATARIO</div>
-            <div class="print-section-body">
-                <p><b>DESTINO:</b> ${guia.empresa_nombre}</p><p><b>TELÉFONO:</b> ${guia.telefono || '-'}</p>
-                <p><b>ATTN:</b> ${guia.attn || '-'}</p><p><b>DIRECCIÓN:</b> ${guia.direccion || '-'}</p>
-            </div>
-            <div class="print-section-header">GUÍA DE ENVÍO</div>
-            <div class="print-section-body">
-                <div class="print-flex-row">
-                    <div style="flex: 1;">
-                        <p><b>NRO GUÍA:</b> ${numGuia}</p><p><b>FECHA:</b> ${fecha}</p>
-                        <p><b>TRANSPORTE:</b> ${guia.transporte || '-'}</p><p><b>N° ENTREGA:</b> ${textoEntrega}</p>
-                        <p><b>COSTO TOTAL:</b> ${costoFormat}</p>
-                    </div>
-                    <div class="print-qr-container">
-                        <div style="text-align: center;"><img src="${urlQRPrint}" class="print-qr-img" alt="QR WhatsApp"><div style="font-size: 8px; font-weight: bold;">WhatsApp</div></div>
-                        <div style="text-align: center;"><img src="${urlQRMapsPrint}" class="print-qr-img" alt="QR Maps"><div style="font-size: 8px; font-weight: bold;">📍 MAPS</div></div>
-                    </div>
-                </div>
-            </div>
-            <div class="print-section-header">DETALLE ENVÍO</div>
-            <div style="padding: 5px 10px;">
-                <table class="print-table">
-                    <thead><tr><th>CANT.</th><th>TIPO</th><th>DESCRIPCIÓN</th></tr></thead>
-                    <tbody><tr><td>${guia.cantidad}</td><td>${guia.tipo_empaque}</td><td>${guia.descripcion_contenido || 'S/D'}</td></tr></tbody>
-                </table>
-            </div>
-            <div class="print-footer"><div style="border-top: 1px solid #000; padding-top: 3px; display: inline-block; width: 60%; margin-top: 15px;"><b>FIRMA RESPONSABLE</b></div></div>
-        </div>
-    `;
-}
-
-function esperarImagenes(contenedor) {
-    const imgs = Array.from(contenedor.querySelectorAll('img'));
-    const promesas = imgs.map(img => new Promise(resolve => { if (img.complete && img.naturalWidth !== 0) return resolve(); img.onload  = () => resolve(); img.onerror = () => resolve(); }));
-    return Promise.race([Promise.all(promesas), new Promise(resolve => setTimeout(resolve, 6000))]);
-}
-
-async function imprimirGuia(idGuia) {
-    const guia = listaDeGuias.find(g => g.id === idGuia); if (!guia) return;
-    ajustarFormatoImpresion(); 
+    document.getElementById('titulo-form-registro').innerText = 'Editar Guía N° ' + (guia.numero_guia || '');
+    document.getElementById('btn-guardar-guia').innerText = 'Actualizar Guía';
     
-    const numGuia = (guia.numero_guia != null && guia.numero_guia !== '') ? String(guia.numero_guia) : String(guia.id).substring(0, 8).toUpperCase();
-    const originalTitle = document.title; document.title = `Guia_Envio_${numGuia}`;
-    
-    const template = generarTemplateTicket(guia);
-    
-    const t1 = document.getElementById('ticket-1'); if(t1) t1.innerHTML = template;
-    const t2 = document.getElementById('ticket-2'); if(t2) t2.innerHTML = template;
-    const t3 = document.getElementById('ticket-3'); if(t3) t3.innerHTML = template;
-    
-    const pSec = document.getElementById('print-section');
-    if(pSec) {
-        await esperarImagenes(pSec);
-        setTimeout(() => { window.print(); document.title = originalTitle; }, 800);
-    }
-}
+    switchView('view-registro-guia');
+};
+
+window.eliminarGuia = async function(id) {
+    const guia = listaDeGuias.find(g => g.id === id); if(!guia) return;
+    const isOwner = userSession && guia.user_id === userSession.user.id;
+    const isAdmin = perfilUsuario && perfilUsuario.rol === 'Admin';
+    if(!isOwner && !isAdmin) { alert('🔒 Acción denegada: Solo el creador de la guía o el administrador general pueden eliminarla.'); return; }
+    if((guia.estado || '').toLowerCase() === 'completado') { alert('🔒 Acción denegada: No se puede eliminar una guía que ya está completada.'); return; }
+    if(!confirm('¿Estás SEGURO de eliminar este registro? (Quedará en el Histórico para trazabilidad)')) return;
+    try {
+        const { error } = await supabaseClient.from('guias').update({ estado: 'Eliminado', modificado_por: userSession.user.email, fecha_modificacion: new Date().toISOString() }).eq('id', id);
+        if(error) throw error; 
+    } catch(err) { alert('Error: ' + err.message); }
+};
+
+window.marcarCompletado = async function(id) {
+    const guia = listaDeGuias.find(g => g.id === id); if(!guia) return;
+    if((guia.estado || '').toLowerCase() === 'completado') { alert('🔒 Acción denegada: La guía ya está completada.'); return; }
+    let textoObservacion = prompt("¿Deseas registrar alguna observación al recibir la guía? (Ej: 'Cajas rotas', 'Faltó mercancía').\n\nDeja el espacio en blanco y presiona Aceptar si todo llegó perfecto.\nPresiona Cancelar para abortar.", guia.observaciones || "");
+    if (textoObservacion === null) return; 
+    let obsFinal = guia.observaciones || '';
+    if (textoObservacion.trim() !== '') { if (obsFinal !== '' && obsFinal !== textoObservacion) { obsFinal = obsFinal + " | Recepción: " + textoObservacion; } else { obsFinal = textoObservacion; } }
+    try {
+        const { error } = await supabaseClient.from('guias').update({ estado: 'Completado', observaciones: obsFinal, modificado_por: userSession.user.email, fecha_modificacion: new Date().toISOString() }).eq('id', id);
+        if(error) throw error;
+    } catch(err) { alert('Error: ' + err.message); }
+};
 
 // DASHBOARD LÓGICA
 (function() {
