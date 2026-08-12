@@ -98,7 +98,7 @@ async function handleSession(session) {
     if (session) {
         if(overlay) overlay.style.display = 'none';
         
-        // 1. Obtener perfil ULTRA SEGURO (Evita el choque si la fila no existe)
+        // 1. Obtener perfil SEGURO (Evita choque si fila no existe)
         let perfil = null;
         try {
             const { data, error } = await supabaseClient
@@ -106,7 +106,6 @@ async function handleSession(session) {
                 .select('*, proveedores_transporte(nombre_empresa)')
                 .eq('id', session.user.id)
                 .maybeSingle(); 
-            
             if (data) perfil = data;
         } catch (e) { console.warn("Aviso: El usuario aún no tiene fila en perfiles_usuarios."); }
             
@@ -120,14 +119,14 @@ async function handleSession(session) {
             else if (rolNormalizado === 'transportista') perfilUsuario.rol = 'Transportista';
         }
 
-        // 3. Poblar la vista de Ajustes y Perfil
+        // 3. Poblar Vistas
         const elEmail = document.getElementById('user-email-display');
         if(elEmail) elEmail.innerText = session.user.email;
         
         const panelAjustesCorreo = document.getElementById('ajustes-correo');
         if (panelAjustesCorreo) panelAjustesCorreo.innerText = session.user.email;
         
-        // Generador robusto de avatar inicial
+        // Avatar Limpio
         const primeraLetra = session.user.email.charAt(0).toUpperCase();
         const avatarDefault = `https://ui-avatars.com/api/?name=${primeraLetra}&background=1CBCEC&color=fff&rounded=true`;
         
@@ -145,19 +144,31 @@ async function handleSession(session) {
         const inputCargo = document.getElementById('ajustes-cargo');
         if(inputCargo) inputCargo.value = perfilUsuario.cargo || '';
         
-        // FORZAR TEMA CLARO POR DEFECTO
-        const temaBase = perfilUsuario.tema_interfaz || 'claro';
-        const elTema = document.getElementById('ajustes-tema');
-        if(elTema) elTema.value = temaBase;
-        aplicarTemaVisual(temaBase);
-
-        const elImpresion = document.getElementById('ajustes-impresion');
-        if(elImpresion) elImpresion.value = perfilUsuario.preferencia_impresion || 'ticket';
+        // LIMPIADOR INTELIGENTE DE ERRORES DE SUPABASE PARA TEMAS
+        const temaCrudo = String(perfilUsuario.tema_interfaz || 'claro').toLowerCase();
+        let temaLimpio = 'claro';
+        if (temaCrudo.includes('oscuro')) temaLimpio = 'oscuro';
+        else if (temaCrudo.includes('sistema')) temaLimpio = 'sistema';
         
-        const elDias = document.getElementById('ajustes-dias');
-        if(elDias) elDias.value = perfilUsuario.dias_alerta || 5;
+        const elTema = document.getElementById('ajustes-tema');
+        if(elTema) elTema.value = temaLimpio;
+        aplicarTemaVisual(temaLimpio);
 
-        // 4. Habilitar la Bóveda de Administración y Auditoría si es Admin
+        // LIMPIADOR DE IMPRESIÓN
+        const impCruda = String(perfilUsuario.preferencia_impresion || 'ticket').toLowerCase();
+        let impLimpia = 'ticket';
+        if (impCruda.includes('etiqueta')) impLimpia = 'etiqueta';
+        else if (impCruda.includes('a4')) impLimpia = 'a4';
+        
+        const elImpresion = document.getElementById('ajustes-impresion');
+        if(elImpresion) elImpresion.value = impLimpia;
+        
+        // LIMPIADOR DE ALERTA DÍAS (Saca solo el número)
+        let diasLimpios = parseInt(String(perfilUsuario.dias_alerta).replace(/\D/g, '')) || 5;
+        const elDias = document.getElementById('ajustes-dias');
+        if(elDias) elDias.value = diasLimpios;
+
+        // 4. Bóveda
         const menuAuditoria = document.getElementById('menu-auditoria');
         const bovedaAdmin = document.getElementById('panel-boveda-admin');
         
@@ -187,9 +198,6 @@ async function handleSession(session) {
         
         alertasDeRetrasoMostradas = false;
         perfilUsuario = null;
-        
-        const menuAuditoria = document.getElementById('menu-auditoria');
-        if(menuAuditoria) menuAuditoria.style.display = 'none';
     }
 }
 
@@ -246,7 +254,7 @@ async function guardarConfiguracionPerfil() {
         alert('¡Configuración guardada exitosamente!');
     } catch (error) {
         console.error(error);
-        alert('Error al guardar: ' + error.message + '\n\n*Asegúrate de haber creado las columnas en Supabase y el bucket "avatars" de forma pública.');
+        alert('Error al guardar: ' + error.message);
     } finally {
         btn.innerText = '💾 Guardar Perfil'; btn.disabled = false;
     }
@@ -274,15 +282,17 @@ function aplicarTemaVisual(tema) {
             document.body.classList.remove('dark-mode');
         }
     } else {
-        // Por defecto: Claro
         document.body.classList.remove('dark-mode');
     }
 }
 
 function ajustarFormatoImpresion() {
-    const preferencia = perfilUsuario ? (perfilUsuario.preferencia_impresion || 'ticket') : 'ticket';
-    let styleTag = document.getElementById('dynamic-print-style');
+    const impCruda = String(perfilUsuario.preferencia_impresion || 'ticket').toLowerCase();
+    let preferencia = 'ticket';
+    if (impCruda.includes('etiqueta')) preferencia = 'etiqueta';
+    else if (impCruda.includes('a4')) preferencia = 'a4';
     
+    let styleTag = document.getElementById('dynamic-print-style');
     if (!styleTag) {
         styleTag = document.createElement('style');
         styleTag.id = 'dynamic-print-style';
@@ -313,7 +323,7 @@ async function cargarAuditoria() {
             .limit(200); 
 
         if (error) throw error;
-        listaAuditoria = data;
+        listaAuditoria = data || [];
         renderTablaAuditoria();
         
         if(btn) btn.innerText = '🔄 Actualizar';
@@ -423,7 +433,9 @@ function mostrarNotificacion(titulo, cuerpo) {
 function verificarRetrasos(guias) {
     const hoy = new Date();
     let cantidadRetrasadas = 0;
-    const limiteDias = perfilUsuario ? (perfilUsuario.dias_alerta || 5) : 5;
+    
+    // Extracción limpia de la alerta de días
+    const limiteDias = perfilUsuario ? (parseInt(String(perfilUsuario.dias_alerta).replace(/\D/g, '')) || 5) : 5;
 
     guias.forEach(guia => {
         const estadoGuia = (guia.estado || '').toLowerCase();
@@ -525,7 +537,7 @@ function configurarNavegacion() {
         if(btnCancelar) btnCancelar.style.display = (targetId === 'view-registro-guia') ? 'block' : 'none';
         
         if (window.innerWidth <= 768) {
-            sidebar.classList.remove('open');
+            if(sidebar) sidebar.classList.remove('open');
             if (mobileOverlay) mobileOverlay.classList.remove('show');
         }
     };
@@ -775,14 +787,26 @@ async function contarFilasEnPDF(file) {
     });
 }
 
+// ==========================================
+// MÓDULO 1: OBTENER DATOS Y PREVENIR CRASH
+// ==========================================
 async function cargarGuias() {
     try {
         const { data, error } = await supabaseClient.from('guias').select('*').order('fecha_registro', { ascending: false });
         if (error) throw error;
-        listaDeGuias = data; 
-        renderTablaMisEnvios(); renderTablaHistorico();
-        if (!alertasDeRetrasoMostradas) { verificarRetrasos(listaDeGuias); alertasDeRetrasoMostradas = true; }
-    } catch (error) { console.error('Error al cargar:', error); }
+        listaDeGuias = data || []; 
+    } catch (error) { 
+        console.error('Error al cargar:', error);
+        listaDeGuias = []; 
+    } finally {
+        // Ejecutamos aunque haya fallado para no dejar la UI rota
+        renderTablaMisEnvios(); 
+        renderTablaHistorico();
+        if (!alertasDeRetrasoMostradas && listaDeGuias.length > 0) { 
+            verificarRetrasos(listaDeGuias); 
+            alertasDeRetrasoMostradas = true; 
+        }
+    }
 }
 
 function initFiltrosYPaginacion() {
@@ -808,7 +832,8 @@ function generarPaginacionHTML(totalItems, currentPage, itemsPerPage, callbackNa
 }
 
 window.cambiarPaginaMisEnvios = function(page) {
-    const guiasActivas = listaDeGuias.filter(g => g.estado !== 'Eliminado'); const totalPages = Math.ceil(guiasActivas.length / itemsPerPageMisEnvios);
+    const guiasActivas = listaDeGuias.filter(g => (g.estado || '').toUpperCase() !== 'ELIMINADO'); 
+    const totalPages = Math.ceil(guiasActivas.length / itemsPerPageMisEnvios);
     if (page < 1 || page > totalPages) return; currentPageMisEnvios = page; renderTablaMisEnvios();
 }
 
@@ -817,7 +842,10 @@ function renderTablaMisEnvios() {
     if(!tbody) return;
     
     tbody.innerHTML = '';
-    const guiasActivas = listaDeGuias.filter(g => g.estado !== 'Eliminado');
+    
+    // Comparación robusta contra errores
+    const guiasActivas = listaDeGuias.filter(g => (g.estado || '').toUpperCase() !== 'ELIMINADO');
+    
     if (guiasActivas.length === 0) { 
         tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">No hay guías activas para mostrar.</td></tr>'; 
         const pag = document.getElementById('pag-mis-envios');
@@ -825,11 +853,14 @@ function renderTablaMisEnvios() {
         return; 
     }
     
-    const start = (currentPageMisEnvios - 1) * itemsPerPageMisEnvios; const itemsAMostrar = guiasActivas.slice(start, start + itemsPerPageMisEnvios);
+    const start = (currentPageMisEnvios - 1) * itemsPerPageMisEnvios; 
+    const itemsAMostrar = guiasActivas.slice(start, start + itemsPerPageMisEnvios);
 
     itemsAMostrar.forEach((guia) => {
-        const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
-        const estadoGuia = (guia.estado || '').toLowerCase(); const isCompletado = estadoGuia === 'completado';
+        // CORRECCIÓN VITAL: String() envuelve el ID numérico para que .substring no rompa el sistema
+        const numGuia = guia.numero_guia || String(guia.id).substring(0, 8).toUpperCase();
+        const estadoGuia = (guia.estado || '').toLowerCase(); 
+        const isCompletado = estadoGuia === 'completado';
         const canEdit = (userSession && guia.user_id === userSession.user.id) || (perfilUsuario && perfilUsuario.rol === 'Admin');
         
         let badgeEnvio = isCompletado ? '<span class="badge badge-success">Completado</span>' : '<span class="badge badge-warning badge-live">En Camino</span>';
@@ -895,7 +926,8 @@ function renderTablaHistorico() {
     
     const start = (currentPageHistorico - 1) * itemsPerPageHistorico; const itemsAMostrar = datosFiltrados.slice(start, start + itemsPerPageHistorico);
     itemsAMostrar.forEach((guia, index) => {
-        const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
+        // CORRECCIÓN VITAL AQUÍ TAMBIÉN
+        const numGuia = guia.numero_guia || String(guia.id).substring(0, 8).toUpperCase();
         let badgeEnvio = '<span class="badge badge-warning badge-live">En Camino</span>';
         if (guia.estado === 'Completado') badgeEnvio = '<span class="badge badge-success">Completado</span>';
         if (guia.estado === 'Eliminado') badgeEnvio = '<span class="badge badge-danger">Eliminado</span>';
@@ -978,11 +1010,12 @@ function mostrarDetalle(idGuia) {
     const setText = (id, text) => { const el = document.getElementById(id); if(el) el.innerText = text; };
     const setHTML = (id, html) => { const el = document.getElementById(id); if(el) el.innerHTML = html; };
     
-    setText('det-titulo', `Guía N° ${guia.numero_guia || guia.id.substring(0, 8).toUpperCase()}`);
+    // CORRECCIÓN VITAL AQUÍ TAMBIÉN
+    setText('det-titulo', `Guía N° ${guia.numero_guia || String(guia.id).substring(0, 8).toUpperCase()}`);
     setText('det-destinatario', guia.empresa_nombre || '-'); 
     setText('det-fecha', new Date(guia.fecha_registro).toLocaleString());
     setText('det-sucursal', guia.sucursal || '-'); 
-    setHTML('det-estado', guia.estado === 'Completado' ? '<span class="badge badge-success">Completado</span>' : (guia.estado === 'Eliminado' ? '<span class="badge badge-danger">Eliminado</span>' : '<span class="badge badge-warning badge-live">En Camino</span>'));
+    setHTML('det-estado', (guia.estado || '').toUpperCase() === 'COMPLETADO' ? '<span class="badge badge-success">Completado</span>' : ((guia.estado || '').toUpperCase() === 'ELIMINADO' ? '<span class="badge badge-danger">Eliminado</span>' : '<span class="badge badge-warning badge-live">En Camino</span>'));
     setText('det-transporte', guia.transporte || '-'); 
     setText('det-tipo-transporte', guia.tipo_transporte || '-'); 
     setText('det-tipo-envio', guia.tipo_envio || '-'); 
@@ -1022,7 +1055,7 @@ function mostrarDetalle(idGuia) {
 }
 
 function generarTemplateTicket(guia) {
-    const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
+    const numGuia = guia.numero_guia || String(guia.id).substring(0, 8).toUpperCase();
     const fecha = new Date(guia.fecha_registro).toLocaleDateString();
     let costoFormat = guia.costo_total ? `${guia.costo_total} Bs` : '-';
 
@@ -1080,7 +1113,7 @@ async function imprimirGuia(idGuia) {
     const guia = listaDeGuias.find(g => g.id === idGuia); if (!guia) return;
     ajustarFormatoImpresion(); 
     
-    const originalTitle = document.title; document.title = `Guia_Envio_${guia.numero_guia || guia.id.substring(0, 8)}`;
+    const originalTitle = document.title; document.title = `Guia_Envio_${guia.numero_guia || String(guia.id).substring(0, 8)}`;
     const template = generarTemplateTicket(guia);
     
     const t1 = document.getElementById('ticket-1'); if(t1) t1.innerHTML = template;
