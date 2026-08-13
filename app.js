@@ -30,7 +30,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     handleSession(session);
 
     const loginForm = document.getElementById('loginForm');
-    if(loginForm) {
+    if (loginForm) {
         loginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const email = document.getElementById('login-email').value;
@@ -78,13 +78,13 @@ async function handleSession(session) {
         
         let perfil = null;
         try {
-            const { data, error } = await supabaseClient
+            const { data } = await supabaseClient
                 .from('perfiles_usuarios')
                 .select('*, proveedores_transporte(nombre_empresa)')
                 .eq('id', session.user.id)
                 .maybeSingle();
-            if(data) perfil = data;
-        } catch (e) { console.warn("Aviso: El usuario no tiene perfil aún."); }
+            if (data) perfil = data;
+        } catch (e) { console.warn("El usuario aún no tiene fila en perfiles_usuarios."); }
             
         perfilUsuario = perfil || { rol: 'Desconocido' };
         
@@ -286,35 +286,53 @@ function verificarRetrasos(guias) {
     }
 }
 
+// LA NUEVA FUNCIÓN PARA BLOQUEAR A LAS TRANSPORTADORAS (Deduce la empresa dinámicamente)
+function obtenerEmpresaDelUsuario() {
+    if (!userSession || !transportesActivos) return null;
+    
+    const emailCompleto = String(userSession.user.email).toLowerCase().trim();
+    const emailParts = emailCompleto.split('@');
+    if (emailParts.length < 2) return null;
+    const dominioUsuario = emailParts[1];
+
+    // Busca en la base de datos de transportes
+    const empresaAsignada = transportesActivos.find(t => {
+        if(!t.dominio_autorizado) return false;
+        const domBD = String(t.dominio_autorizado).toLowerCase().trim();
+        return domBD === dominioUsuario || domBD.includes(dominioUsuario) || emailCompleto.includes(domBD);
+    });
+
+    if (empresaAsignada) return empresaAsignada.nombre_empresa;
+
+    // Respaldo de seguridad en caso de que la BD falle
+    if (dominioUsuario.includes('thunup')) return 'Thunuppa Xpress';
+    if (dominioUsuario.includes('kolla')) return 'Kolla Plus';
+    if (dominioUsuario.includes('bcplus') || dominioUsuario.includes('bc-plus') || dominioUsuario === 'bc.com') return 'BC plus';
+    if (dominioUsuario.includes('osyuaa') || dominioUsuario.includes('moxbor')) return 'Moxbor (Osyuaa)';
+
+    return null;
+}
+
 function aplicarReglasTransporte() {
-    if (!userSession) return;
     const selectTransporte = document.getElementById('transporte');
     if(!selectTransporte) return;
     
-    const emailParts = userSession.user.email.split('@');
-    if(emailParts.length < 2) return;
-    
-    const dominioUsuario = emailParts[1].toLowerCase().trim();
+    const miEmpresa = obtenerEmpresaDelUsuario();
 
-    const empresaAsignada = transportesActivos.find(t => 
-        t.dominio_autorizado && String(t.dominio_autorizado).toLowerCase().trim() === dominioUsuario
-    );
-
-    if (empresaAsignada && (!perfilUsuario || (perfilUsuario.rol !== 'Admin' && perfilUsuario.rol !== 'Farmacia'))) {
-        ensureOptionExists('transporte', empresaAsignada.nombre_empresa);
-        selectTransporte.value = empresaAsignada.nombre_empresa;
+    // Si es un transportista bloqueamos visualmente el selector
+    if (miEmpresa && (!perfilUsuario || (perfilUsuario.rol !== 'Admin' && perfilUsuario.rol !== 'Farmacia'))) {
+        ensureOptionExists('transporte', miEmpresa);
+        selectTransporte.value = miEmpresa;
         selectTransporte.dispatchEvent(new Event('change'));
-        selectTransporte.disabled = true; 
-    } 
-    else if (perfilUsuario && perfilUsuario.rol === 'Transportista' && perfilUsuario.proveedores_transporte) {
-        const nombreEmpresa = perfilUsuario.proveedores_transporte.nombre_empresa;
-        ensureOptionExists('transporte', nombreEmpresa);
-        selectTransporte.value = nombreEmpresa;
-        selectTransporte.dispatchEvent(new Event('change'));
-        selectTransporte.disabled = true;
-    } 
-    else {
-        selectTransporte.disabled = false;
+        
+        // Bloqueo visual seguro que no molesta a HTML5
+        selectTransporte.style.pointerEvents = 'none';
+        selectTransporte.style.backgroundColor = '#EAECEF';
+        selectTransporte.style.opacity = '0.8';
+    } else {
+        selectTransporte.style.pointerEvents = 'auto';
+        selectTransporte.style.backgroundColor = '#FAFBFC';
+        selectTransporte.style.opacity = '1';
     }
 }
 
@@ -355,7 +373,10 @@ function configurarNavegacion() {
     const menuItems = document.querySelectorAll('#mainMenu li');
     const views = document.querySelectorAll('.view-section');
     const sidebar = document.getElementById('sidebar');
+    const mobileOverlay = document.getElementById('mobile-overlay');
+    
     const btnMenuToggleDesktop = document.getElementById('btn-menu-toggle-desktop');
+    const btnMenuToggleMobile = document.getElementById('btn-menu-toggle-mobile');
     const sidebarLogo = document.getElementById('sidebar-logo');
 
     if(btnMenuToggleDesktop) {
@@ -364,6 +385,20 @@ function configurarNavegacion() {
         });
     }
 
+    if(btnMenuToggleMobile) {
+        btnMenuToggleMobile.addEventListener('click', () => {
+            sidebar.classList.toggle('open');
+            if(mobileOverlay) mobileOverlay.classList.toggle('show');
+        });
+    }
+
+    if(mobileOverlay) {
+        mobileOverlay.addEventListener('click', () => {
+            sidebar.classList.remove('open');
+            mobileOverlay.classList.remove('show');
+        });
+    }
+    
     if (sidebarLogo) {
         sidebarLogo.addEventListener('click', () => {
             const frm = document.getElementById('registroGuiaForm');
@@ -394,6 +429,11 @@ function configurarNavegacion() {
         
         if(btnRegresar) btnRegresar.style.display = (targetId === 'view-detalle-guia') ? 'block' : 'none';
         if(btnCancelar) btnCancelar.style.display = (targetId === 'view-registro-guia') ? 'block' : 'none';
+        
+        if (window.innerWidth <= 768) {
+            if(sidebar) sidebar.classList.remove('open');
+            if(mobileOverlay) mobileOverlay.classList.remove('show');
+        }
     };
 
     menuItems.forEach(item => {
@@ -454,7 +494,7 @@ function configurarNavegacion() {
     });
 }
 
-// CORRECCIÓN PARA BOTONES DE EVENTOS INLINE
+// CORRECCIÓN ULTRA BLINDADA PARA EVENTOS DE BOTONES
 window.toggleDropdown = function(e) {
     e.preventDefault(); e.stopPropagation();
     const btn = e.currentTarget;
@@ -469,19 +509,17 @@ window.toggleDropdown = function(e) {
     
     if (menu && !menu.classList.contains('show')) {
         menu.classList.add('show');
-        
         const tr = btn.closest('tr');
         if (tr && tr.parentElement) {
             const rows = Array.from(tr.parentElement.children);
             const rowIndex = rows.indexOf(tr);
-            
             if (rowIndex === rows.length - 1 && rows.length > 1) {
                 menu.classList.add('dropup');
             } else {
                 menu.classList.remove('dropup');
             }
         }
-    } else if(menu) {
+    } else if (menu) {
         menu.classList.remove('show');
         menu.classList.remove('dropup');
     }
@@ -832,7 +870,19 @@ async function contarFilasEnPDF(file) {
 // ==========================================
 async function cargarGuias() {
     try {
-        const { data, error } = await supabaseClient.from('guias').select('*').order('fecha_registro', { ascending: false });
+        let query = supabaseClient.from('guias').select('*').order('fecha_registro', { ascending: false });
+        
+        // LA REGLA DE TRANSPORTISTAS APLICADA DESDE EL ORIGEN DE DATOS
+        if (perfilUsuario && perfilUsuario.rol === 'Transportista') {
+            const miEmpresa = obtenerEmpresaDelUsuario();
+            if (miEmpresa) {
+                query = query.eq('transporte', miEmpresa);
+            } else {
+                query = query.eq('transporte', 'EMPRESA_NO_DETECTADA'); 
+            }
+        }
+
+        const { data, error } = await query;
         if (error) throw error;
         listaDeGuias = data || []; 
     } catch (error) { 
@@ -861,7 +911,6 @@ function initFiltrosYPaginacion() {
     const bExp = document.getElementById('btn-exportar-excel');
     if(bExp) bExp.addEventListener('click', exportarExcel);
 
-    // ESCUCHADORES EN TIEMPO REAL PARA LA FILA DE FILTROS EN "MIS ENVÍOS"
     const filterIds = ['f-envios-guia', 'f-envios-origen', 'f-envios-destino', 'f-envios-transporte', 'f-envios-contenido', 'f-envios-fecha', 'f-envios-estado'];
     filterIds.forEach(id => {
         const el = document.getElementById(id);
@@ -913,7 +962,6 @@ function renderTablaMisEnvios() {
         if(!Array.isArray(listaDeGuias)) listaDeGuias = [];
         let guiasActivas = listaDeGuias.filter(g => g && String(g.estado || '').toUpperCase() !== 'ELIMINADO');
 
-        // APLICAR FILTROS EN TIEMPO REAL
         const getValSafe = (id) => { const e = document.getElementById(id); return e ? e.value.toLowerCase() : ''; };
         
         const fGuia = getValSafe('f-envios-guia');
@@ -927,15 +975,15 @@ function renderTablaMisEnvios() {
         const fFecha = fFechaInput ? fFechaInput.value : '';
 
         guiasActivas = guiasActivas.filter(guia => {
-            const numGuia = String(guia.numero_guia || guia.id.substring(0, 8)).toLowerCase();
+            const numGuia = String(guia.numero_guia || String(guia.id || '').substring(0, 8)).toLowerCase();
             const origen = String(guia.sucursal || '').toLowerCase();
             const destino = String(guia.empresa_nombre || '').toLowerCase();
             const transporte = String(guia.transporte || '').toLowerCase();
             const contenido = String(guia.descripcion_contenido || '').toLowerCase();
             
-            // CORRECCIÓN DEL ESTADO: Si está en la BD como 'Activo' o vacío, lo toma como 'en camino'
-            const estadoReal = String(guia.estado || '').toLowerCase();
-            const estadoParaFiltrar = (estadoReal === 'completado') ? 'completado' : 'en camino';
+            // LA CORRECCIÓN DEL ESTADO ("Activo" en la BD significa "En Camino" para el usuario)
+            const estadoRealBD = String(guia.estado || '').toLowerCase();
+            const estadoParaFiltrar = (estadoRealBD === 'completado') ? 'completado' : 'en camino';
             
             let matchFecha = true;
             if (fFecha && guia.fecha_registro) {
@@ -1342,7 +1390,7 @@ window.mostrarDetalle = function(idGuia) {
     let creadoPor = guia.creado_por;
     if (!creadoPor) { creadoPor = (userSession && String(guia.user_id) === String(userSession.user.id)) ? userSession.user.email : 'No disponible'; }
     setText('det-creado-por', fechaCreacion ? `${creadoPor} (${fechaCreacion})` : creadoPor);
-
+    
     const rowModificado = document.getElementById('row-modificado-por');
     if(rowModificado) {
         if (guia.modificado_por) { setText('det-modificado-por', `${guia.modificado_por} (${new Date(guia.fecha_modificacion).toLocaleString()})`); rowModificado.style.display = ''; } 
@@ -1358,17 +1406,70 @@ window.mostrarDetalle = function(idGuia) {
     if(detQrMaps) detQrMaps.src = (guia.link_google_maps && String(guia.link_google_maps).trim() !== '') ? `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(guia.link_google_maps)}` : 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=SinUbicacion';
     
     switchView('view-detalle-guia');
-};
+}
+
+function generarTemplateTicket(guia) {
+    const numGuia = (guia.numero_guia != null && String(guia.numero_guia).trim() !== '') ? String(guia.numero_guia) : String(guia.id || '').substring(0, 8).toUpperCase();
+    const fecha = new Date(guia.fecha_registro).toLocaleDateString();
+    let costoFormat = guia.costo_total ? `${guia.costo_total} Bs` : '-';
+
+    let waPhone = String(guia.telefono || '').replace(/\D/g, ''); if (waPhone.length > 0 && waPhone.length <= 8) waPhone = '591' + waPhone;
+    let urlQRPrint = waPhone.length > 0 ? `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent('https://wa.me/' + waPhone)}` : 'https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=SinTelefono';
+    let urlQRMapsPrint = (guia.link_google_maps && String(guia.link_google_maps).trim() !== '') ? `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(guia.link_google_maps)}` : 'https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=SinUbicacion';
+
+    let arrE = guia.numero_entrega ? String(guia.numero_entrega).split(',').map(s => s.trim()).filter(s => s) : [];
+    let prevE = arrE.slice(0, 3).join(', ') + (arrE.length > 3 ? '...' : '');
+    let textoEntrega = guia.cant_entregas_pdf > 0 ? (prevE ? `${prevE} (Revisar ${guia.cant_entregas_pdf} Contenedores)` : `Revisar ${guia.cant_entregas_pdf} Contenedores`) : (prevE || '-');
+
+    return `
+        <div class="print-ticket">
+            <div class="print-header-top"><img src="logo%20chavez%203.png" alt="Farmacias Chávez" style="max-width: 110px; display: inline-block;"></div>
+            <div class="print-section-header">REMITENTE</div>
+            <div class="print-section-body"><p><b>ORIGEN:</b> ${guia.sucursal}</p></div>
+            <div class="print-section-header">DESTINATARIO</div>
+            <div class="print-section-body">
+                <p><b>DESTINO:</b> ${guia.empresa_nombre}</p><p><b>TELÉFONO:</b> ${guia.telefono || '-'}</p>
+                <p><b>ATTN:</b> ${guia.attn || '-'}</p><p><b>DIRECCIÓN:</b> ${guia.direccion || '-'}</p>
+            </div>
+            <div class="print-section-header">GUÍA DE ENVÍO</div>
+            <div class="print-section-body">
+                <div class="print-flex-row">
+                    <div style="flex: 1;">
+                        <p><b>NRO GUÍA:</b> ${numGuia}</p><p><b>FECHA:</b> ${fecha}</p>
+                        <p><b>TRANSPORTE:</b> ${guia.transporte || '-'}</p><p><b>N° ENTREGA:</b> ${textoEntrega}</p>
+                        <p><b>COSTO TOTAL:</b> ${costoFormat}</p>
+                    </div>
+                    <div class="print-qr-container">
+                        <div style="text-align: center;"><img src="${urlQRPrint}" class="print-qr-img" alt="QR WhatsApp"><div style="font-size: 8px; font-weight: bold;">WhatsApp</div></div>
+                        <div style="text-align: center;"><img src="${urlQRMapsPrint}" class="print-qr-img" alt="QR Maps"><div style="font-size: 8px; font-weight: bold;">📍 MAPS</div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="print-section-header">DETALLE ENVÍO</div>
+            <div style="padding: 5px 10px;">
+                <table class="print-table">
+                    <thead><tr><th>CANT.</th><th>TIPO</th><th>DESCRIPCIÓN</th></tr></thead>
+                    <tbody><tr><td>${guia.cantidad}</td><td>${guia.tipo_empaque}</td><td>${guia.descripcion_contenido || 'S/D'}</td></tr></tbody>
+                </table>
+            </div>
+            <div class="print-footer"><div style="border-top: 1px solid #000; padding-top: 3px; display: inline-block; width: 60%; margin-top: 15px;"><b>FIRMA RESPONSABLE</b></div></div>
+        </div>
+    `;
+}
+
+function esperarImagenes(contenedor) {
+    const imgs = Array.from(contenedor.querySelectorAll('img'));
+    const promesas = imgs.map(img => new Promise(resolve => { if (img.complete && img.naturalWidth !== 0) return resolve(); img.onload  = () => resolve(); img.onerror = () => resolve(); }));
+    return Promise.race([Promise.all(promesas), new Promise(resolve => setTimeout(resolve, 6000))]);
+}
 
 window.imprimirGuia = async function(idGuia) {
-    const guia = listaDeGuias.find(g => g && String(g.id) === String(idGuia)); 
-    if (!guia) return;
+    const guia = listaDeGuias.find(g => g && String(g.id) === String(idGuia)); if (!guia) return;
     
     ajustarFormatoImpresion(); 
     
     const numGuia = (guia.numero_guia != null && String(guia.numero_guia).trim() !== '') ? String(guia.numero_guia) : String(guia.id || '').substring(0, 8).toUpperCase();
-    const originalTitle = document.title; 
-    document.title = `Guia_Envio_${numGuia}`;
+    const originalTitle = document.title; document.title = `Guia_Envio_${numGuia}`;
     
     const template = generarTemplateTicket(guia);
     
@@ -1393,7 +1494,16 @@ window.imprimirGuia = async function(idGuia) {
 
     window.cargarDatosDashboard = async function() {
         try {
-            const { data, error } = await supabaseClient.from('guias').select('*'); if (error) throw error;
+            let query = supabaseClient.from('guias').select('*');
+            
+            // LA REGLA DE TRANSPORTISTAS APLICADA DESDE EL ORIGEN DE DATOS EN EL DASHBOARD
+            if (perfilUsuario && perfilUsuario.rol === 'Transportista') {
+                const miEmpresa = obtenerEmpresaDelUsuario();
+                if (miEmpresa) { query = query.eq('transporte', miEmpresa); } 
+                else { query = query.eq('transporte', 'EMPRESA_NO_DETECTADA'); }
+            }
+
+            const { data, error } = await query; if (error) throw error;
             datosDashboardCrudos = (data || []).filter(g => (g.estado || '').toLowerCase() !== 'eliminado');
             popularListaCortina('list-mes', [...new Set(datosDashboardCrudos.map(d => d.fecha_registro ? new Date(d.fecha_registro).toLocaleString('es-ES', { month: 'long', year: 'numeric' }) : "Desconocido"))]);
             popularListaCortina('list-transporte', [...new Set(datosDashboardCrudos.map(d => d.transporte).filter(Boolean))]);
@@ -1431,4 +1541,3 @@ window.imprimirGuia = async function(idGuia) {
     }
     document.addEventListener('DOMContentLoaded', () => { inicializarFiltrosCortina(); document.querySelectorAll('.nav-menu li').forEach(li => li.addEventListener('click', () => { if(li.dataset.target === 'view-dashboard') window.cargarDatosDashboard(); })); });
 })();
-   // FORZADO DE ACTUALIZACION
