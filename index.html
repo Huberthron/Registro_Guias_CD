@@ -100,7 +100,6 @@
         
         .marquee-container { width: 100%; overflow: hidden; display: flex; }
         
-        /* CORRECCIÓN: Bucle Infinito Matemático */
         .marquee-track { 
             display: flex; 
             width: max-content; 
@@ -110,8 +109,8 @@
         .marquee-group { 
             display: flex; 
             align-items: center; 
-            gap: 80px; /* Distancia exacta entre logos */
-            padding-right: 80px; /* Distancia exacta para empatar con el Grupo 2 */
+            gap: 80px; 
+            padding-right: 80px; 
         }
         
         .marquee-logo { 
@@ -127,7 +126,7 @@
         @keyframes scrollMarquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
 
         /* =========================================
-           SIDEBAR CON ESTILO GEMINI (Lógica de Colapso)
+           SIDEBAR CON ESTILO GEMINI
            ========================================= */
         .sidebar { width: 270px; background-color: var(--bg-sidebar); display: flex; flex-direction: column; flex-shrink: 0; z-index: 1000; transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1); overflow: hidden; position: relative;}
         .sidebar.collapsed { width: 88px; }
@@ -138,7 +137,6 @@
         .logo-img { max-width: 150px; filter: brightness(0) invert(1) opacity(0.95); transition: opacity 0.2s, width 0.2s; white-space: nowrap; overflow: hidden; cursor: pointer; }
         .sidebar.collapsed .logo-img { opacity: 0; width: 0; display: none; }
 
-        /* Icono Toggle Gemini en Sidebar (Desktop) */
         #btn-menu-toggle-desktop { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; color: white; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
         #btn-menu-toggle-desktop:hover { background: rgba(255,255,255,0.15); }
         #btn-menu-toggle-desktop svg { stroke: white; }
@@ -236,7 +234,6 @@
         .btn-volver:hover { background: #9CA3AF; color: #000; box-shadow: 0 6px 15px rgba(0,0,0,0.1);}
         .btn-sm { padding: 6px 14px; font-size: 12px; }
 
-        /* MENÚ DROPDOWN DE LA TABLA */
         .btn-group { display: inline-flex; align-items: stretch; border-radius: var(--btn-radius); box-shadow: 0 4px 12px rgba(0,0,0,0.06); position: relative; }
         .btn-group .btn { border-radius: 0; box-shadow: none; }
         .btn-group .btn:first-child { border-top-left-radius: var(--btn-radius); border-bottom-left-radius: var(--btn-radius); }
@@ -251,13 +248,11 @@
         .dropdown-menu a { color: var(--text-dark); padding: 10px 15px; text-decoration: none; display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; border-radius: 10px; transition: 0.2s;}
         .dropdown-menu a:hover { background-color: #F4F7F6; color: var(--bg-sidebar);}
         
-        /* FORMULARIOS BURBUJEANTES */
         .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px;}
         .form-group label { font-size: 11px; font-weight: 800; color: #8C949D; text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: center; gap: 5px; margin-left: 4px;}
         .form-control { padding: 14px 18px; border: 2px solid #EAECEF; border-radius: var(--input-radius); font-size: 15px; font-weight: 600; width: 100%; background-color: #FAFBFC; transition: all 0.2s; color: var(--text-dark);}
         .form-control:focus { outline: none; border-color: var(--bg-sidebar); background-color: #fff; box-shadow: 0 0 0 4px rgba(28, 188, 236, 0.2); }
         
-        /* TAGS Y ARCHIVOS */
         .input-with-btn { display: flex; gap: 10px; }
         .input-with-btn input { flex: 1; }
         .tag-container { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -267,7 +262,7 @@
         .file-input-wrapper { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 13px; font-weight: 700; color: var(--text-muted); background: #FAFBFC; padding: 10px 15px; border-radius: 12px; border: 1px dashed #D1D5DB;}
         .pdf-detail-msg { font-size: 13px; font-weight: 800; color: var(--btn-success); margin-bottom: 5px; display: block; background: #D5F2FB; padding: 4px 10px; border-radius: 12px; width: fit-content;}
 
-        /* TABLAS ELEGANTES Y ENCABEZADOS */
+        /* TABLAS Y FILTROS */
         .table-responsive { width: 100%; overflow-x: auto; overflow-y: visible; -webkit-overflow-scrolling: touch; padding-bottom: 120px;}
         .table-controls { display: flex; gap: 20px; margin-bottom: 20px; align-items: flex-end; flex-wrap: wrap;}
         .data-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; min-width: 800px;}
@@ -275,8 +270,12 @@
         .data-table th { font-weight: 900; color: var(--bg-sidebar); text-transform: uppercase; font-size: 12px; letter-spacing: 1px; border-bottom: 2px solid #EAECEF;}
         .data-table tbody tr { transition: all 0.2s; }
         .data-table tbody tr:hover { background-color: #F8FAFC; }
+
+        /* NUEVO: ESTILOS PARA LOS FILTROS DE COLUMNAS */
+        .filter-input { width: 100%; padding: 6px 10px; font-size: 12px; border: 1px solid #EAECEF; border-radius: 8px; background: #FAFBFC; font-family: 'Nunito', sans-serif; color: var(--text-dark); transition: 0.2s; }
+        .filter-input:focus { outline: none; border-color: var(--bg-sidebar); background: #fff; }
+        .filters-row th { padding: 5px 10px 10px 10px !important; border-bottom: 2px solid #EAECEF !important; }
         
-        /* BADGES SATURADOS Y VIBRANTES */
         .badge { padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; border: none;}
         .badge-warning { background-color: #FF8F00; color: #FFFFFF; box-shadow: 0 4px 10px rgba(255,143,0,0.3); }
         .badge-success { background-color: #00C853; color: #FFFFFF; box-shadow: 0 4px 10px rgba(0,200,83,0.3); }
@@ -375,28 +374,17 @@
 </head>
 <body>
 
-    <!-- =========================================
-         NUEVA PORTADA DE INICIO DE SESIÓN
-         ========================================= -->
     <div id="login-overlay">
-        
-        <!-- Fondos Animados Día/Noche -->
         <div class="hero-bg night-bg"></div>
         <div class="hero-bg day-bg"></div>
-        
-        <!-- Capa de Estrellas CSS -->
         <div class="stars-overlay"></div>
-        
-        <!-- Degradado Oscuro Corporativo -->
         <div class="hero-gradient"></div>
 
-        <!-- Barra Superior -->
         <nav class="hero-nav">
             <img src="logo chavez 3.png" alt="Farmacias Chávez">
             <a href="https://www.farmaciaschavez.com.bo/" target="_blank">Visitar Web Oficial</a>
         </nav>
 
-        <!-- Contenido Central -->
         <div class="hero-main">
             <div class="hero-text">
                 <h1>SISTEMA DE ENVIOS - CEDIS</h1>
@@ -414,42 +402,25 @@
             </div>
         </div>
 
-        <!-- Franja Inferior Marquee Transportes -->
         <div class="hero-footer">
             <p class="hero-footer-title">Nuestros productos van seguros, gracias a:</p>
             <div class="marquee-container">
                 <div class="marquee-track">
-                    <!-- Grupo 1 -->
                     <div class="marquee-group">
                         <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
                         <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
                         <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
                         <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
-                        
-                        <!-- Duplicado dentro del grupo para evitar cortes en pantallas muy grandes -->
-                        <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
-                        <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
-                        <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
-                        <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
-                        
                         <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
                         <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
                         <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
                         <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
                     </div>
-                    <!-- Grupo 2 (Idéntico para bucle perfecto) -->
                     <div class="marquee-group">
                         <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
                         <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
                         <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
                         <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
-                        
-                        <!-- Duplicado dentro del grupo para evitar cortes en pantallas muy grandes -->
-                        <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
-                        <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
-                        <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
-                        <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
-                        
                         <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
                         <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
                         <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
@@ -460,13 +431,11 @@
         </div>
     </div>
 
-    <!-- Resto del sistema -->
     <div id="mobile-overlay" class="mobile-overlay"></div>
 
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
             <img src="logo%20chavez%203.png" alt="Farmacias Chávez" class="logo-img" id="sidebar-logo" title="Ir al Inicio">
-            
             <div id="btn-menu-toggle-desktop" title="Abrir / Contraer menú">
                 <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
@@ -478,20 +447,16 @@
         
         <ul class="nav-menu" id="mainMenu">
             <li class="active" data-target="view-mis-envios" title="Mis envíos">
-                <span class="nav-icon">📦</span>
-                <span class="nav-text">Mis envíos</span>
+                <span class="nav-icon">📦</span><span class="nav-text">Mis envíos</span>
             </li>
             <li data-target="view-historico" title="Histórico de Guías">
-                <span class="nav-icon">📋</span>
-                <span class="nav-text">Histórico de Guías</span>
+                <span class="nav-icon">📋</span><span class="nav-text">Histórico de Guías</span>
             </li>
             <li id="menu-auditoria" data-target="view-auditoria" style="display: none;" title="Auditoría (Admin)">
-                <span class="nav-icon">🕵️‍♂️</span>
-                <span class="nav-text">Auditoría (Admin)</span>
+                <span class="nav-icon">🕵️‍♂️</span><span class="nav-text">Auditoría (Admin)</span>
             </li>
             <li data-target="view-dashboard" title="Dashboard de Envíos">
-                <span class="nav-icon">📊</span>
-                <span class="nav-text">Dashboard de Envíos</span>
+                <span class="nav-icon">📊</span><span class="nav-text">Dashboard de Envíos</span>
             </li>
         </ul>
     </aside>
@@ -499,7 +464,6 @@
     <main class="main-content">
         <header class="topbar">
             <div style="display: flex; align-items: center; gap: 15px;">
-                
                 <div id="btn-menu-toggle-mobile" title="Abrir menú lateral">
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
@@ -507,7 +471,6 @@
                         <polyline points="15 15 12 12 15 9"></polyline>
                     </svg>
                 </div>
-                
                 <button id="btn-top-regresar" class="btn btn-volver btnVolverGeneral" style="display: none; padding: 8px 15px; font-size: 13px; margin: 0;">← Regresar</button>
                 <button id="btn-top-cancelar" class="btn btn-volver btnVolverGeneral" style="display: none; padding: 8px 15px; font-size: 13px; margin: 0;">← Cancelar y Volver</button>
             </div>
@@ -520,11 +483,8 @@
 
         <div class="content-wrapper">
 
-            <!-- =========================================
-                 VISTA DASHBOARD DARK UI NEON
-                 ========================================= -->
+            <!-- VISTA DASHBOARD -->
             <div id="view-dashboard" class="view-section">
-                
                 <div class="dark-dashboard">
                     <div class="page-header" style="margin-bottom: 20px;">
                         <h1 class="page-title">Dashboard de Envíos</h1>
@@ -533,14 +493,10 @@
 
                     <div class="dark-card" style="padding: 15px 25px; margin-bottom: 15px; border-radius: 20px; overflow: visible; z-index: 10;">
                         <div class="grid-4" style="gap: 15px;">
-                            
                             <div class="form-group" style="margin-bottom: 0;">
                                 <label style="letter-spacing: 1px; font-size: 10px; font-weight: 800;">FILTRAR POR MES</label>
                                 <div class="custom-select-wrapper" id="wrap-mes">
-                                    <div class="custom-select-header">
-                                        <span class="text">Todos los meses</span>
-                                        <span class="triangle">▼</span>
-                                    </div>
+                                    <div class="custom-select-header"><span class="text">Todos los meses</span><span class="triangle">▼</span></div>
                                     <div class="custom-select-body">
                                         <input type="text" class="custom-select-search" placeholder="Buscar mes...">
                                         <div class="custom-select-actions">
@@ -551,14 +507,10 @@
                                     </div>
                                 </div>
                             </div>
-
                             <div class="form-group" style="margin-bottom: 0;">
                                 <label style="letter-spacing: 1px; font-size: 10px; font-weight: 800;">TRANSPORTE</label>
                                 <div class="custom-select-wrapper" id="wrap-transporte">
-                                    <div class="custom-select-header">
-                                        <span class="text">Todas las empresas</span>
-                                        <span class="triangle">▼</span>
-                                    </div>
+                                    <div class="custom-select-header"><span class="text">Todas las empresas</span><span class="triangle">▼</span></div>
                                     <div class="custom-select-body">
                                         <input type="text" class="custom-select-search" placeholder="Buscar empresa...">
                                         <div class="custom-select-actions">
@@ -569,14 +521,10 @@
                                     </div>
                                 </div>
                             </div>
-
                             <div class="form-group" style="margin-bottom: 0;">
                                 <label style="letter-spacing: 1px; font-size: 10px; font-weight: 800;">TIPO DE ENVÍO</label>
                                 <div class="custom-select-wrapper" id="wrap-tipo-envio">
-                                    <div class="custom-select-header">
-                                        <span class="text">Todos los envíos</span>
-                                        <span class="triangle">▼</span>
-                                    </div>
+                                    <div class="custom-select-header"><span class="text">Todos los envíos</span><span class="triangle">▼</span></div>
                                     <div class="custom-select-body">
                                         <input type="text" class="custom-select-search" placeholder="Buscar tipo...">
                                         <div class="custom-select-actions">
@@ -587,14 +535,10 @@
                                     </div>
                                 </div>
                             </div>
-
                             <div class="form-group" style="margin-bottom: 0;">
                                 <label style="letter-spacing: 1px; font-size: 10px; font-weight: 800;">DESTINO</label>
                                 <div class="custom-select-wrapper" id="wrap-destino">
-                                    <div class="custom-select-header">
-                                        <span class="text">Todas las ciudades</span>
-                                        <span class="triangle">▼</span>
-                                    </div>
+                                    <div class="custom-select-header"><span class="text">Todas las ciudades</span><span class="triangle">▼</span></div>
                                     <div class="custom-select-body">
                                         <input type="text" class="custom-select-search" placeholder="Buscar ciudad...">
                                         <div class="custom-select-actions">
@@ -605,30 +549,21 @@
                                     </div>
                                 </div>
                             </div>
-
                         </div>
                     </div>
                     
                     <div class="grid-4" style="margin-bottom: 15px;">
                         <div class="dark-card">
-                            <div class="kpi-icon-bg">📦</div>
-                            <div class="kpi-title">Envíos Totales</div>
-                            <div class="kpi-value" id="kpi-totales">0</div>
+                            <div class="kpi-icon-bg">📦</div><div class="kpi-title">Envíos Totales</div><div class="kpi-value" id="kpi-totales">0</div>
                         </div>
                         <div class="dark-card">
-                            <div class="kpi-icon-bg">✅</div>
-                            <div class="kpi-title" style="color: var(--dash-neon);">Completados</div>
-                            <div class="kpi-value" id="kpi-completados" style="color: var(--dash-neon);">0</div>
+                            <div class="kpi-icon-bg">✅</div><div class="kpi-title" style="color: var(--dash-neon);">Completados</div><div class="kpi-value" id="kpi-completados" style="color: var(--dash-neon);">0</div>
                         </div>
                         <div class="dark-card">
-                            <div class="kpi-icon-bg">🚚</div>
-                            <div class="kpi-title">En Camino</div>
-                            <div class="kpi-value" id="kpi-encamino">0</div>
+                            <div class="kpi-icon-bg">🚚</div><div class="kpi-title">En Camino</div><div class="kpi-value" id="kpi-encamino">0</div>
                         </div>
                         <div class="dark-card">
-                            <div class="kpi-icon-bg">💰</div>
-                            <div class="kpi-title">Costo Total (Bs)</div>
-                            <div class="kpi-value" id="kpi-costo">0.00</div>
+                            <div class="kpi-icon-bg">💰</div><div class="kpi-title">Costo Total (Bs)</div><div class="kpi-value" id="kpi-costo">0.00</div>
                         </div>
                     </div>
 
@@ -661,10 +596,7 @@
                         <div>
                             <label class="detalle-label" style="font-size: 11px; margin-bottom: 5px;">Mostrar filas</label>
                             <select class="form-control" id="show-mis-envios" style="width: auto; padding: 8px 16px; border-radius: 12px;">
-                                <option value="10">10</option>
-                                <option value="25">25</option>
-                                <option value="50">50</option>
-                                <option value="100">100</option>
+                                <option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option>
                             </select>
                         </div>
                     </div>
@@ -680,6 +612,23 @@
                                     <th>Fecha Registro</th>
                                     <th>Estado</th>
                                     <th>Opciones</th>
+                                </tr>
+                                <!-- NUEVO: FILA DE FILTROS AÑADIDA AQUÍ -->
+                                <tr class="filters-row">
+                                    <th><input type="text" id="f-envios-guia" class="filter-input" placeholder="🔍 Buscar..."></th>
+                                    <th><input type="text" id="f-envios-origen" class="filter-input" placeholder="🔍 Buscar..."></th>
+                                    <th><input type="text" id="f-envios-destino" class="filter-input" placeholder="🔍 Buscar..."></th>
+                                    <th><input type="text" id="f-envios-transporte" class="filter-input" placeholder="🔍 Buscar..."></th>
+                                    <th><input type="text" id="f-envios-contenido" class="filter-input" placeholder="🔍 Buscar..."></th>
+                                    <th><input type="date" id="f-envios-fecha" class="filter-input"></th>
+                                    <th>
+                                        <select id="f-envios-estado" class="filter-input">
+                                            <option value="">Todos</option>
+                                            <option value="en camino">En Camino</option>
+                                            <option value="completado">Completado</option>
+                                        </select>
+                                    </th>
+                                    <th><button class="btn btn-volver btn-sm" onclick="window.limpiarFiltrosEnvios()" style="width: 100%;">Limpiar</button></th>
                                 </tr>
                             </thead>
                             <tbody id="tablaMisEnviosBody"></tbody>
@@ -999,7 +948,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
 
-    <!-- LÓGICA DE LA APP -->
-    <script src="app.js"></script>
+    <!-- EL TRUCO PARA VENCER LA CACHÉ: ?v=4.0 -->
+    <script src="app.js?v=4.0"></script>
 </body>
 </html>
