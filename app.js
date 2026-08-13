@@ -1431,3 +1431,4 @@ window.imprimirGuia = async function(idGuia) {
     }
     document.addEventListener('DOMContentLoaded', () => { inicializarFiltrosCortina(); document.querySelectorAll('.nav-menu li').forEach(li => li.addEventListener('click', () => { if(li.dataset.target === 'view-dashboard') window.cargarDatosDashboard(); })); });
 })();
+   // FORZADO DE ACTUALIZACION
