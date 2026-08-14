@@ -15,6 +15,20 @@ let userSession = null;
 let perfilUsuario = null; 
 let transportesActivos = []; 
 
+// GESTIÓN DE FILTROS GLOBALES
+let misEnviosFilters = {
+    search: '',
+    quickEstado: 'Todos',
+    avanzados: {
+        origen: '',
+        destino: '',
+        transporte: '',
+        estado: '',
+        fechaInicio: '',
+        fechaFin: ''
+    }
+};
+
 let currentPageMisEnvios = 1; let itemsPerPageMisEnvios = 10;
 let currentPageHistorico = 1; let itemsPerPageHistorico = 10;
 
@@ -331,31 +345,20 @@ function configurarNavegacion() {
     
     const btnMenuToggleDesktop = document.getElementById('btn-menu-toggle-desktop');
     const btnMenuToggleMobile = document.getElementById('btn-menu-toggle-mobile');
-    
-    // Novedad: Evento para el logo del sidebar
     const sidebarLogo = document.getElementById('sidebar-logo');
 
     if(btnMenuToggleDesktop) {
-        btnMenuToggleDesktop.addEventListener('click', () => {
-            sidebar.classList.toggle('collapsed');
-        });
+        btnMenuToggleDesktop.addEventListener('click', () => { sidebar.classList.toggle('collapsed'); });
     }
 
     if(btnMenuToggleMobile) {
-        btnMenuToggleMobile.addEventListener('click', () => {
-            sidebar.classList.toggle('open');
-            mobileOverlay.classList.toggle('show');
-        });
+        btnMenuToggleMobile.addEventListener('click', () => { sidebar.classList.toggle('open'); mobileOverlay.classList.toggle('show'); });
     }
 
     if(mobileOverlay) {
-        mobileOverlay.addEventListener('click', () => {
-            sidebar.classList.remove('open');
-            mobileOverlay.classList.remove('show');
-        });
+        mobileOverlay.addEventListener('click', () => { sidebar.classList.remove('open'); mobileOverlay.classList.remove('show'); });
     }
     
-    // Función de reinicio al hacer click en el Logo
     if (sidebarLogo) {
         sidebarLogo.addEventListener('click', () => {
             document.getElementById('registroGuiaForm').reset();
@@ -430,11 +433,19 @@ function configurarNavegacion() {
         });
     });
 
-    document.addEventListener('click', () => {
+    document.addEventListener('click', (e) => {
         document.querySelectorAll('.dropdown-menu').forEach(menu => {
             menu.classList.remove('show');
             menu.classList.remove('dropup');
         });
+        
+        const filterPanel = document.getElementById('panel-filtros-avanzados');
+        const filterBtn = document.getElementById('btn-toggle-filtros');
+        if (filterPanel && filterPanel.classList.contains('show')) {
+            if (!filterPanel.contains(e.target) && !filterBtn.contains(e.target)) {
+                filterPanel.classList.remove('show');
+            }
+        }
     });
 }
 
@@ -606,7 +617,6 @@ function initListasDesplegables() {
         
         direccionSelect.addEventListener('change', (e) => {
             const val = e.target.value;
-            
             if (val === 'Calle 27 Cota Cota, Zona Sur') {
                 linkInput.value = 'https://maps.app.goo.gl/58Wa1YXmUwqtSqym6';
             } else if (val === 'Av. Ballivián C/N°16 Suc. Autofarmacia') {
@@ -617,11 +627,7 @@ function initListasDesplegables() {
                 linkInput.value = 'https://maps.app.goo.gl/a8chzDH3MK9BHKpS9';
             } else if (val === 'Agregar Dirección') { 
                 const nueva = prompt("Ingrese la nueva dirección:"); 
-                if (nueva) { 
-                    const opt = document.createElement('option'); opt.value = nueva; opt.text = nueva; opt.selected = true; e.target.add(opt, e.target.options[e.target.options.length - 1]); 
-                } else { 
-                    e.target.value = ""; 
-                }
+                if (nueva) { const opt = document.createElement('option'); opt.value = nueva; opt.text = nueva; opt.selected = true; e.target.add(opt, e.target.options[e.target.options.length - 1]); } else { e.target.value = ""; }
                 linkInput.value = ''; 
             }
         });
@@ -630,7 +636,6 @@ function initListasDesplegables() {
     if (transporteSelect) {
         transporteSelect.addEventListener('change', async (e) => {
             const val = e.target.value;
-            
             if (val === 'Thunuppa Xpress' || val === 'Kolla Plus') {
                 ensureOptionExists('tipo_transporte', 'Transportadora');
                 tipoTransporteSelect.value = 'Transportadora';
@@ -669,9 +674,7 @@ function initListasDesplegables() {
                 if (nuevoEmpaque) {
                     const valorMayuscula = nuevoEmpaque.toUpperCase();
                     const opt = document.createElement('option');
-                    opt.value = valorMayuscula;
-                    opt.text = valorMayuscula;
-                    opt.selected = true;
+                    opt.value = valorMayuscula; opt.text = valorMayuscula; opt.selected = true;
                     e.target.add(opt, e.target.options[e.target.options.length - 1]);
                 } else { e.target.value = "CAJA"; }
             }
@@ -691,12 +694,7 @@ function initListasDesplegables() {
         tipoTransporteSelect.addEventListener('change', (e) => {
             if (e.target.value === 'Agregar otro') {
                 const nuevo = prompt("Ingrese el nuevo Tipo de Transporte:");
-                if (nuevo) { 
-                    const valor = nuevo.toUpperCase();
-                    const opt = document.createElement('option'); 
-                    opt.value = valor; opt.text = valor; opt.selected = true; 
-                    e.target.add(opt, e.target.options[e.target.options.length - 1]); 
-                } else { e.target.value = ""; }
+                if (nuevo) { const valor = nuevo.toUpperCase(); const opt = document.createElement('option'); opt.value = valor; opt.text = valor; opt.selected = true; e.target.add(opt, e.target.options[e.target.options.length - 1]); } else { e.target.value = ""; }
             }
         });
     }
@@ -705,12 +703,7 @@ function initListasDesplegables() {
         tipoEnvioSelect.addEventListener('change', (e) => {
             if (e.target.value === 'Agregar otro') {
                 const nuevo = prompt("Ingrese el nuevo Tipo de Envío:");
-                if (nuevo) { 
-                    const valor = nuevo.toUpperCase();
-                    const opt = document.createElement('option'); 
-                    opt.value = valor; opt.text = valor; opt.selected = true; 
-                    e.target.add(opt, e.target.options[e.target.options.length - 1]); 
-                } else { e.target.value = ""; }
+                if (nuevo) { const valor = nuevo.toUpperCase(); const opt = document.createElement('option'); opt.value = valor; opt.text = valor; opt.selected = true; e.target.add(opt, e.target.options[e.target.options.length - 1]); } else { e.target.value = ""; }
             }
         });
     }
@@ -728,8 +721,7 @@ function initLecturaPDFs() {
             const file = e.target.files[0];
             const alerta = document.getElementById('alerta_pdf_entrega');
             if(!file) { alerta.style.display = 'none'; document.getElementById('cant_entregas_pdf').value = 0; return; }
-            alerta.style.display = 'inline-block';
-            alerta.innerText = "Analizando filas del PDF...";
+            alerta.style.display = 'inline-block'; alerta.innerText = "Analizando filas del PDF...";
             try {
                 const count = await contarFilasEnPDF(file);
                 document.getElementById('cant_entregas_pdf').value = count;
@@ -743,8 +735,7 @@ function initLecturaPDFs() {
             const file = e.target.files[0];
             const alerta = document.getElementById('alerta_pdf_traspaso');
             if(!file) { alerta.style.display = 'none'; document.getElementById('cant_traspasos_pdf').value = 0; return; }
-            alerta.style.display = 'inline-block';
-            alerta.innerText = "Analizando filas del PDF...";
+            alerta.style.display = 'inline-block'; alerta.innerText = "Analizando filas del PDF...";
             try {
                 const count = await contarFilasEnPDF(file);
                 document.getElementById('cant_traspasos_pdf').value = count;
@@ -787,6 +778,7 @@ async function cargarGuias() {
         if (error) throw error;
         listaDeGuias = data; 
         
+        populateFiltrosAvanzados();
         renderTablaMisEnvios();
         renderTablaHistorico();
         
@@ -798,8 +790,113 @@ async function cargarGuias() {
     } catch (error) { console.error('Error al cargar:', error); }
 }
 
+function populateFiltrosAvanzados() {
+    const origenes = [...new Set(listaDeGuias.map(g => g.sucursal).filter(Boolean))].sort();
+    const destinos = [...new Set(listaDeGuias.map(g => g.empresa_nombre).filter(Boolean))].sort();
+    const transportes = [...new Set(listaDeGuias.map(g => g.transporte).filter(Boolean))].sort();
+    
+    const fillSelect = (id, options) => {
+        const select = document.getElementById(id);
+        if(!select) return;
+        const firstOpt = select.options[0].outerHTML; 
+        select.innerHTML = firstOpt + options.map(o => `<option value="${o}">${o}</option>`).join('');
+    };
+    
+    fillSelect('filter-origen', origenes);
+    fillSelect('filter-destino', destinos);
+    fillSelect('filter-transporte', transportes);
+}
+
+function updateActiveFiltersUI() {
+    const container = document.getElementById('active-filters-container');
+    const tags = [];
+    let count = 0;
+    
+    const adv = misEnviosFilters.avanzados;
+    if (adv.origen) { tags.push(`<span class="filter-tag">Origen: ${adv.origen} <button onclick="removeFilter('origen')">×</button></span>`); count++; }
+    if (adv.destino) { tags.push(`<span class="filter-tag">Destino: ${adv.destino} <button onclick="removeFilter('destino')">×</button></span>`); count++; }
+    if (adv.transporte) { tags.push(`<span class="filter-tag">Transporte: ${adv.transporte} <button onclick="removeFilter('transporte')">×</button></span>`); count++; }
+    if (adv.estado) { tags.push(`<span class="filter-tag">Estado: ${adv.estado} <button onclick="removeFilter('estado')">×</button></span>`); count++; }
+    if (adv.fechaInicio) { tags.push(`<span class="filter-tag">Desde: ${adv.fechaInicio} <button onclick="removeFilter('fechaInicio')">×</button></span>`); count++; }
+    if (adv.fechaFin) { tags.push(`<span class="filter-tag">Hasta: ${adv.fechaFin} <button onclick="removeFilter('fechaFin')">×</button></span>`); count++; }
+    
+    const badge = document.getElementById('filter-count-badge');
+    if (count > 0) {
+        badge.style.display = 'inline-flex';
+        badge.innerText = count;
+        container.style.display = 'flex';
+        container.innerHTML = tags.join('') + `<button class="btn-limpiar-filtros" onclick="clearAdvancedFilters()">Limpiar filtros</button>`;
+    } else {
+        badge.style.display = 'none';
+        container.style.display = 'none';
+        container.innerHTML = '';
+    }
+}
+
+window.removeFilter = function(key) {
+    document.getElementById('filter-' + key).value = '';
+    misEnviosFilters.avanzados[key] = '';
+    currentPageMisEnvios = 1;
+    updateActiveFiltersUI();
+    renderTablaMisEnvios();
+}
+
+window.clearAdvancedFilters = function() {
+    ['origen', 'destino', 'transporte', 'estado', 'fechaInicio', 'fechaFin'].forEach(key => {
+        document.getElementById('filter-' + key).value = '';
+        misEnviosFilters.avanzados[key] = '';
+    });
+    currentPageMisEnvios = 1;
+    updateActiveFiltersUI();
+    renderTablaMisEnvios();
+}
+
 function initFiltrosYPaginacion() {
     document.getElementById('show-mis-envios').addEventListener('change', (e) => { itemsPerPageMisEnvios = parseInt(e.target.value); currentPageMisEnvios = 1; renderTablaMisEnvios(); });
+    
+    // Búsqueda Universal
+    const searchMisEnvios = document.getElementById('search-mis-envios');
+    if (searchMisEnvios) {
+        searchMisEnvios.addEventListener('input', (e) => {
+            misEnviosFilters.search = e.target.value.toLowerCase();
+            currentPageMisEnvios = 1; 
+            renderTablaMisEnvios();
+        });
+    }
+
+    // Toggle Filtros Avanzados
+    const btnToggleFiltros = document.getElementById('btn-toggle-filtros');
+    const panelFiltros = document.getElementById('panel-filtros-avanzados');
+    if(btnToggleFiltros && panelFiltros) {
+        btnToggleFiltros.addEventListener('click', (e) => {
+            e.stopPropagation();
+            panelFiltros.classList.toggle('show');
+        });
+    }
+
+    // Listeners para los Selects e Inputs de Filtros Avanzados
+    document.querySelectorAll('.filter-select, .filter-input').forEach(elem => {
+        elem.addEventListener('change', (e) => {
+            const filterType = e.target.getAttribute('data-filter');
+            misEnviosFilters.avanzados[filterType] = e.target.value;
+            currentPageMisEnvios = 1;
+            updateActiveFiltersUI();
+            renderTablaMisEnvios();
+        });
+    });
+
+    // Listeners Filtros Rápidos (Tabs)
+    document.querySelectorAll('.quick-filter-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            document.querySelectorAll('.quick-filter-btn').forEach(b => b.classList.remove('active'));
+            e.target.classList.add('active');
+            misEnviosFilters.quickEstado = e.target.getAttribute('data-estado');
+            currentPageMisEnvios = 1;
+            renderTablaMisEnvios();
+        });
+    });
+
+    // Histórico
     document.getElementById('show-historico').addEventListener('change', (e) => { itemsPerPageHistorico = parseInt(e.target.value); currentPageHistorico = 1; renderTablaHistorico(); });
     document.getElementById('btn-filtrar-historico').addEventListener('click', () => { currentPageHistorico = 1; renderTablaHistorico(); });
     document.getElementById('btn-exportar-excel').addEventListener('click', exportarExcel);
@@ -831,10 +928,63 @@ window.cambiarPaginaMisEnvios = function(page) {
 function renderTablaMisEnvios() {
     const tbody = document.getElementById('tablaMisEnviosBody');
     tbody.innerHTML = '';
-    const guiasActivas = listaDeGuias.filter(g => g.estado !== 'Eliminado');
+    
+    // 1. Excluir eliminados
+    let guiasActivas = listaDeGuias.filter(g => g.estado !== 'Eliminado');
+
+    // Mapeo general previo ("Activo" o vacío = "En Camino")
+    guiasActivas = guiasActivas.map(g => {
+        let estadoReal = (g.estado || 'Activo').toLowerCase();
+        g._estadoMapeado = (estadoReal === 'activo' || estadoReal === 'en camino' || estadoReal === 'pendiente') ? 'en camino' : estadoReal;
+        return g;
+    });
+
+    // 2. Filtro Rápido (Quick Tabs)
+    if (misEnviosFilters.quickEstado !== 'Todos') {
+        const targetEstado = misEnviosFilters.quickEstado.toLowerCase();
+        guiasActivas = guiasActivas.filter(g => g._estadoMapeado === targetEstado);
+    }
+
+    // 3. Filtros Avanzados (Incluyendo Fechas)
+    const adv = misEnviosFilters.avanzados;
+    if (adv.origen) guiasActivas = guiasActivas.filter(g => g.sucursal === adv.origen);
+    if (adv.destino) guiasActivas = guiasActivas.filter(g => g.empresa_nombre === adv.destino);
+    if (adv.transporte) guiasActivas = guiasActivas.filter(g => g.transporte === adv.transporte);
+    if (adv.estado) guiasActivas = guiasActivas.filter(g => g._estadoMapeado === adv.estado.toLowerCase());
+    
+    if (adv.fechaInicio) {
+        const dInicio = new Date(adv.fechaInicio).getTime();
+        guiasActivas = guiasActivas.filter(g => new Date(g.fecha_registro).getTime() >= dInicio);
+    }
+    if (adv.fechaFin) {
+        const dFin = new Date(adv.fechaFin).getTime() + 86400000; // Agregar 1 día para incluir el fin de fecha seleccionado
+        guiasActivas = guiasActivas.filter(g => new Date(g.fecha_registro).getTime() <= dFin);
+    }
+
+    // 4. Buscador Universal
+    const sq = misEnviosFilters.search;
+    if (sq) {
+        guiasActivas = guiasActivas.filter(guia => {
+            const numGuia = (guia.numero_guia || guia.id.substring(0, 8)).toLowerCase();
+            const origen = (guia.sucursal || '').toLowerCase();
+            const destino = (guia.empresa_nombre || '').toLowerCase();
+            const transporte = (guia.transporte || '').toLowerCase();
+            const contenido = (guia.descripcion_contenido || '').toLowerCase();
+            const fecha = new Date(guia.fecha_registro).toLocaleDateString().toLowerCase();
+            const estadoMap = guia._estadoMapeado;
+
+            return numGuia.includes(sq) ||
+                   origen.includes(sq) ||
+                   destino.includes(sq) ||
+                   transporte.includes(sq) ||
+                   contenido.includes(sq) ||
+                   fecha.includes(sq) ||
+                   estadoMap.includes(sq);
+        });
+    }
 
     if (guiasActivas.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">No hay guías activas para mostrar.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">No se encontraron registros con los filtros aplicados.</td></tr>';
         document.getElementById('pag-mis-envios').innerHTML = '';
         return;
     }
@@ -847,8 +997,7 @@ function renderTablaMisEnvios() {
         const numGuia = guia.numero_guia || guia.id.substring(0, 8).toUpperCase();
         const fecha = new Date(guia.fecha_registro).toLocaleDateString();
         
-        const estadoGuia = (guia.estado || '').toLowerCase();
-        const isCompletado = estadoGuia === 'completado';
+        const isCompletado = guia._estadoMapeado === 'completado';
         
         const isOwner = userSession && guia.user_id === userSession.user.id;
         const isAdmin = perfilUsuario && perfilUsuario.rol === 'Admin';
@@ -921,8 +1070,8 @@ window.cambiarPaginaHistorico = function(page) { currentPageHistorico = page; re
 
 function filtrarHistorico() {
     let filtrados = [...listaDeGuias]; 
-    const fInicio = document.getElementById('filtro-fecha-inicio').value;
-    const fFin = document.getElementById('filtro-fecha-fin').value;
+    const fInicio = document.getElementById('filtro-fecha-inicio-hist').value;
+    const fFin = document.getElementById('filtro-fecha-fin-hist').value;
 
     if (fInicio) { const dInicio = new Date(fInicio).getTime(); filtrados = filtrados.filter(g => new Date(g.fecha_registro).getTime() >= dInicio); }
     if (fFin) { const dFin = new Date(fFin).getTime() + 86400000; filtrados = filtrados.filter(g => new Date(g.fecha_registro).getTime() <= dFin); }
@@ -1560,13 +1709,6 @@ if ('serviceWorker' in navigator) {
             `;
             list.appendChild(div);
         });
-    }
-
-    function obtenerValoresMarcados(listId) {
-        const list = document.getElementById(listId);
-        if(!list) return [];
-        const marcados = list.querySelectorAll('input[type="checkbox"]:checked');
-        return Array.from(marcados).map(chk => chk.value);
     }
 
     window.cargarDatosDashboard = async function() {
