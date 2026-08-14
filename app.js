@@ -334,18 +334,27 @@ function aplicarReglasTransporte() {
 // ==========================================
 // INICIALIZACIÓN DE LA APLICACIÓN
 // ==========================================
+let appInicializada = false; // <--- Nuestra bandera de control
+
 async function iniciarApp() {
     solicitarPermisoNotificaciones();
     await cargarTransportes(); 
-    configurarNavegacion();
-    initListasDesplegables();
-    initCalculadoraTarifas();
-    initTagsInteractivos();
-    initLecturaPDFs();
-    initRegistroFormListeners();
-    initFiltrosYPaginacion();
+    
+    // Solo encender los eventos de los botones y filtros UNA vez por recarga de página
+    if (!appInicializada) {
+        configurarNavegacion();
+        initListasDesplegables();
+        initCalculadoraTarifas();
+        initTagsInteractivos();
+        initLecturaPDFs();
+        initRegistroFormListeners();
+        initFiltrosYPaginacion();
+        activarTiempoReal();
+        appInicializada = true;
+    }
+
+    // Esta función sí debe ejecutarse siempre que se inicie sesión para traer la data limpia
     cargarGuias();
-    activarTiempoReal();
 }
 
 function activarTiempoReal() {
