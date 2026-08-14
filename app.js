@@ -107,6 +107,33 @@ async function handleSession(session) {
         alertasDeRetrasoMostradas = false;
         perfilUsuario = null;
         if(document.getElementById('menu-auditoria')) document.getElementById('menu-auditoria').style.display = 'none';
+        
+        // --- LIMPIEZA TOTAL DE FILTROS AL CERRAR SESIÓN ---
+        misEnviosFilters = {
+            search: '',
+            quickEstado: 'Todos',
+            avanzados: { origen: '', destino: '', transporte: '', estado: '', fechaInicio: '', fechaFin: '' }
+        };
+        
+        const idsLimpiar = ['filter-origen', 'filter-destino', 'filter-transporte', 'filter-estado', 'filter-fecha-inicio', 'filter-fecha-fin', 'search-mis-envios'];
+        idsLimpiar.forEach(id => {
+            const el = document.getElementById(id);
+            if(el) el.value = '';
+        });
+        
+        document.querySelectorAll('.quick-filter-btn').forEach(btn => {
+            btn.classList.remove('active');
+            if (btn.getAttribute('data-estado') === 'Todos') btn.classList.add('active');
+        });
+        
+        const containerFiltros = document.getElementById('active-filters-container');
+        if (containerFiltros) {
+            containerFiltros.style.display = 'none';
+            containerFiltros.innerHTML = '';
+        }
+        
+        const badgeFiltros = document.getElementById('filter-count-badge');
+        if (badgeFiltros) badgeFiltros.style.display = 'none';
     }
 }
 
@@ -809,25 +836,26 @@ function populateFiltrosAvanzados() {
     fillSelect('filter-transporte', transportes);
 }
 
+// CORRECCIÓN BUGS BOTONES DE ETIQUETA
 function updateActiveFiltersUI() {
     const container = document.getElementById('active-filters-container');
     const tags = [];
     let count = 0;
     
     const adv = misEnviosFilters.avanzados;
-    if (adv.origen) { tags.push(`<span class="filter-tag">Origen: ${adv.origen} <button onclick="removeFilter('origen')">×</button></span>`); count++; }
-    if (adv.destino) { tags.push(`<span class="filter-tag">Destino: ${adv.destino} <button onclick="removeFilter('destino')">×</button></span>`); count++; }
-    if (adv.transporte) { tags.push(`<span class="filter-tag">Transporte: ${adv.transporte} <button onclick="removeFilter('transporte')">×</button></span>`); count++; }
-    if (adv.estado) { tags.push(`<span class="filter-tag">Estado: ${adv.estado} <button onclick="removeFilter('estado')">×</button></span>`); count++; }
-    if (adv.fechaInicio) { tags.push(`<span class="filter-tag">Desde: ${adv.fechaInicio} <button onclick="removeFilter('fechaInicio')">×</button></span>`); count++; }
-    if (adv.fechaFin) { tags.push(`<span class="filter-tag">Hasta: ${adv.fechaFin} <button onclick="removeFilter('fechaFin')">×</button></span>`); count++; }
+    if (adv.origen) { tags.push(`<span class="filter-tag">Origen: ${adv.origen} <button type="button" onclick="removeFilter('origen')">×</button></span>`); count++; }
+    if (adv.destino) { tags.push(`<span class="filter-tag">Destino: ${adv.destino} <button type="button" onclick="removeFilter('destino')">×</button></span>`); count++; }
+    if (adv.transporte) { tags.push(`<span class="filter-tag">Transporte: ${adv.transporte} <button type="button" onclick="removeFilter('transporte')">×</button></span>`); count++; }
+    if (adv.estado) { tags.push(`<span class="filter-tag">Estado: ${adv.estado} <button type="button" onclick="removeFilter('estado')">×</button></span>`); count++; }
+    if (adv.fechaInicio) { tags.push(`<span class="filter-tag">Desde: ${adv.fechaInicio} <button type="button" onclick="removeFilter('fechaInicio')">×</button></span>`); count++; }
+    if (adv.fechaFin) { tags.push(`<span class="filter-tag">Hasta: ${adv.fechaFin} <button type="button" onclick="removeFilter('fechaFin')">×</button></span>`); count++; }
     
     const badge = document.getElementById('filter-count-badge');
     if (count > 0) {
         badge.style.display = 'inline-flex';
         badge.innerText = count;
         container.style.display = 'flex';
-        container.innerHTML = tags.join('') + `<button class="btn-limpiar-filtros" onclick="clearAdvancedFilters()">Limpiar filtros</button>`;
+        container.innerHTML = tags.join('') + `<button type="button" class="btn-limpiar-filtros" onclick="clearAdvancedFilters()">Limpiar filtros</button>`;
     } else {
         badge.style.display = 'none';
         container.style.display = 'none';
@@ -835,9 +863,17 @@ function updateActiveFiltersUI() {
     }
 }
 
+// CORRECCIÓN BUG 1 Y 2: BUSCAR CORRECTAMENTE ID DE FECHAS Y LIMPIEZA TOTAL
 window.removeFilter = function(key) {
-    document.getElementById('filter-' + key).value = '';
     misEnviosFilters.avanzados[key] = '';
+    
+    let elId = 'filter-' + key;
+    if(key === 'fechaInicio') elId = 'filter-fecha-inicio';
+    if(key === 'fechaFin') elId = 'filter-fecha-fin';
+    
+    const el = document.getElementById(elId);
+    if(el) el.value = '';
+    
     currentPageMisEnvios = 1;
     updateActiveFiltersUI();
     renderTablaMisEnvios();
@@ -845,9 +881,16 @@ window.removeFilter = function(key) {
 
 window.clearAdvancedFilters = function() {
     ['origen', 'destino', 'transporte', 'estado', 'fechaInicio', 'fechaFin'].forEach(key => {
-        document.getElementById('filter-' + key).value = '';
         misEnviosFilters.avanzados[key] = '';
+        
+        let elId = 'filter-' + key;
+        if(key === 'fechaInicio') elId = 'filter-fecha-inicio';
+        if(key === 'fechaFin') elId = 'filter-fecha-fin';
+        
+        const el = document.getElementById(elId);
+        if(el) el.value = '';
     });
+    
     currentPageMisEnvios = 1;
     updateActiveFiltersUI();
     renderTablaMisEnvios();
@@ -1790,7 +1833,6 @@ if ('serviceWorker' in navigator) {
         });
     }
 
-    // <-- ESTA FUNCIÓN FALTABA EN TU CÓDIGO (2) Y ES LA QUE PERMITE FILTRAR
     function obtenerValoresMarcados(listId) {
         const list = document.getElementById(listId);
         if(!list) return [];
