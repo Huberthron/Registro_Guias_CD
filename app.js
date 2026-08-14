@@ -398,7 +398,9 @@ function configurarNavegacion() {
         item.addEventListener('click', (e) => {
             menuItems.forEach(i => i.classList.remove('active'));
             e.currentTarget.classList.add('active');
-            switchView(e.currentTarget.getAttribute('data-target'));
+            
+            const targetId = e.currentTarget.getAttribute('data-target');
+            switchView(targetId);
         });
     });
 
@@ -918,7 +920,7 @@ function generarPaginacionHTML(totalItems, currentPage, itemsPerPage, callbackNa
 }
 
 window.cambiarPaginaMisEnvios = function(page) {
-    const guiasActivas = listaDeGuias.filter(g => g.estado !== 'Eliminado');
+    const guiasActivas = listaDeGuias.filter(g => (g.estado || '').toLowerCase() !== 'eliminado');
     const totalPages = Math.ceil(guiasActivas.length / itemsPerPageMisEnvios);
     if (page < 1 || page > totalPages) return;
     currentPageMisEnvios = page;
@@ -930,12 +932,12 @@ function renderTablaMisEnvios() {
     tbody.innerHTML = '';
     
     // 1. Excluir eliminados
-    let guiasActivas = listaDeGuias.filter(g => g.estado !== 'Eliminado');
+    let guiasActivas = listaDeGuias.filter(g => (g.estado || '').toLowerCase() !== 'eliminado');
 
-    // Mapeo general previo ("Activo" o vacío = "En Camino")
+    // Mapeo general ("Activo" o vacío = "En Camino")
     guiasActivas = guiasActivas.map(g => {
         let estadoReal = (g.estado || 'Activo').toLowerCase();
-        g._estadoMapeado = (estadoReal === 'activo' || estadoReal === 'en camino' || estadoReal === 'pendiente') ? 'en camino' : estadoReal;
+        g._estadoMapeado = (estadoReal === 'activo' || estadoReal === 'en camino') ? 'en camino' : estadoReal;
         return g;
     });
 
@@ -957,7 +959,7 @@ function renderTablaMisEnvios() {
         guiasActivas = guiasActivas.filter(g => new Date(g.fecha_registro).getTime() >= dInicio);
     }
     if (adv.fechaFin) {
-        const dFin = new Date(adv.fechaFin).getTime() + 86400000; // Agregar 1 día para incluir el fin de fecha seleccionado
+        const dFin = new Date(adv.fechaFin).getTime() + 86400000; 
         guiasActivas = guiasActivas.filter(g => new Date(g.fecha_registro).getTime() <= dFin);
     }
 
@@ -1098,8 +1100,8 @@ function renderTablaHistorico() {
         const fecha = new Date(guia.fecha_registro).toLocaleString();
         
         let badgeEnvio = '<span class="badge badge-warning badge-live">En Camino</span>';
-        if (guia.estado === 'Completado') badgeEnvio = '<span class="badge badge-success">Completado</span>';
-        if (guia.estado === 'Eliminado') badgeEnvio = '<span class="badge badge-danger">Eliminado</span>';
+        if ((guia.estado || '').toLowerCase() === 'completado') badgeEnvio = '<span class="badge badge-success">Completado</span>';
+        if ((guia.estado || '').toLowerCase() === 'eliminado') badgeEnvio = '<span class="badge badge-danger">Eliminado</span>';
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
@@ -1424,8 +1426,8 @@ function mostrarDetalle(idGuia) {
     document.getElementById('det-sucursal').innerText = guia.sucursal || '-';
     
     let badgeEnvio = '<span class="badge badge-warning badge-live">En Camino</span>';
-    if(guia.estado === 'Completado') badgeEnvio = '<span class="badge badge-success">Completado</span>';
-    if(guia.estado === 'Eliminado') badgeEnvio = '<span class="badge badge-danger">Eliminado</span>';
+    if((guia.estado || '').toLowerCase() === 'completado') badgeEnvio = '<span class="badge badge-success">Completado</span>';
+    if((guia.estado || '').toLowerCase() === 'eliminado') badgeEnvio = '<span class="badge badge-danger">Eliminado</span>';
     document.getElementById('det-estado').innerHTML = badgeEnvio;
     
     document.getElementById('det-transporte').innerText = guia.transporte || '-';
@@ -1695,24 +1697,10 @@ if ('serviceWorker' in navigator) {
         });
     }
 
-    function popularListaCortina(listId, arrayDatos) {
-        const list = document.getElementById(listId);
-        if(!list) return;
-        list.innerHTML = ''; 
-        
-        arrayDatos.forEach(val => {
-            const div = document.createElement('div');
-            div.className = 'custom-select-item';
-            div.innerHTML = `
-                <input type="checkbox" value="${val}" id="chk-${listId}-${val}" onchange="window.procesarDashboard()">
-                <label for="chk-${listId}-${val}">${val.toUpperCase()}</label>
-            `;
-            list.appendChild(div);
-        });
-    }
-
+    // CONEXIÓN A SUPABASE PARA EL DASHBOARD
     window.cargarDatosDashboard = async function() {
         try {
+            // Se hace la llamada a la tabla guias de Supabase
             const { data, error } = await supabaseClient.from('guias').select('*');
             if (error) throw error;
             
@@ -1785,6 +1773,30 @@ if ('serviceWorker' in navigator) {
         dibujarGraficoAnillo(completados, enCamino);
         dibujarGraficoTransporte(datosFiltrados); 
     };
+
+    function popularListaCortina(listId, arrayDatos) {
+        const list = document.getElementById(listId);
+        if(!list) return;
+        list.innerHTML = ''; 
+        
+        arrayDatos.forEach(val => {
+            const div = document.createElement('div');
+            div.className = 'custom-select-item';
+            div.innerHTML = `
+                <input type="checkbox" value="${val}" id="chk-${listId}-${val}" onchange="window.procesarDashboard()">
+                <label for="chk-${listId}-${val}">${val.toUpperCase()}</label>
+            `;
+            list.appendChild(div);
+        });
+    }
+
+    // <-- ESTA FUNCIÓN FALTABA EN TU CÓDIGO (2) Y ES LA QUE PERMITE FILTRAR
+    function obtenerValoresMarcados(listId) {
+        const list = document.getElementById(listId);
+        if(!list) return [];
+        const chks = list.querySelectorAll('input[type="checkbox"]:checked');
+        return Array.from(chks).map(c => c.value);
+    }
 
     function dibujarGraficoAnillo(completados, enCamino) {
         const canvas = document.getElementById('chartAnillo');
@@ -1897,7 +1909,8 @@ if ('serviceWorker' in navigator) {
         menuItems.forEach(li => {
             li.addEventListener('click', () => {
                 if(li.dataset.target === 'view-dashboard') {
-                    window.cargarDatosDashboard();
+                    // Esperamos a que la vista se muestre antes de dibujar el gráfico para evitar bugs de ChartJS
+                    setTimeout(() => window.cargarDatosDashboard(), 100);
                 }
             });
         });
