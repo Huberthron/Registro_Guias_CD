@@ -1101,10 +1101,10 @@ function renderTablaMisEnvios() {
                 </div>
                 
                 <div class="btn-group dropdown">
-                    <button class="btn btn-danger btn-sm btn-accion-ver-pdf" data-id="${guia.id}" title="Imprimir Ticket">📄</button>
+                    <button class="btn btn-danger btn-sm btn-accion-ver-pdf" data-id="${guia.id}" title="Imprimir Guía">📄</button>
                     <button class="btn btn-danger btn-sm" onclick="toggleDropdown(event)">▼</button>
                     <div class="dropdown-menu" style="right: 0; left: auto; min-width: 160px;">
-                        <a href="#" class="btn-accion-ver-pdf" data-id="${guia.id}">🖨️ Imprimir Ticket</a>
+                        <a href="#" class="btn-accion-ver-pdf" data-id="${guia.id}">🖨️ Imprimir Guía</a>
                         <a href="#" class="btn-accion-ver-pdf" data-id="${guia.id}">💾 Guardar como PDF</a>
                     </div>
                 </div>
