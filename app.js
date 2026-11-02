@@ -768,6 +768,11 @@ async function iniciarApp() {
 
 function activarTiempoReal() {
     supabaseClient.channel('cambios-en-guias').on('postgres_changes', { event: '*', schema: 'public', table: 'guias' }, (payload) => { 
+        // Si es una actualización de GPS de la guía que estamos viendo en pantalla, mover el camión suavemente
+        if (payload.eventType === 'UPDATE' && window.procesarUpdateGPSRealtime) {
+            window.procesarUpdateGPSRealtime(payload.new);
+        }
+
         cargarGuias(); 
         
         if (payload.eventType === 'INSERT') {
@@ -1536,6 +1541,9 @@ function renderTablaMisEnvios() {
         const canEdit = isOwner || isAdmin;
         
         let badgeEnvio = '<span class="badge badge-warning badge-live">En Camino</span>';
+        if (!isCompletado && guia.gps_activo) {
+            badgeEnvio += ' <span class="badge" style="background:#00E5FF; color:#0B1120; margin-left:4px;">📡 GPS EN VIVO</span>';
+        }
         if (isCompletado) badgeEnvio = '<span class="badge badge-success">Completado</span>';
 
         let opcionesDesplegables = `<a href="#" class="btn-accion-ver" data-id="${guia.id}">👁️ Ver Detalle</a>`;
@@ -2611,4 +2619,359 @@ if ('serviceWorker' in navigator) {
             });
         });
     });
+})();
+
+// ========================================================
+// MÓDULO DE RASTREO GPS EN TIEMPO REAL (ESTILO UBER / YANGO)
+// ========================================================
+(function() {
+    let mapaRastreo = null;
+    let capaTiles = null;
+    let markerOrigen = null;
+    let markerDestino = null;
+    let markerVehiculo = null;
+    let lineaRutaRecorrida = null;
+    let lineaRutaPendiente = null;
+
+    let watchIdActivo = null;
+    let guiaTransmitiendoId = null;
+    let wakeLockObj = null;
+    let ultimoEnvioTimestamp = 0;
+    
+    // VARIABLE PARA EL RASTRO (Historial de la ruta)
+    let rutaHistoricaLocal = []; 
+
+    // Coordenadas base de capitales de Bolivia y CEDIS para trazar rutas automáticas
+    const COORDENADAS_CIUDADES = {
+        'santa cruz': [-17.7525, -63.1411], // Zona Parque Industrial / CEDIS
+        'la paz': [-16.5000, -68.1500],
+        'cochabamba': [-17.3895, -66.1568],
+        'oruro': [-17.9833, -67.1500],
+        'sucre': [-19.0333, -65.2627],
+        'tarija': [-21.5355, -64.7296],
+        'potosí': [-19.5836, -65.7531],
+        'potosi': [-19.5836, -65.7531],
+        'beni': [-14.8333, -64.9000],
+        'pando': [-11.0267, -68.7692]
+    };
+
+    function obtenerCoordsCiudad(nombreCiudad, linkMaps = '') {
+        if (linkMaps && linkMaps.includes(',')) {
+            const match = linkMaps.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+            if (match) return [parseFloat(match[1]), parseFloat(match[2])];
+        }
+        const key = (nombreCiudad || '').toLowerCase().trim();
+        for (const ciudad in COORDENADAS_CIUDADES) {
+            if (key.includes(ciudad)) return COORDENADAS_CIUDADES[ciudad];
+        }
+        return [-17.7833, -63.1821]; // Default Santa Cruz
+    }
+
+    function calcularDistanciaKm(lat1, lon1, lat2, lon2) {
+        const R = 6371;
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                  Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                  Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    window.inicializarMapaDetalle = function(guia) {
+        if (!window.L) {
+            console.error("Leaflet no está cargado.");
+            return;
+        }
+        const contenedor = document.getElementById('mapa-rastreo-guia');
+        if (!contenedor) return;
+
+        // Ocultar controles de chofer si la guía ya está completada
+        const panelChofer = document.getElementById('gps-controles-chofer');
+        const isComp = (guia.estado || '').toLowerCase() === 'completado';
+        if (panelChofer) panelChofer.style.display = isComp ? 'none' : 'flex';
+
+        const coordsOrigen = obtenerCoordsCiudad(guia.sucursal || 'Santa Cruz');
+        const coordsDestino = obtenerCoordsCiudad(getDisplayDestino(guia), guia.link_google_maps);
+
+        // ¡CRÍTICO PARA SOLUCIONAR EL MAPA NEGRO/VACÍO!
+        // Destruimos la instancia anterior si existe antes de volver a dibujar
+        if (mapaRastreo) {
+            mapaRastreo.remove();
+            mapaRastreo = null;
+            markerVehiculo = null;
+        }
+
+        // Inicializamos el arreglo del rastro para la guía actual
+        if (guiaTransmitiendoId !== guia.id) {
+            rutaHistoricaLocal = [coordsOrigen];
+            if (guia.latitud_actual && guia.longitud_actual) {
+                rutaHistoricaLocal.push([guia.latitud_actual, guia.longitud_actual]);
+            }
+        }
+
+        mapaRastreo = L.map('mapa-rastreo-guia', { zoomControl: true }).setView(coordsOrigen, 6);
+
+        // Adaptar estilo del mapa a Modo Oscuro (Uber Dark) o Modo Claro
+        const isDark = document.body.classList.contains('dark-mode');
+        const tileUrl = isDark
+            ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+            : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+
+        capaTiles = L.tileLayer(tileUrl, {
+            attribution: '&copy; OpenStreetMap & Carto',
+            maxZoom: 19
+        }).addTo(mapaRastreo);
+
+        // Crear pines de Origen y Destino
+        const iconOrigen = L.divIcon({ className: '', html: `<div class="uber-pin-endpoint" title="Origen">🏢</div>`, iconSize: [34, 34], iconAnchor: [17, 17] });
+        const iconDestino = L.divIcon({ className: '', html: `<div class="uber-pin-endpoint" style="background:#00C853;" title="Destino">🏁</div>`, iconSize: [34, 34], iconAnchor: [17, 17] });
+
+        markerOrigen = L.marker(coordsOrigen, { icon: iconOrigen }).addTo(mapaRastreo)
+            .bindPopup(`<b>Origen:</b> ${guia.sucursal || 'Santa Cruz'}`);
+        markerDestino = L.marker(coordsDestino, { icon: iconDestino }).addTo(mapaRastreo)
+            .bindPopup(`<b>Destino:</b> ${getDisplayDestino(guia)}<br>${guia.direccion || ''}`);
+
+        renderizarEstadoGpsEnMapa(guia, true);
+
+        // SOLUCIÓN DEFINITIVA AL MAPA NEGRO: Usar ResizeObserver
+        // Esto vigila el contenedor y obliga a Leaflet a dibujarse apenas el div sea visible y tenga tamaño.
+        const resizeObserver = new ResizeObserver(() => {
+            if (mapaRastreo) {
+                mapaRastreo.invalidateSize();
+                const group = new L.featureGroup([markerOrigen, markerDestino, markerVehiculo].filter(Boolean));
+                if (group.getLayers().length > 0) {
+                    mapaRastreo.fitBounds(group.getBounds().pad(0.15));
+                }
+            }
+        });
+        resizeObserver.observe(contenedor);
+
+        // Respaldo por si falla el Observer
+        setTimeout(() => {
+            if (mapaRastreo) {
+                mapaRastreo.invalidateSize();
+                window.dispatchEvent(new Event('resize'));
+            }
+        }, 500);
+    };
+
+    function renderizarEstadoGpsEnMapa(guia, ajustarZoom = false) {
+        if (!mapaRastreo) return;
+
+        const coordsOrigen = obtenerCoordsCiudad(guia.sucursal || 'Santa Cruz');
+        const coordsDestino = obtenerCoordsCiudad(getDisplayDestino(guia), guia.link_google_maps);
+        const tieneGps = guia.latitud_actual != null && guia.longitud_actual != null;
+        const coordsActual = tieneGps ? [guia.latitud_actual, guia.longitud_actual] : coordsOrigen;
+
+        const isAereo = (guia.tipo_envio || '').toUpperCase() === 'AÉREO';
+        const iconoEmoji = isAereo ? '✈️' : '🚚';
+
+        // Actualizar píldoras de telemetría superior
+        const badgeEstado = document.getElementById('gps-badge-estado');
+        const pillVel = document.getElementById('gps-pill-velocidad');
+        const pillDist = document.getElementById('gps-pill-distancia');
+        const pillTime = document.getElementById('gps-pill-actualizado');
+
+        if (guia.gps_activo && tieneGps) {
+            badgeEstado.className = 'gps-pill live';
+            badgeEstado.innerHTML = '📡 EN VIVO (GPS Activo)';
+        } else if (tieneGps) {
+            badgeEstado.className = 'gps-pill';
+            badgeEstado.innerHTML = '🟡 Última ubicación conocida';
+        } else {
+            badgeEstado.className = 'gps-pill';
+            badgeEstado.innerHTML = '⚪ En espera de señal GPS';
+        }
+
+        const vel = parseFloat(guia.velocidad_kmh) || 0;
+        if(pillVel) pillVel.innerText = `🚀 ${vel.toFixed(1)} km/h`;
+
+        const distRestante = calcularDistanciaKm(coordsActual[0], coordsActual[1], coordsDestino[0], coordsDestino[1]);
+        if(pillDist) pillDist.innerText = `📏 A ${distRestante.toFixed(1)} km del destino`;
+
+        if (guia.ultima_ubicacion_at) {
+            const segs = Math.max(0, Math.floor((Date.now() - new Date(guia.ultima_ubicacion_at).getTime()) / 1000));
+            if(pillTime) pillTime.innerText = segs < 60 ? `⏱️ Hace ${segs} seg` : `⏱️ ${new Date(guia.ultima_ubicacion_at).toLocaleTimeString()}`;
+        } else {
+            if(pillTime) pillTime.innerText = '⏱️ Sin reporte aún';
+        }
+
+        // --- GESTIÓN DEL RASTRO ---
+        if (tieneGps) {
+            const lastCoord = rutaHistoricaLocal[rutaHistoricaLocal.length - 1];
+            // Evitar agregar la misma coordenada seguida
+            if (!lastCoord || lastCoord[0] !== coordsActual[0] || lastCoord[1] !== coordsActual[1]) {
+                rutaHistoricaLocal.push(coordsActual);
+            }
+        }
+
+        // Crear o mover marcador del vehículo (con tamaño y brillo Uber)
+        const iconVehiculo = L.divIcon({
+            className: '',
+            html: `<div class="uber-vehicle-marker" style="transform: scale(1.15); box-shadow: 0 0 15px rgba(28, 188, 236, 0.8);">${iconoEmoji}</div>`,
+            iconSize: [44, 44],
+            iconAnchor: [22, 22]
+        });
+
+        if (!markerVehiculo) {
+            markerVehiculo = L.marker(coordsActual, { icon: iconVehiculo, zIndexOffset: 1000 }).addTo(mapaRastreo);
+        } else {
+            markerVehiculo.setLatLng(coordsActual);
+            markerVehiculo.setIcon(iconVehiculo);
+        }
+
+        markerVehiculo.bindPopup(`
+            <div style="font-family:'Nunito',sans-serif; min-width:160px; text-align:center;">
+                <b style="color:#1CBCEC; font-size:15px;">${iconoEmoji} Guía #${guia.numero_guia || ''}</b><br>
+                <span style="font-size:12px; color:#666;">${guia.transporte || '-'}</span><br>
+                <div style="margin-top:8px; padding:6px; background:#f4f7f6; border-radius:8px;">
+                    <b>Velocidad:</b> ${vel.toFixed(1)} km/h<br>
+                    <b>Restante:</b> ${distRestante.toFixed(1)} km
+                </div>
+            </div>
+        `);
+
+        // Dibujar línea recorrida (EL RASTRO COMPLETO DE TODA LA RUTA)
+        if (lineaRutaRecorrida && mapaRastreo.hasLayer(lineaRutaRecorrida)) mapaRastreo.removeLayer(lineaRutaRecorrida);
+        if (lineaRutaPendiente && mapaRastreo.hasLayer(lineaRutaPendiente)) mapaRastreo.removeLayer(lineaRutaPendiente);
+
+        if (rutaHistoricaLocal.length > 1) {
+            lineaRutaRecorrida = L.polyline(rutaHistoricaLocal, {
+                color: '#00E5FF', 
+                weight: 5, 
+                opacity: 0.9,
+                lineJoin: 'round'
+            }).addTo(mapaRastreo);
+        }
+
+        // Línea punteada hacia el destino
+        lineaRutaPendiente = L.polyline([coordsActual, coordsDestino], {
+            color: '#94A3B8', 
+            weight: 3, 
+            dashArray: '10, 10', 
+            opacity: 0.6
+        }).addTo(mapaRastreo);
+
+        if (ajustarZoom) {
+            const group = new L.featureGroup([markerOrigen, markerDestino, markerVehiculo]);
+            mapaRastreo.fitBounds(group.getBounds().pad(0.2));
+        }
+    }
+
+    // Recibir evento desde Supabase Realtime sin recargar el mapa
+    window.procesarUpdateGPSRealtime = function(nuevaFila) {
+        const idx = listaDeGuias.findIndex(g => g.id === nuevaFila.id);
+        if (idx !== -1) listaDeGuias[idx] = nuevaFila;
+
+        if (guiaActualDetalleId === nuevaFila.id && document.getElementById('view-detalle-guia').classList.contains('active')) {
+            renderizarEstadoGpsEnMapa(nuevaFila, false);
+        }
+    };
+
+    window.centrarMapaEnVehiculo = function() {
+        if (mapaRastreo && markerVehiculo) {
+            mapaRastreo.setView(markerVehiculo.getLatLng(), 16, { animate: true });
+            markerVehiculo.openPopup();
+        }
+    };
+
+    // ==========================================
+    // MODO CHOFER: TRANSMITIR UBICACIÓN DEL CELULAR
+    // ==========================================
+    window.iniciarTransmisionGPS = async function() {
+        if (!guiaActualDetalleId) return;
+        if (!("geolocation" in navigator)) {
+            return alert("❌ Tu navegador o dispositivo no soporta geolocalización GPS.");
+        }
+
+        const guiaActual = listaDeGuias.find(g => g.id === guiaActualDetalleId);
+        if (!guiaActual) return;
+
+        // Solicitar WakeLock para que el celular no apague el GPS al bloquearse
+        if ('wakeLock' in navigator) {
+            try { wakeLockObj = await navigator.wakeLock.request('screen'); } catch (e) {}
+        }
+
+        const btnIniciar = document.getElementById('btn-iniciar-gps');
+        const btnDetener = document.getElementById('btn-detener-gps');
+        btnIniciar.style.display = 'none';
+        btnDetener.style.display = 'inline-flex';
+        guiaTransmitiendoId = guiaActualDetalleId;
+
+        watchIdActivo = navigator.geolocation.watchPosition(
+            async (pos) => {
+                // Limitar envíos a máximo 1 cada 3 segundos para ahorrar batería y datos
+                const ahora = Date.now();
+                if (ahora - ultimoEnvioTimestamp < 3000) return;
+                ultimoEnvioTimestamp = ahora;
+
+                const lat = pos.coords.latitude;
+                const lng = pos.coords.longitude;
+                const heading = pos.coords.heading || 0;
+                const speedKmh = pos.coords.speed ? parseFloat((pos.coords.speed * 3.6).toFixed(1)) : 0;
+
+                const payloadGps = {
+                    latitud_actual: lat,
+                    longitud_actual: lng,
+                    rumbo_actual: heading,
+                    velocidad_kmh: speedKmh,
+                    gps_activo: true,
+                    ultima_ubicacion_at: new Date().toISOString()
+                };
+
+                const modoConsolidado = document.getElementById('chk-gps-consolidado')?.checked;
+
+                if (modoConsolidado && guiaActual.transporte) {
+                    await supabaseClient
+                        .from('guias')
+                        .update(payloadGps)
+                        .eq('transporte', guiaActual.transporte)
+                        .in('estado', ['Activo', 'EN CAMINO', 'REGISTRADO']);
+                } else {
+                    await supabaseClient
+                        .from('guias')
+                        .update(payloadGps)
+                        .eq('id', guiaTransmitiendoId);
+                }
+
+                // Refrescar visualmente de inmediato en el dispositivo del chofer
+                const guiaLocal = listaDeGuias.find(g => g.id === guiaTransmitiendoId);
+                if (guiaLocal) {
+                    Object.assign(guiaLocal, payloadGps);
+                    renderizarEstadoGpsEnMapa(guiaLocal, false);
+                    if (mapaRastreo) mapaRastreo.invalidateSize(); // Prevenir fallos en móviles
+                }
+            },
+            (err) => {
+                console.error("Error GPS:", err);
+                alert("⚠️ No se pudo obtener la ubicación. Verifica los permisos de tu navegador o asegúrate de estar en una conexión HTTPS.");
+                window.detenerTransmisionGPS();
+            },
+            {
+                enableHighAccuracy: true,
+                maximumAge: 0,
+                timeout: 15000
+            }
+        );
+    };
+
+    window.detenerTransmisionGPS = async function() {
+        if (watchIdActivo !== null) {
+            navigator.geolocation.clearWatch(watchIdActivo);
+            watchIdActivo = null;
+        }
+        if (wakeLockObj) {
+            try { await wakeLockObj.release(); wakeLockObj = null; } catch (e) {}
+        }
+
+        const btnIniciar = document.getElementById('btn-iniciar-gps');
+        const btnDetener = document.getElementById('btn-detener-gps');
+        if (btnIniciar) btnIniciar.style.display = 'inline-flex';
+        if (btnDetener) btnDetener.style.display = 'none';
+
+        if (guiaTransmitiendoId) {
+            await supabaseClient.from('guias').update({ gps_activo: false }).eq('id', guiaTransmitiendoId);
+            guiaTransmitiendoId = null;
+        }
+    };
 })();
