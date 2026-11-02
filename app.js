@@ -3158,9 +3158,7 @@ if ('serviceWorker' in navigator) {
         const { coordsOrigen, coordsDestino } = await resolverCoordenadasOrigenYDestino(guia);
 
         const inputDest = prompt(
-            "📍 Configurar Destino de la Guía (Google Maps):
-
-Pega aquí el enlace de Google Maps o las coordenadas (latitud, longitud) del Destino, o arrastra directamente los pines 🏢 y 🏁 en el mapa:",
+            "📍 Configurar Destino de la Guía (Google Maps):\n\nPega aquí el enlace de Google Maps o las coordenadas (latitud, longitud) del Destino, o arrastra directamente los pines 🏢 y 🏁 en el mapa:",
             `${coordsDestino[0].toFixed(6)}, ${coordsDestino[1].toFixed(6)}`
         );
         if (!inputDest) return;
