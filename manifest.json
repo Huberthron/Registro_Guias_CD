@@ -1,11 +1,11 @@
 {
-  "name": "Registro de Guías - Farmacias Chávez",
-  "short_name": "Envíos Chávez",
+  "name": "Sistema de Envíos CEDIS - Farmacias Chávez",
+  "short_name": "Envíos CEDIS",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f4f6f9",
-  "theme_color": "#0d2340",
-  "orientation": "portrait",
+  "background_color": "#0B1120",
+  "theme_color": "#1CBCEC",
+  "orientation": "any",
   "icons": [
     {
       "src": "logo chavez 3.png",
