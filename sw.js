@@ -1,9 +1,13 @@
-const CACHE_NAME = 'chavez-guias-v9'; // SUBIMOS A v9
+const CACHE_NAME = 'chavez-guias-v10'; // SUBIMOS A v10
 const urlsToCache = [
   './',
   './index.html',
   './app.js',
-  './logo chavez 3.png'
+  './logo chavez 3.png',
+  './logo-bcplus.png',
+  './logo-kolla.png',
+  './logo-osyuaa.png',
+  './logo-thunupa.png'
 ];
 
 self.addEventListener('install', event => {
@@ -28,9 +32,7 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   event.respondWith(
-    caches.match(event.request).then(response => {
-      return response || fetch(event.request);
-    })
+    fetch(event.request).catch(() => caches.match(event.request))
   );
 });
 
