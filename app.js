@@ -557,6 +557,47 @@ function initPerfilYConfiguracionListeners() {
         window.open(url, '_blank');
     };
 
+
+    window.toggleSelectorGuiasGps = function() {
+        const isChecked = document.getElementById('chk-gps-consolidado').checked;
+        const contenedor = document.getElementById('contenedor-seleccion-guias-gps');
+        const lista = document.getElementById('lista-guias-activas-gps');
+        
+        if (!isChecked) {
+            contenedor.style.display = 'none';
+            return;
+        }
+        
+        contenedor.style.display = 'block';
+        lista.innerHTML = '';
+        
+        // Obtener solo las guías activas/en camino del usuario actual
+        const guiasActivasUsuario = listaDeGuias.filter(g => {
+            const est = (g.estado || 'activo').toLowerCase();
+            const esActiva = est === 'activo' || est === 'en camino' || est === 'registrado';
+            const esMia = userSession && (g.user_id === userSession.user.id || g.creado_por === userSession.user.email);
+            return esActiva && esMia;
+        });
+
+        if (guiasActivasUsuario.length === 0) {
+            lista.innerHTML = '<span style="font-size:12px; color:var(--text-muted);">No tienes otras guías activas en curso.</span>';
+            return;
+        }
+
+        guiasActivasUsuario.forEach(g => {
+            const num = g.numero_guia || g.id.substring(0, 8).toUpperCase();
+            const checkedAttr = (g.id === guiaActualDetalleId) ? 'checked disabled' : 'checked';
+            const dest = getDisplayDestino(g);
+            
+            lista.innerHTML += `
+                <label style="display: flex; align-items: center; gap: 6px; background: var(--bg-subtle); border: 1px solid var(--border-color); padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer;">
+                    <input type="checkbox" class="chk-guia-multi-gps" value="${g.id}" ${checkedAttr} style="accent-color: var(--bg-sidebar);">
+                    #${num} - ${dest}
+                </label>
+            `;
+        });
+    };
+
 // ==========================================
 // MÓDULO DE AUDITORÍA
 // ==========================================
@@ -1203,9 +1244,9 @@ function initListasDesplegables() {
             } else if (val === 'Av. Ballivián C/N°16 Suc. Autofarmacia') {
                 linkInput.value = 'https://www.google.com/maps?q=-16.5388,-68.0811';
             } else if (val === 'Parque Industrial Latinoamericano U.V. 107, M19') {
-                linkInput.value = 'https://www.google.com/maps?q=-17.7525,-63.1411';
+                linkInput.value = 'https://maps.app.goo.gl/vTUYUy8jLY3vVSD8A'; // Link fijo pedido
             } else if (val === 'Av. banzer 4to y 5to anillo, Suc. Cristo Redentor') {
-                linkInput.value = 'https://www.google.com/maps?q=-17.7548,-63.1768';
+                linkInput.value = 'https://maps.app.goo.gl/vTUYUy8jLY3vVSD8A'; // Link fijo pedido
             } else if (val === 'Agregar Dirección') { 
                 const nueva = prompt("Ingrese la dirección específica:"); 
                 if (nueva) {
@@ -2822,7 +2863,7 @@ if ('serviceWorker' in navigator) {
 
     // Diccionario de enlaces cortos de Google Maps y sucursales de Farmacias Chávez / Bolivia
     const ENLACES_CORTOS_CONOCIDOS = {
-        'xVKgoSjXbgRk1t7E8': [-17.7525, -63.1411], // CEDIS Parque Industrial Latinoamericano U.V. 107, M19 (Santa Cruz)
+        'xVKgoSjXbgRk1t7E8': [-17.8188, -63.1678], // CEDIS Parque Industrial Latinoamericano U.V. 107, M19 (Santa Cruz)
         'a8chzDH3MK9BHKpS9': [-17.7548, -63.1768], // Av. Banzer 4to y 5to anillo, Suc. Cristo Redentor (Santa Cruz)
         '58Wa1YXmUwqtSqym6': [-16.5413, -68.0682], // Calle 27 Cota Cota, Zona Sur (La Paz)
         'AysYnedA4Eas9iHH6': [-16.5388, -68.0811]  // Av. Ballivián C/N°16 Suc. Autofarmacia (La Paz)
@@ -2850,7 +2891,8 @@ if ('serviceWorker' in navigator) {
         'ballivián': [-16.5388, -68.0811],
         'ballivian': [-16.5388, -68.0811],
         'el alto': [-16.5047, -68.1633],
-        'santa cruz': [-17.7525, -63.1411], // CEDIS Central
+        'vTUYUy8jLY3vVSD8A': [-17.8188, -63.1678],
+        'santa cruz': [-17.8188, -63.1678], // Forzado por petición
         'la paz': [-16.5000, -68.1500],
         'cochabamba': [-17.3895, -66.1568],
         'oruro': [-17.9833, -67.1500],
@@ -3557,13 +3599,22 @@ if ('serviceWorker' in navigator) {
         // 2. Guardar en la tabla 'guias' de Supabase PostgreSQL
         try {
             const modoConsolidado = document.getElementById('chk-gps-consolidado')?.checked;
-            if (modoConsolidado && guia.transporte) {
-                await supabaseClient
-                    .from('guias')
-                    .update(payloadGps)
-                    .eq('transporte', guia.transporte)
-                    .eq('user_id', userSession.user.id) // <--- RESTRICCIÓN DE PRIVACIDAD AÑADIDA
-                    .in('estado', ['Activo', 'EN CAMINO', 'REGISTRADO']);
+            if (modoConsolidado) {
+                // Obtener las IDs de las guías seleccionadas en los checkboxes
+                const chks = document.querySelectorAll('.chk-guia-multi-gps:checked');
+                const idsSeleccionados = Array.from(chks).map(c => c.value);
+                
+                // Siempre incluir la guía actual por si acaso
+                if (!idsSeleccionados.includes(guia.id)) {
+                    idsSeleccionados.push(guia.id);
+                }
+
+                if (idsSeleccionados.length > 0) {
+                    await supabaseClient
+                        .from('guias')
+                        .update(payloadGps)
+                        .in('id', idsSeleccionados);
+                }
             } else {
                 await supabaseClient
                     .from('guias')
