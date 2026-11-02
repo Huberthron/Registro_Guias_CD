@@ -453,227 +453,6 @@
             .airline-cards-grid { grid-template-columns: 1fr; }
         }
     </style>
-    <!-- LEAFLET MAPS CSS (100% LIBRE DE API KEY) -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css" />
-
-    <style>
-        /* =========================================================
-           ESTILOS RASTREO GPS REAL (VISTA SUPERIOR UBER / YANGO)
-           ========================================================= */
-        .gps-tracking-card {
-            background: var(--bg-subtle);
-            border: 1.5px solid var(--border-color);
-            border-radius: 22px;
-            padding: 20px;
-            margin-bottom: 28px;
-            position: relative;
-            overflow: hidden;
-            box-shadow: var(--shadow-soft);
-        }
-        .gps-header-bar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 12px;
-            margin-bottom: 14px;
-        }
-        .gps-telemetry-pills {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            align-items: center;
-        }
-        .gps-pill {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            padding: 6px 14px;
-            border-radius: 50px;
-            font-size: 12px;
-            font-weight: 800;
-            color: var(--text-dark);
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            transition: all 0.25s ease;
-        }
-        .gps-pill.live {
-            background: rgba(0, 200, 83, 0.15);
-            border-color: #00C853;
-            color: #00C853;
-            box-shadow: 0 0 12px rgba(0, 200, 83, 0.25);
-        }
-        .gps-map-wrapper {
-            position: relative;
-            width: 100%;
-            height: 440px;
-            min-height: 440px;
-            border-radius: 18px;
-            overflow: hidden;
-            border: 1.5px solid var(--border-color);
-            background: #0F172A;
-        }
-        #mapa-rastreo-guia {
-            width: 100% !important;
-            height: 440px !important;
-            min-height: 440px !important;
-            z-index: 5;
-            background: #0F172A;
-        }
-        /* Filtro nocturno estilo Google Maps Dark para las teselas cuando está en modo oscuro */
-        .mapa-tiles-nocturno {
-            filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%);
-        }
-        /* Selector de estilo de mapa flotante arriba a la derecha */
-        .gps-map-style-switcher {
-            position: absolute;
-            top: 12px;
-            right: 12px;
-            z-index: 500;
-            display: flex;
-            gap: 6px;
-            background: rgba(15, 23, 42, 0.85);
-            backdrop-filter: blur(8px);
-            padding: 5px;
-            border-radius: 12px;
-            border: 1px solid rgba(255,255,255,0.15);
-        }
-        .gps-map-style-btn {
-            background: transparent;
-            border: none;
-            color: #CBD5E1;
-            font-size: 11px;
-            font-weight: 800;
-            padding: 5px 10px;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-        .gps-map-style-btn.active, .gps-map-style-btn:hover {
-            background: #1CBCEC;
-            color: #FFFFFF;
-        }
-        /* Barra flotante inferior estilo Yango / Google Maps */
-        .yango-eta-bar {
-            position: absolute;
-            bottom: 14px;
-            left: 14px;
-            right: 14px;
-            background: rgba(15, 23, 42, 0.92);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(0, 229, 255, 0.35);
-            border-radius: 16px;
-            padding: 12px 18px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
-            z-index: 500;
-            color: #FFFFFF;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
-        }
-        .yango-eta-main {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-        .yango-eta-title {
-            font-size: 15px;
-            font-weight: 900;
-            color: #FFFFFF;
-            line-height: 1.2;
-        }
-        .yango-eta-sub {
-            font-size: 12px;
-            font-weight: 700;
-            color: #00E5FF;
-            margin-top: 2px;
-        }
-        .yango-plate-badge {
-            background: rgba(255, 255, 255, 0.12);
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            padding: 5px 12px;
-            border-radius: 8px;
-            font-size: 12px;
-            font-weight: 900;
-            color: #FFFFFF;
-            letter-spacing: 0.8px;
-        }
-        .gps-driver-controls {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 12px;
-            margin-top: 15px;
-            padding-top: 15px;
-            border-top: 1px dashed var(--border-color);
-        }
-        /* =========================================================
-           MARCADOR DEL CAMIÓN VISTO DESDE ARRIBA (VISTA CENITAL 3D)
-           ========================================================= */
-        .topdown-truck-wrapper {
-            position: relative;
-            width: 64px;
-            height: 64px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .topdown-truck-pulse {
-            position: absolute;
-            width: 58px;
-            height: 58px;
-            border-radius: 50%;
-            background: rgba(0, 229, 255, 0.32);
-            animation: radarPulseTopDown 2s infinite ease-out;
-            pointer-events: none;
-        }
-        @keyframes radarPulseTopDown {
-            0% { transform: scale(0.55); opacity: 0.95; }
-            100% { transform: scale(1.75); opacity: 0; }
-        }
-        .topdown-truck-rotator {
-            width: 48px;
-            height: 48px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: transform 0.35s ease-out;
-            filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.55));
-            z-index: 2;
-        }
-        .topdown-truck-badge {
-            position: absolute;
-            top: -22px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: #0F172A;
-            color: #00E5FF;
-            border: 1.5px solid #00E5FF;
-            font-size: 10px;
-            font-weight: 900;
-            padding: 2px 7px;
-            border-radius: 8px;
-            white-space: nowrap;
-            box-shadow: 0 3px 8px rgba(0,0,0,0.45);
-            z-index: 3;
-        }
-        .uber-pin-endpoint {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 36px;
-            height: 36px;
-            background: #0F172A;
-            color: #fff;
-            border: 2.5px solid #00E5FF;
-            border-radius: 50%;
-            font-size: 17px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.45);
-        }
-    </style>
 </head>
 <body>
 
@@ -1247,63 +1026,6 @@
                         <h2 style="font-size: 28px; font-weight: 900; color: var(--text-dark);" id="det-titulo">Guía N° ...</h2>
                         <button type="button" class="btn btn-danger" id="btn-det-preview-ticket">🖨️ Vista Previa / Imprimir Etiqueta</button>
                     </div>
-
-                    <!-- PANEL DE RASTREO GPS REAL (VISTA SUPERIOR UBER / YANGO / GOOGLE MAPS) -->
-                    <div class="gps-tracking-card">
-                        <div class="gps-header-bar">
-                            <div style="display: flex; align-items: center; gap: 10px;">
-                                <span style="font-size: 24px;">🛰️</span>
-                                <div>
-                                    <h3 style="font-size: 16px; font-weight: 900; color: var(--text-dark); margin: 0;">Rastreo Satelital en Tiempo Real</h3>
-                                    <p style="font-size: 12px; color: var(--text-muted); margin: 0;" id="gps-subtitulo-ruta">Ruta real calculada entre Origen y Destino (Google Maps)</p>
-                                </div>
-                            </div>
-                            <div class="gps-telemetry-pills">
-                                <span class="gps-pill" id="gps-badge-estado">⚪ GPS en espera</span>
-                                <span class="gps-pill" id="gps-pill-velocidad">🚀 0.0 km/h</span>
-                                <span class="gps-pill" id="gps-pill-distancia">📏 -- km a destino</span>
-                                <span class="gps-pill" id="gps-pill-actualizado">⏱️ Sin señal</span>
-                            </div>
-                        </div>
-
-                        <!-- CONTENEDOR DEL MAPA LIBRE DE API KEY -->
-                        <div class="gps-map-wrapper">
-                            <div class="gps-map-style-switcher">
-                                <button type="button" class="gps-map-style-btn active" id="btn-layer-dark" onclick="window.cambiarCapaMapa('nocturno')">🌙 Nocturno</button>
-                                <button type="button" class="gps-map-style-btn" id="btn-layer-calles" onclick="window.cambiarCapaMapa('calles')">🗺️ Google Calles</button>
-                                <button type="button" class="gps-map-style-btn" id="btn-layer-satelite" onclick="window.cambiarCapaMapa('satelite')">🛰️ Satélite</button>
-                            </div>
-                            <div id="mapa-rastreo-guia"></div>
-                            <div class="yango-eta-bar">
-                                <div class="yango-eta-main">
-                                    <div style="font-size: 26px;" id="yango-bar-icon">🚚</div>
-                                    <div>
-                                        <div class="yango-eta-title" id="yango-bar-eta">Trazando ruta desde Origen hasta Destino...</div>
-                                        <div class="yango-eta-sub" id="yango-bar-sub">Esperando coordenadas de la guía...</div>
-                                    </div>
-                                </div>
-                                <div style="display: flex; align-items: center; gap: 8px;">
-                                    <span class="yango-plate-badge" id="yango-bar-transporte">CEDIS CHÁVEZ</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- CONTROLES DEL CHOFER (RASTREO GPS REAL) -->
-                        <div class="gps-driver-controls" id="gps-controles-chofer">
-                            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; color: var(--text-dark); cursor: pointer;">
-                                <input type="checkbox" id="chk-gps-consolidado" style="width: 18px; height: 18px; accent-color: var(--bg-sidebar);">
-                                <span>🚛 Modo Camión Consolidado (Actualizar todas las guías "En Camino" de esta transportadora)</span>
-                            </label>
-                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                <button type="button" class="btn btn-volver btn-sm" onclick="window.centrarMapaEnRutaCompleta()">🗺️ Ver Ruta Completa</button>
-                                <button type="button" class="btn btn-volver btn-sm" onclick="window.centrarMapaEnVehiculo()">🎯 Centrar Camión</button>
-                                <button type="button" class="btn btn-volver btn-sm" onclick="window.configurarCoordenadasGuiaActual()" title="Definir o corregir coordenadas exactas de Origen y Destino">📍 Coordenadas Ruta</button>
-                                <button type="button" class="btn btn-success btn-sm" id="btn-iniciar-gps" onclick="window.iniciarTransmisionGPS()">📡 Compartir mi Ubicación en Vivo (GPS Real)</button>
-                                <button type="button" class="btn btn-danger btn-sm" id="btn-detener-gps" onclick="window.detenerTransmisionGPS()" style="display: none;">⏹️ Detener GPS</button>
-                            </div>
-                        </div>
-                    </div>
-
                     <div class="detalle-grid">
                         <div>
                             <div class="detalle-row"><div class="detalle-label">Destino:</div><div id="det-destinatario" style="font-weight: 800;"></div></div>
@@ -1411,12 +1133,16 @@
                             </div>
                             <div class="form-group">
                                 <label>Sucursal Origen (Remitente) *</label>
-                                <select class="form-control" id="origen" required>
+                                <div class="input-with-btn">
+                                    <select class="form-control" id="origen" required style="border-top-right-radius: 0; border-bottom-right-radius: 0; border-right: none;">
                                     <option value="Santa Cruz">Santa Cruz</option>
                                     <option value="La Paz">La Paz</option>
                                     <option value="Cochabamba">Cochabamba</option>
                                     <option value="Agregar otro Origen">Agregar nuevo...</option>
                                 </select>
+                                <button type="button" class="btn btn-success" id="btn-capturar-origen" title="Capturar tu ubicación actual como Origen" style="border-radius: 0; padding: 0 14px; border-top: 2px solid var(--border-color); border-bottom: 2px solid var(--border-color);" onclick="window.capturarUbicacionOrigen()">📍</button>
+                                <button type="button" class="btn btn-info" id="btn-maps-origen" title="Abrir Google Maps" style="border-top-left-radius: 0; border-bottom-left-radius: 0; padding: 0 16px; border-top: 2px solid var(--border-color); border-bottom: 2px solid var(--border-color); border-right: 2px solid var(--border-color);" onclick="window.abrirMapsOrigen()">🗺️</button>
+                                </div>
                             </div>
                             <div class="form-group">
                                 <label>Tipo de Transporte *</label>
@@ -1443,8 +1169,7 @@
                             <div class="form-group">
                                 <label>Enlace Google Maps (Opcional)</label>
                                 <div class="input-with-btn">
-                                    <input type="text" class="form-control" id="link_google_maps" placeholder="Pega enlace de Google Maps o coordenadas: -17.7833, -63.1821">
-                                    <button type="button" class="btn btn-success" id="btn-capturar-coord-actual" title="Capturar coordenadas GPS actuales" style="border-radius: 14px; padding: 0 14px;" onclick="window.capturarCoordenadasEnFormulario()">📍</button>
+                                    <input type="text" class="form-control" id="link_google_maps" placeholder="https://maps.app.goo.gl/... o lat,lng">
                                     <button type="button" class="btn btn-info" id="btn-abrir-maps" title="Abrir Google Maps" style="border-radius: 14px; padding: 0 16px;">🗺️</button>
                                 </div>
                             </div>
@@ -1536,6 +1261,19 @@
         </footer>
     </main>
 
+    <!-- MODAL CONFIRMACIÓN DE SALIDA (REGISTRO) -->
+    <div class="modal-backdrop" id="modal-confirm-exit">
+        <div class="modal-card" style="max-width: 400px; text-align: center; padding: 35px 25px;">
+            <div style="font-size: 50px; margin-bottom: 15px;">⚠️</div>
+            <h3 style="font-size: 22px; font-weight: 900; color: var(--text-dark); margin-bottom: 10px;">¿Estás seguro?</h3>
+            <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 25px; line-height: 1.5;">Si sales ahora, se perderán todos los datos que has ingresado en el formulario de la guía.</p>
+            <div style="display: flex; gap: 15px; justify-content: center;">
+                <button type="button" class="btn btn-volver" id="btn-cancel-exit" style="flex: 1;">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="btn-confirm-exit" style="flex: 1;">Sí, salir</button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL DE VISTA PREVIA DE ETIQUETA / IMPRESIÓN -->
     <div class="modal-backdrop" id="modal-preview-ticket">
         <div class="modal-card" style="max-width: 1100px;">
@@ -1570,8 +1308,6 @@
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
 
     <!-- LÓGICA DE LA APP -->
-    <!-- LIBRERÍA DE MAPAS LEAFLET (DESDE JSDELIVR - SIN API KEY) -->
-    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"></script>
     <script src="app.js"></script>
 </body>
 </html>
