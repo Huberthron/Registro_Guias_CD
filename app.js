@@ -563,6 +563,10 @@ function initPerfilYConfiguracionListeners() {
         const contenedor = document.getElementById('contenedor-seleccion-guias-gps');
         const lista = document.getElementById('lista-guias-activas-gps');
         
+        // Obtener guías pre-marcadas desde la tabla/tarjetas
+        const checkboxesExternos = document.querySelectorAll('.chk-seleccionar-guia:checked');
+        const idsPreMarcados = Array.from(checkboxesExternos).map(c => c.getAttribute('data-id'));
+        
         if (!isChecked) {
             contenedor.style.display = 'none';
             return;
@@ -589,9 +593,13 @@ function initPerfilYConfiguracionListeners() {
             const checkedAttr = (g.id === guiaActualDetalleId) ? 'checked disabled' : 'checked';
             const dest = getDisplayDestino(g);
             
+            // Autoseleccionar si viene marcado desde afuera, o si es la guía actual
+            let isCheckedCheckbox = (g.id === guiaActualDetalleId || idsPreMarcados.includes(g.id)) ? 'checked' : '';
+            const disabledAttr = (g.id === guiaActualDetalleId) ? 'disabled' : '';
+            
             lista.innerHTML += `
                 <label style="display: flex; align-items: center; gap: 6px; background: var(--bg-subtle); border: 1px solid var(--border-color); padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer;">
-                    <input type="checkbox" class="chk-guia-multi-gps" value="${g.id}" ${checkedAttr} style="accent-color: var(--bg-sidebar);">
+                    <input type="checkbox" class="chk-guia-multi-gps" value="${g.id}" ${isCheckedCheckbox} ${disabledAttr} style="accent-color: var(--bg-sidebar);">
                     #${num} - ${dest}
                 </label>
             `;
@@ -1769,8 +1777,13 @@ function renderTablaMisEnvios() {
 
         // 1. Fila para Modo Tabla
         const tr = document.createElement('tr');
+        let checkboxTablaHTML = '';
+        if (!isCompletado && canEdit) {
+            checkboxTablaHTML = `<input type="checkbox" class="chk-seleccionar-guia" data-id="${guia.id}" style="width:16px; height:16px; accent-color: var(--bg-sidebar); cursor: pointer; margin-right: 8px;" title="Seleccionar para Multi-GPS">`;
+        }
+        
         tr.innerHTML = `
-            <td><b>#${numGuia}</b></td>
+            <td style="display: flex; align-items: center;">${checkboxTablaHTML} <b>#${numGuia}</b></td>
             <td>${guia.sucursal || '-'}</td>
             <td><b>${destStr}</b></td>
             <td><div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;"><span>${guia.transporte || '-'}</span>${viaBadgeHTML}</div></td>
@@ -1788,7 +1801,18 @@ function renderTablaMisEnvios() {
         if (cardsContainer) {
             const card = document.createElement('div');
             card.className = 'airline-card';
-            card.onclick = () => mostrarDetalle(guia.id);
+            card.onclick = (e) => {
+                // Evitar que el clic en el checkbox abra el detalle
+                if (e.target.classList.contains('chk-seleccionar-guia')) return;
+                mostrarDetalle(guia.id);
+            };
+            
+            // Checkbox para selección rápida en panel (solo si está en camino y le pertenece al usuario)
+            let checkboxHTML = '';
+            if (!isCompletado && canEdit) {
+                checkboxHTML = `<input type="checkbox" class="chk-seleccionar-guia" data-id="${guia.id}" style="width:18px; height:18px; accent-color: var(--bg-sidebar); cursor: pointer;" title="Seleccionar para Multi-GPS">`;
+            }
+
             const routeStatusText = isCompletado ? 'Completado' : (isAereo ? 'En Vuelo' : 'En Carretera');
             const routeIcon = isCompletado ? '✅' : (isAereo ? '✈️' : '🚚');
             const routeColor = isCompletado ? '#00C853' : '#1CBCEC';
@@ -1796,7 +1820,9 @@ function renderTablaMisEnvios() {
             card.innerHTML = `
                 <div>
                     <div class="airline-card-header">
-                        <div class="airline-guia-num">🎫 ${numGuia}</div>
+                        <div class="airline-guia-num" style="display: flex; align-items: center; gap: 8px;">
+                            ${checkboxHTML} 🎫 ${numGuia}
+                        </div>
                         <div style="display:flex; align-items:center; gap:6px;">
                             ${viaBadgeHTML}
                             ${badgeEnvio}
@@ -1993,13 +2019,29 @@ window.marcarCompletado = async function(id) {
     }
 
     try {
+        // Si el chofer estaba transmitiendo esta guía, se apaga su GPS automáticamente al completarla
+        if (guiaTransmitiendoId === id) {
+            await window.detenerTransmisionGPS();
+        }
+
         const { error } = await supabaseClient.from('guias').update({ 
             estado: 'COMPLETADO', 
+            gps_activo: false, // Desactivar señal
+            velocidad_kmh: 0,
             observaciones: observaciones,
             modificado_por: userSession.user.email, 
             fecha_modificacion: new Date().toISOString() 
         }).eq('id', id);
         if(error) throw error;
+        
+        // Guardar el rastro local en la base de datos (si existe la columna ruta_historica)
+        try {
+            const rastro = localStorage.getItem('rastro_real_gps_' + id);
+            if (rastro) {
+                await supabaseClient.from('guias').update({ ruta_historica: JSON.parse(rastro) }).eq('id', id);
+            }
+        } catch(e) { console.warn("No se pudo guardar ruta histórica", e); }
+        
         cargarGuias();
     } catch(err) { alert('Error: ' + err.message); }
 };
@@ -3365,7 +3407,16 @@ if ('serviceWorker' in navigator) {
             coordsDestino = resueltas.coordsDestino;
         }
 
-        const rastro = obtenerRastroRealGuia(guia.id, coordsOrigen, guia);
+        let rastro = [];
+        const isCompMapa = (guia.estado || '').toLowerCase() === 'completado';
+        
+        // Si está completada y tiene ruta_historica en la BD, la priorizamos
+        if (isCompMapa && guia.ruta_historica && Array.isArray(guia.ruta_historica) && guia.ruta_historica.length > 0) {
+            rastro = guia.ruta_historica;
+        } else {
+            rastro = obtenerRastroRealGuia(guia.id, coordsOrigen, guia);
+        }
+        
         const tieneGpsReal = (guia.latitud_actual != null && guia.longitud_actual != null) || rastro.length > 1;
         const coordsVehiculo = (guia.latitud_actual != null && guia.longitud_actual != null)
             ? [parseFloat(guia.latitud_actual), parseFloat(guia.longitud_actual)]
