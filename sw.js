@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chavez-guias-v32-final'; // SUBIMOS A v10
+const CACHE_NAME = 'chavez-guias-v33-coords'; // SUBIMOS A v10
 const urlsToCache = [
   './',
   './index.html',
