@@ -1287,9 +1287,9 @@ function initListasDesplegables() {
             } else if (val === 'Av. Ballivián C/N°16 Suc. Autofarmacia') {
                 linkInput.value = 'https://www.google.com/maps?q=-16.5388,-68.0811';
             } else if (val === 'Parque Industrial Latinoamericano U.V. 107, M19') {
-                linkInput.value = 'https://maps.app.goo.gl/36kSnZ9eoKKDDJuZA'; // CEDIS
+                linkInput.value = 'https://www.google.com/maps?q=-17.5152,-63.1661'; // CEDIS
             } else if (val === 'Av. banzer 4to y 5to anillo, Suc. Cristo Redentor') {
-                linkInput.value = 'https://maps.app.goo.gl/36kSnZ9eoKKDDJuZA'; // CEDIS
+                linkInput.value = 'https://www.google.com/maps?q=-17.5152,-63.1661'; // CEDIS
             } else if (val === 'Agregar Dirección') { 
                 const nueva = prompt("Ingrese la dirección específica:"); 
                 if (nueva) {
@@ -2968,8 +2968,8 @@ if ('serviceWorker' in navigator) {
         'ballivián': [-16.5388, -68.0811],
         'ballivian': [-16.5388, -68.0811],
         'el alto': [-16.5047, -68.1633],
-        '36kSnZ9eoKKDDJuZA': [-17.7525, -63.1411], // Enlace corto CEDIS
-        'santa cruz': [-17.7525, -63.1411], // CEDIS por defecto (Petición)
+        '36kSnZ9eoKKDDJuZA': [-17.5152, -63.1661], // Enlace corto CEDIS (Actualizado)
+        'santa cruz': [-17.5152, -63.1661], // CEDIS Coordenadas exactas pedidas por el usuario
         'la paz': [-16.5000, -68.1500],
         'cochabamba': [-17.3895, -66.1568],
         'oruro': [-17.9833, -67.1500],
