@@ -559,7 +559,7 @@ function initPerfilYConfiguracionListeners() {
 
 
 
-    let idsGuiasGpsSeleccionadas = [];
+    window.idsGuiasGpsSeleccionadas = [];
 
     window.abrirModalSeleccionGps = function() {
         if (!guiaActualDetalleId) return;
@@ -627,11 +627,11 @@ function initPerfilYConfiguracionListeners() {
             
             document.getElementById('btn-confirm-modal-gps')?.addEventListener('click', () => {
                 const chks = document.querySelectorAll('.chk-modal-multi-gps:checked');
-                idsGuiasGpsSeleccionadas = Array.from(chks).map(c => c.value);
+                window.idsGuiasGpsSeleccionadas = Array.from(chks).map(c => c.value);
                 
                 // Asegurar que la guía principal siempre se incluye
-                if (guiaActualDetalleId && !idsGuiasGpsSeleccionadas.includes(guiaActualDetalleId)) {
-                    idsGuiasGpsSeleccionadas.push(guiaActualDetalleId);
+                if (guiaActualDetalleId && !window.idsGuiasGpsSeleccionadas.includes(guiaActualDetalleId)) {
+                    window.idsGuiasGpsSeleccionadas.push(guiaActualDetalleId);
                 }
                 
                 modalGps.classList.remove('show');
