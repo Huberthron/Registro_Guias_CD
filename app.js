@@ -1,5 +1,5 @@
 // ==========================================
-// CONFIGURACIÓN DE SUPABASE Y PDF.JS
+// CONFIGURACIÓN DE SUPABASE Y PDF.JS.
 // ==========================================
 const supabaseUrl = 'https://zpqsrjitwmbcsqxzypia.supabase.co';
 const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwcXNyaml0d21iY3NxeHp5cGlhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0MzkwMTUsImV4cCI6MjA5OTAxNTAxNX0.M4PUDceJf1rztNkLk8Yx_Mt1XmkWLo-B0Z7eAkmgYL4';
