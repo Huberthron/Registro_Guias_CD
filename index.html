@@ -1407,16 +1407,12 @@
                             </div>
                             <div class="form-group">
                                 <label>Sucursal Origen (Remitente) *</label>
-                                <div class="input-with-btn">
-                                    <select class="form-control" id="origen" required style="border-top-right-radius: 0; border-bottom-right-radius: 0; border-right: none;">
-                                        <option value="Santa Cruz">Santa Cruz</option>
-                                        <option value="La Paz">La Paz</option>
-                                        <option value="Cochabamba">Cochabamba</option>
-                                        <option value="Agregar otro Origen">Agregar nuevo...</option>
-                                    </select>
-                                    <button type="button" class="btn btn-success" id="btn-capturar-origen" title="Capturar tu ubicación actual como Origen" style="border-radius: 0; padding: 0 14px; border-top: 2px solid var(--border-color); border-bottom: 2px solid var(--border-color);" onclick="window.capturarUbicacionOrigen()">📍</button>
-                                    <button type="button" class="btn btn-info" id="btn-maps-origen" title="Abrir Google Maps" style="border-top-left-radius: 0; border-bottom-left-radius: 0; padding: 0 16px; border-top: 2px solid var(--border-color); border-bottom: 2px solid var(--border-color); border-right: 2px solid var(--border-color);" onclick="window.abrirMapsOrigen()">🗺️</button>
-                                </div>
+                                <select class="form-control" id="origen" required>
+                                    <option value="Santa Cruz">Santa Cruz</option>
+                                    <option value="La Paz">La Paz</option>
+                                    <option value="Cochabamba">Cochabamba</option>
+                                    <option value="Agregar otro Origen">Agregar nuevo...</option>
+                                </select>
                             </div>
                             <div class="form-group">
                                 <label>Tipo de Transporte *</label>
