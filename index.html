@@ -1289,16 +1289,12 @@
                         </div>
 
                         <!-- CONTROLES DEL CHOFER (RASTREO GPS REAL) -->
-                        <div class="gps-driver-controls" id="gps-controles-chofer">
-                            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; color: var(--text-dark); cursor: pointer;">
-                                <input type="checkbox" id="chk-gps-consolidado" style="width: 18px; height: 18px; accent-color: var(--bg-sidebar);">
-                                <span>🚛 Modo Camión Consolidado (Actualizar todas las guías "En Camino" de esta transportadora)</span>
-                            </label>
+                        <div class="gps-driver-controls" id="gps-controles-chofer" style="justify-content: flex-end;">
                             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                                 <button type="button" class="btn btn-volver btn-sm" onclick="window.centrarMapaEnRutaCompleta()">🗺️ Ver Ruta Completa</button>
                                 <button type="button" class="btn btn-volver btn-sm" onclick="window.centrarMapaEnVehiculo()">🎯 Centrar Camión</button>
                                 <button type="button" class="btn btn-volver btn-sm" onclick="window.configurarCoordenadasGuiaActual()" title="Definir o corregir coordenadas exactas de Origen y Destino">📍 Coordenadas Ruta</button>
-                                <button type="button" class="btn btn-success btn-sm" id="btn-iniciar-gps" onclick="window.iniciarTransmisionGPS()">📡 Compartir mi Ubicación en Vivo (GPS Real)</button>
+                                <button type="button" class="btn btn-success btn-sm" id="btn-iniciar-gps" onclick="window.abrirModalSeleccionGps()">📡 Compartir mi Ubicación en Vivo (GPS Real)</button>
                                 <button type="button" class="btn btn-danger btn-sm" id="btn-detener-gps" onclick="window.detenerTransmisionGPS()" style="display: none;">⏹️ Detener GPS</button>
                             </div>
                         </div>
