@@ -558,53 +558,88 @@ function initPerfilYConfiguracionListeners() {
     };
 
 
-    window.toggleSelectorGuiasGps = function() {
-        const isChecked = document.getElementById('chk-gps-consolidado').checked;
-        const contenedor = document.getElementById('contenedor-seleccion-guias-gps');
-        const lista = document.getElementById('lista-guias-activas-gps');
-        
-        // Obtener guías pre-marcadas desde la tabla/tarjetas
+
+    let idsGuiasGpsSeleccionadas = [];
+
+    window.abrirModalSeleccionGps = function() {
+        if (!guiaActualDetalleId) return;
+        const guiaActual = listaDeGuias.find(g => g.id === guiaActualDetalleId);
+        if (!guiaActual) return;
+
+        const tipoEnvioActual = (guiaActual.tipo_envio || '').toUpperCase();
+        const listaContenedor = document.getElementById('lista-modal-guias-gps');
+        listaContenedor.innerHTML = '';
+
+        // Obtener guías pre-marcadas desde la tabla/tarjetas externas
         const checkboxesExternos = document.querySelectorAll('.chk-seleccionar-guia:checked');
         const idsPreMarcados = Array.from(checkboxesExternos).map(c => c.getAttribute('data-id'));
-        
-        if (!isChecked) {
-            contenedor.style.display = 'none';
-            return;
-        }
-        
-        contenedor.style.display = 'block';
-        lista.innerHTML = '';
-        
-        // Obtener solo las guías activas/en camino del usuario actual
-        const guiasActivasUsuario = listaDeGuias.filter(g => {
+
+        // Filtrar guías activas del usuario
+        const guiasCompatibles = listaDeGuias.filter(g => {
             const est = (g.estado || 'activo').toLowerCase();
             const esActiva = est === 'activo' || est === 'en camino' || est === 'registrado';
             const esMia = userSession && (g.user_id === userSession.user.id || g.creado_por === userSession.user.email);
-            return esActiva && esMia;
+            
+            // REGLA CRÍTICA: NO MEZCLAR AÉREO CON TERRESTRE
+            const tipoG = (g.tipo_envio || '').toUpperCase();
+            const esMismoTipo = tipoG === tipoEnvioActual;
+            
+            return esActiva && esMia && esMismoTipo;
         });
 
-        if (guiasActivasUsuario.length === 0) {
-            lista.innerHTML = '<span style="font-size:12px; color:var(--text-muted);">No tienes otras guías activas en curso.</span>';
-            return;
+        if (guiasCompatibles.length === 0) {
+            listaContenedor.innerHTML = '<span style="font-size:13px; color:var(--text-muted); text-align:center; padding: 20px;">No tienes otras guías activas del tipo ' + tipoEnvioActual + '.</span>';
+        } else {
+            guiasCompatibles.forEach(g => {
+                const num = g.numero_guia || g.id.substring(0, 8).toUpperCase();
+                const ori = g.sucursal || 'Santa Cruz';
+                const dest = getDisplayDestino(g);
+                const transp = g.transporte || '-';
+                const iconoVia = tipoEnvioActual === 'AÉREO' ? '✈️' : '🚛';
+
+                let isChecked = (g.id === guiaActualDetalleId || idsPreMarcados.includes(g.id)) ? 'checked' : '';
+                const isDisabled = (g.id === guiaActualDetalleId) ? 'disabled' : '';
+
+                listaContenedor.innerHTML += `
+                    <label style="display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--bg-card); border: 1px solid var(--border-color); padding: 12px 15px; border-radius: 12px; cursor: pointer; transition: 0.2s;">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <input type="checkbox" class="chk-modal-multi-gps" value="${g.id}" ${isChecked} ${isDisabled} style="width: 20px; height: 20px; accent-color: var(--bg-sidebar);">
+                            <div>
+                                <div style="font-size: 14px; font-weight: 900; color: var(--text-dark);">${iconoVia} Guía #${num}</div>
+                                <div style="font-size: 12px; color: var(--text-muted); font-weight: 700;">${ori} ➔ ${dest}</div>
+                            </div>
+                        </div>
+                        <span class="badge" style="background: var(--bg-subtle); color: var(--text-muted); border: 1px solid var(--border-color); font-size: 10px;">${transp}</span>
+                    </label>
+                `;
+            });
         }
 
-        guiasActivasUsuario.forEach(g => {
-            const num = g.numero_guia || g.id.substring(0, 8).toUpperCase();
-            const checkedAttr = (g.id === guiaActualDetalleId) ? 'checked disabled' : 'checked';
-            const dest = getDisplayDestino(g);
-            
-            // Autoseleccionar si viene marcado desde afuera, o si es la guía actual
-            let isCheckedCheckbox = (g.id === guiaActualDetalleId || idsPreMarcados.includes(g.id)) ? 'checked' : '';
-            const disabledAttr = (g.id === guiaActualDetalleId) ? 'disabled' : '';
-            
-            lista.innerHTML += `
-                <label style="display: flex; align-items: center; gap: 6px; background: var(--bg-subtle); border: 1px solid var(--border-color); padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer;">
-                    <input type="checkbox" class="chk-guia-multi-gps" value="${g.id}" ${isCheckedCheckbox} ${disabledAttr} style="accent-color: var(--bg-sidebar);">
-                    #${num} - ${dest}
-                </label>
-            `;
-        });
+        document.getElementById('modal-seleccion-gps').classList.add('show');
     };
+
+    // Eventos del modal
+    document.addEventListener('DOMContentLoaded', () => {
+        const modalGps = document.getElementById('modal-seleccion-gps');
+        if (modalGps) {
+            document.getElementById('btn-close-modal-gps')?.addEventListener('click', () => modalGps.classList.remove('show'));
+            document.getElementById('btn-cancel-modal-gps')?.addEventListener('click', () => modalGps.classList.remove('show'));
+            
+            document.getElementById('btn-confirm-modal-gps')?.addEventListener('click', () => {
+                const chks = document.querySelectorAll('.chk-modal-multi-gps:checked');
+                idsGuiasGpsSeleccionadas = Array.from(chks).map(c => c.value);
+                
+                // Asegurar que la guía principal siempre se incluye
+                if (guiaActualDetalleId && !idsGuiasGpsSeleccionadas.includes(guiaActualDetalleId)) {
+                    idsGuiasGpsSeleccionadas.push(guiaActualDetalleId);
+                }
+                
+                modalGps.classList.remove('show');
+                window.iniciarTransmisionGPSLocal(); // Iniciar el hardware GPS
+            });
+        }
+    });
+
 
 // ==========================================
 // MÓDULO DE AUDITORÍA
@@ -1252,9 +1287,9 @@ function initListasDesplegables() {
             } else if (val === 'Av. Ballivián C/N°16 Suc. Autofarmacia') {
                 linkInput.value = 'https://www.google.com/maps?q=-16.5388,-68.0811';
             } else if (val === 'Parque Industrial Latinoamericano U.V. 107, M19') {
-                linkInput.value = 'https://maps.app.goo.gl/vTUYUy8jLY3vVSD8A'; // Link fijo pedido
+                linkInput.value = 'https://maps.app.goo.gl/36kSnZ9eoKKDDJuZA'; // CEDIS
             } else if (val === 'Av. banzer 4to y 5to anillo, Suc. Cristo Redentor') {
-                linkInput.value = 'https://maps.app.goo.gl/vTUYUy8jLY3vVSD8A'; // Link fijo pedido
+                linkInput.value = 'https://maps.app.goo.gl/36kSnZ9eoKKDDJuZA'; // CEDIS
             } else if (val === 'Agregar Dirección') { 
                 const nueva = prompt("Ingrese la dirección específica:"); 
                 if (nueva) {
@@ -2933,8 +2968,8 @@ if ('serviceWorker' in navigator) {
         'ballivián': [-16.5388, -68.0811],
         'ballivian': [-16.5388, -68.0811],
         'el alto': [-16.5047, -68.1633],
-        'vTUYUy8jLY3vVSD8A': [-17.8188, -63.1678],
-        'santa cruz': [-17.8188, -63.1678], // Forzado por petición
+        '36kSnZ9eoKKDDJuZA': [-17.7525, -63.1411], // Enlace corto CEDIS
+        'santa cruz': [-17.7525, -63.1411], // CEDIS por defecto (Petición)
         'la paz': [-16.5000, -68.1500],
         'cochabamba': [-17.3895, -66.1568],
         'oruro': [-17.9833, -67.1500],
@@ -3649,23 +3684,11 @@ if ('serviceWorker' in navigator) {
 
         // 2. Guardar en la tabla 'guias' de Supabase PostgreSQL
         try {
-            const modoConsolidado = document.getElementById('chk-gps-consolidado')?.checked;
-            if (modoConsolidado) {
-                // Obtener las IDs de las guías seleccionadas en los checkboxes
-                const chks = document.querySelectorAll('.chk-guia-multi-gps:checked');
-                const idsSeleccionados = Array.from(chks).map(c => c.value);
-                
-                // Siempre incluir la guía actual por si acaso
-                if (!idsSeleccionados.includes(guia.id)) {
-                    idsSeleccionados.push(guia.id);
-                }
-
-                if (idsSeleccionados.length > 0) {
-                    await supabaseClient
-                        .from('guias')
-                        .update(payloadGps)
-                        .in('id', idsSeleccionados);
-                }
+            if (idsGuiasGpsSeleccionadas && idsGuiasGpsSeleccionadas.length > 0) {
+                await supabaseClient
+                    .from('guias')
+                    .update(payloadGps)
+                    .in('id', idsGuiasGpsSeleccionadas);
             } else {
                 await supabaseClient
                     .from('guias')
@@ -3697,7 +3720,7 @@ if ('serviceWorker' in navigator) {
         procesarCoordenadaRecibida(nuevaFila);
     };
 
-    window.iniciarTransmisionGPS = async function() {
+    window.iniciarTransmisionGPSLocal = async function() {
         if (!guiaActualDetalleId) return;
         if (!("geolocation" in navigator)) {
             return alert("❌ Tu navegador o dispositivo no cuenta con soporte de Geolocalización GPS.");
