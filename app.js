@@ -1287,9 +1287,9 @@ function initListasDesplegables() {
             } else if (val === 'Av. Ballivián C/N°16 Suc. Autofarmacia') {
                 linkInput.value = 'https://www.google.com/maps?q=-16.5388,-68.0811';
             } else if (val === 'Parque Industrial Latinoamericano U.V. 107, M19') {
-                linkInput.value = 'https://www.google.com/maps?q=-17.5152,-63.1661'; // CEDIS
+                linkInput.value = 'https://www.google.com/maps?q=-17.535563,-63.121063'; // CEDIS
             } else if (val === 'Av. banzer 4to y 5to anillo, Suc. Cristo Redentor') {
-                linkInput.value = 'https://www.google.com/maps?q=-17.5152,-63.1661'; // CEDIS
+                linkInput.value = 'https://www.google.com/maps?q=-17.535563,-63.121063'; // CEDIS
             } else if (val === 'Agregar Dirección') { 
                 const nueva = prompt("Ingrese la dirección específica:"); 
                 if (nueva) {
@@ -2947,8 +2947,8 @@ if ('serviceWorker' in navigator) {
     };
 
     const COORDENADAS_REFERENCIA = {
-        'parque industrial': [-17.7525, -63.1411],
-        'u.v. 107': [-17.7525, -63.1411],
+        '36kSnZ9eoKKDDJuZA': [-17.535563, -63.121063], // Actualizado
+        'santa cruz': [-17.535563, -63.121063], // Actualizado
         'cristo redentor': [-17.7548, -63.1768],
         'banzer': [-17.7548, -63.1768],
         'cambodromo': [-17.7410, -63.1485],
@@ -2968,8 +2968,8 @@ if ('serviceWorker' in navigator) {
         'ballivián': [-16.5388, -68.0811],
         'ballivian': [-16.5388, -68.0811],
         'el alto': [-16.5047, -68.1633],
-        '36kSnZ9eoKKDDJuZA': [-17.5152, -63.1661], // Enlace corto CEDIS (Actualizado)
-        'santa cruz': [-17.5152, -63.1661], // CEDIS Coordenadas exactas pedidas por el usuario
+        '36kSnZ9eoKKDDJuZA': [-17.535563, -63.121063], // Enlace corto CEDIS (Actualizado)
+        'santa cruz': [-17.535563, -63.121063], // CEDIS Coordenadas exactas pedidas por el usuario
         'la paz': [-16.5000, -68.1500],
         'cochabamba': [-17.3895, -66.1568],
         'oruro': [-17.9833, -67.1500],
@@ -3088,7 +3088,7 @@ if ('serviceWorker' in navigator) {
         if (!coordsOrigen) {
             coordsOrigen = await geocodificarDireccionBolivia(guia.sucursal || 'Santa Cruz de la Sierra');
         }
-        if (!coordsOrigen) coordsOrigen = [-17.7525, -63.1411]; // Default CEDIS Santa Cruz
+        if (!coordsOrigen) coordsOrigen = [-17.535563, -63.121063]; // Default CEDIS Santa Cruz
 
         // 2. Calcular DESTINO
         let coordsDestino = (customGuardado && customGuardado.destino)
