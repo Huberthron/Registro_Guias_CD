@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chavez-guias-v37-gps';
+const CACHE_NAME = 'chavez-guias-v39-gps';
 const urlsToCache = [
   './',
   './index.html',
