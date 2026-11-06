@@ -266,7 +266,18 @@ async function handleSession(session) {
             if(cardAdminTransp) cardAdminTransp.style.display = 'none';
         }
         
-        iniciarApp();
+        await iniciarApp();
+
+        document.querySelectorAll('.view-section').forEach(view => view.classList.remove('active'));
+        const viewMisEnvios = document.getElementById('view-mis-envios');
+        if (viewMisEnvios) viewMisEnvios.classList.add('active');
+
+        document.querySelectorAll('#mainMenu li').forEach(item => {
+            item.classList.toggle('active', item.getAttribute('data-target') === 'view-mis-envios');
+        });
+
+        const mainContent = document.querySelector('.main-content');
+        if (mainContent) mainContent.scrollTo({ top: 0, behavior: 'instant' });
     } else {
         if (inactivityTimer) clearTimeout(inactivityTimer);
         overlay.style.display = 'flex';
@@ -1002,7 +1013,7 @@ function configurarNavegacion() {
         // Usamos window.guiaTransmitiendoId para evitar el error de variable oculta
         if (estaEnDetalle && window.guiaTransmitiendoId === guiaActualDetalleId && typeof window.detenerTransmisionGPS === 'function') {
             try { 
-                await window.detenerTransmisionGPS(); 
+                await window.detenerTransmisionGPS();
             } catch (e) {
                 console.warn("No se pudo detener el GPS al regresar:", e);
             }
@@ -1046,7 +1057,6 @@ function configurarNavegacion() {
 
     const btnLogoutInterceptor = document.getElementById('btn-logout');
     if (btnLogoutInterceptor) {
-        // Usamos una asignación directa (onclick) para asegurarnos de que no haya otros listeners interfiriendo
         btnLogoutInterceptor.onclick = (e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -1056,19 +1066,19 @@ function configurarNavegacion() {
             // Verificamos si estamos en la vista de registro y hay datos sin guardar
             if (vistaActual && vistaActual.id === 'view-registro-guia' && typeof elFormularioTieneCambios === 'function' && elFormularioTieneCambios()) {
                 destinoNavegacionPendiente = null;
-                // Guardamos la función de cerrar sesión para ejecutarla solo si el usuario confirma
+                // Guardamos la función para ejecutarla solo si el usuario confirma
                 funcionNavegacionPendiente = async () => {
                     await supabaseClient.auth.signOut();
-                    handleSession(null);
+                    window.location.reload();
                 };
                 
                 if (modalConfirmExit) {
                     modalConfirmExit.classList.add('show');
                 }
             } else {
-                // Si no hay cambios o no estamos en el formulario, salimos directamente
+                // Si no hay cambios, cerramos sesión y reiniciamos todo el sistema
                 supabaseClient.auth.signOut().then(() => {
-                    handleSession(null);
+                    window.location.reload();
                 });
             }
         };
@@ -2460,13 +2470,9 @@ function mostrarDetalle(idGuia) {
     const btnIniciar = document.getElementById('btn-iniciar-gps');
     const btnDetener = document.getElementById('btn-detener-gps');
     if (btnIniciar && btnDetener) {
-        const esPropietario = userSession && (
-            guia.user_id === userSession.user.id ||
-            guia.creado_por === userSession.user.email
-        );
-        const puedeDetener = !!guia.gps_activo && (esPropietario || esUsuarioAdmin());
-        btnIniciar.style.display = puedeDetener ? 'none' : 'inline-flex';
-        btnDetener.style.display = puedeDetener ? 'inline-flex' : 'none';
+        const gpsActivo = Boolean(guia.gps_activo);
+        btnIniciar.style.display = gpsActivo ? 'none' : 'inline-flex';
+        btnDetener.style.display = gpsActivo && esUsuarioAdmin() ? 'inline-flex' : 'none';
     }
 
     switchView('view-detalle-guia');
@@ -3538,7 +3544,38 @@ if ('serviceWorker' in navigator) {
             ? [parseFloat(guia.latitud_actual), parseFloat(guia.longitud_actual)]
             : coordsOrigen;
 
-        const enVivo = Boolean(guia.gps_activo || watchIdActivo !== null);
+        const transmitiendoEstaGuiaLocalmente = guiaTransmitiendoId === guia.id && watchIdActivo !== null;
+        const enVivo = Boolean(guia.gps_activo || transmitiendoEstaGuiaLocalmente);
+
+        const btnIniciarGps = document.getElementById('btn-iniciar-gps');
+        const btnDetenerGps = document.getElementById('btn-detener-gps');
+        if (btnIniciarGps && btnDetenerGps) {
+            if (transmitiendoEstaGuiaLocalmente) {
+                // Yo estoy transmitiendo en este momento
+                btnIniciarGps.style.display = 'none';
+                btnDetenerGps.style.display = 'inline-flex';
+                btnDetenerGps.innerHTML = '⏹️ Detener GPS';
+            } else if (guia.gps_activo) {
+                // Alguien más está transmitiendo: desaparece el botón de iniciar
+                btnIniciarGps.style.display = 'none';
+
+                // Solo el Administrador puede ver el botón para detener el GPS de otros
+                if (typeof esUsuarioAdmin === 'function' && esUsuarioAdmin()) {
+                    btnDetenerGps.style.display = 'inline-flex';
+                    btnDetenerGps.innerHTML = '⏹️ Forzar Detención (Admin)';
+                } else {
+                    btnDetenerGps.style.display = 'none';
+                }
+            } else {
+                // El GPS está libre para que cualquiera lo inicie
+                btnIniciarGps.style.display = 'inline-flex';
+                btnIniciarGps.disabled = false;
+                btnIniciarGps.innerHTML = '📡 Compartir mi Ubicación en Vivo (GPS Real)';
+                btnIniciarGps.style.opacity = '1';
+                btnIniciarGps.style.cursor = 'pointer';
+                btnDetenerGps.style.display = 'none';
+            }
+        }
 
         // Calcular la ruta real por carretera/calles (OSRM) desde Origen -> Camión -> Destino
         const puntosRuta = tieneGpsReal ? [coordsVehiculo, coordsDestino] : [coordsOrigen, coordsDestino];
@@ -3874,28 +3911,22 @@ if ('serviceWorker' in navigator) {
     window.detenerTransmisionGPS = async function() {
         const guiaIdObjetivo = guiaTransmitiendoId || guiaActualDetalleId;
         const guiaActiva = guiaIdObjetivo ? listaDeGuias.find(g => g.id === guiaIdObjetivo) : null;
-        if (guiaActiva) {
-            const esPropietario = userSession && (
-                guiaActiva.user_id === userSession.user.id ||
-                guiaActiva.creado_por === userSession.user.email
-            );
-            if (!esPropietario && !esUsuarioAdmin()) {
-                return alert('🔒 Solo un administrador puede detener el GPS de otra persona.');
+        
+        // Si hay una guía con GPS activo y YO NO SOY el que está transmitiendo (watchIdActivo === null)
+        if (guiaActiva && guiaActiva.gps_activo && watchIdActivo === null) {
+            // Evaluamos si el usuario es Administrador para permitir el apagado remoto
+            if (typeof esUsuarioAdmin === 'function' && !esUsuarioAdmin()) {
+                return alert('🔒 Acción denegada: Solo un Administrador puede forzar la detención del GPS de otro usuario.');
             }
         }
 
         if (watchIdActivo !== null) {
             navigator.geolocation.clearWatch(watchIdActivo);
             watchIdActivo = null;
+            if (wakeLockObj) {
+                try { await wakeLockObj.release(); wakeLockObj = null; } catch (e) {}
+            }
         }
-        if (wakeLockObj) {
-            try { await wakeLockObj.release(); wakeLockObj = null; } catch (e) {}
-        }
-
-        const btnIniciar = document.getElementById('btn-iniciar-gps');
-        const btnDetener = document.getElementById('btn-detener-gps');
-        if (btnIniciar) btnIniciar.style.display = 'inline-flex';
-        if (btnDetener) btnDetener.style.display = 'none';
 
         if (guiaIdObjetivo) {
             const guiaLocal = listaDeGuias.find(g => g.id === guiaIdObjetivo);
