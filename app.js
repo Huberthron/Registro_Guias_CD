@@ -215,11 +215,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    document.getElementById('btn-logout').addEventListener('click', async () => {
-        await supabaseClient.auth.signOut();
-        handleSession(null);
-    });
-    
     const btnActAuditoria = document.getElementById('btn-actualizar-auditoria');
     if(btnActAuditoria) btnActAuditoria.addEventListener('click', cargarAuditoria);
     
@@ -566,29 +561,37 @@ function initPerfilYConfiguracionListeners() {
         const guiaActual = listaDeGuias.find(g => g.id === guiaActualDetalleId);
         if (!guiaActual) return;
 
+        const hayGpsActivoLocalStale = Boolean(guiaActual.gps_activo) && !guiaTransmitiendoId && watchIdActivo === null;
+        if (hayGpsActivoLocalStale) {
+            guiaActual.gps_activo = false;
+            guiaActual.velocidad_kmh = 0;
+        }
+
+        // Validar que ningún otro usuario esté transmitiendo ya en esta guía
+        if (guiaActual.gps_activo && guiaTransmitiendoId !== guiaActualDetalleId) {
+            return alert('⚠️ Otro usuario ya está compartiendo su ubicación GPS en vivo en esta guía. Solo se puede compartir un GPS en vivo por guía.');
+        }
+
         const tipoEnvioActual = (guiaActual.tipo_envio || '').toUpperCase();
         const listaContenedor = document.getElementById('lista-modal-guias-gps');
         listaContenedor.innerHTML = '';
 
-        // Obtener guías pre-marcadas desde la tabla/tarjetas externas
         const checkboxesExternos = document.querySelectorAll('.chk-seleccionar-guia:checked');
         const idsPreMarcados = Array.from(checkboxesExternos).map(c => c.getAttribute('data-id'));
 
-        // Filtrar guías activas del usuario
-        const guiasCompatibles = listaDeGuias.filter(g => {
+        // Mostrar todas las guías en camino que no tengan GPS activo
+        const guiasBase = obtenerGuiasPermitidasPorRol(false);
+        const guiasCompatibles = guiasBase.filter(g => {
             const est = (g.estado || 'activo').toLowerCase();
             const esActiva = est === 'activo' || est === 'en camino' || est === 'registrado';
-            const esMia = userSession && (g.user_id === userSession.user.id || g.creado_por === userSession.user.email);
+            const sinGpsActivo = !g.gps_activo;
+            const esMismoTipo = (g.tipo_envio || '').toUpperCase() === tipoEnvioActual;
             
-            // REGLA CRÍTICA: NO MEZCLAR AÉREO CON TERRESTRE
-            const tipoG = (g.tipo_envio || '').toUpperCase();
-            const esMismoTipo = tipoG === tipoEnvioActual;
-            
-            return esActiva && esMia && esMismoTipo;
+            return esActiva && sinGpsActivo && esMismoTipo;
         });
 
         if (guiasCompatibles.length === 0) {
-            listaContenedor.innerHTML = '<span style="font-size:13px; color:var(--text-muted); text-align:center; padding: 20px;">No tienes otras guías activas del tipo ' + tipoEnvioActual + '.</span>';
+            listaContenedor.innerHTML = '<span style="font-size:13px; color:var(--text-muted); text-align:center; padding: 20px;">No hay guías disponibles sin GPS activo del tipo ' + tipoEnvioActual + '.</span>';
         } else {
             guiasCompatibles.forEach(g => {
                 const num = g.numero_guia || g.id.substring(0, 8).toUpperCase();
@@ -965,7 +968,7 @@ function configurarNavegacion() {
         mobileOverlay.addEventListener('click', () => { sidebar.classList.remove('open'); mobileOverlay.classList.remove('show'); });
     }
     
-    window.switchView = function(targetId) {
+    function aplicarVista(targetId) {
         views.forEach(view => view.classList.remove('active'));
         const targetView = document.getElementById(targetId);
         if (targetView) targetView.classList.add('active');
@@ -974,21 +977,41 @@ function configurarNavegacion() {
             if (i.getAttribute('data-target') === targetId) i.classList.add('active');
             else if (targetId !== 'view-detalle-guia' && targetId !== 'view-registro-guia') i.classList.remove('active');
         });
-        
+
         const btnRegresar = document.getElementById('btn-top-regresar');
         const btnCancelar = document.getElementById('btn-top-cancelar');
-        
-        if(btnRegresar) btnRegresar.style.display = (targetId === 'view-detalle-guia') ? 'block' : 'none';
+
+        if (btnRegresar) btnRegresar.style.display = (targetId === 'view-detalle-guia') ? 'block' : 'none';
         if (targetId === 'view-detalle-guia' && guiaActualDetalleId && window.inicializarMapaDetalle) {
             const gAct = listaDeGuias.find(x => x.id === guiaActualDetalleId);
             if (gAct) setTimeout(() => window.inicializarMapaDetalle(gAct), 120);
         }
-        if(btnCancelar) btnCancelar.style.display = (targetId === 'view-registro-guia') ? 'block' : 'none';
-        
+        if (btnCancelar) btnCancelar.style.display = (targetId === 'view-registro-guia') ? 'block' : 'none';
+
         if (window.innerWidth <= 768) {
             sidebar.classList.remove('open');
             mobileOverlay.classList.remove('show');
         }
+    }
+
+    // Nueva función robusta para regresar y apagar el GPS si es necesario
+    window.volverDesdeDetalle = async function() {
+        const vistaActual = document.querySelector('.view-section.active');
+        const estaEnDetalle = vistaActual && vistaActual.id === 'view-detalle-guia';
+        
+        // Usamos window.guiaTransmitiendoId para evitar el error de variable oculta
+        if (estaEnDetalle && window.guiaTransmitiendoId === guiaActualDetalleId && typeof window.detenerTransmisionGPS === 'function') {
+            try { 
+                await window.detenerTransmisionGPS(); 
+            } catch (e) {
+                console.warn("No se pudo detener el GPS al regresar:", e);
+            }
+        }
+        
+        window.switchView('view-mis-envios');
+        // Subimos el scroll suavemente arriba del todo al volver
+        const mainContent = document.querySelector('.main-content');
+        if (mainContent) mainContent.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     // GUARDIA DE NAVEGACIÓN PARA FORMULARIO DE REGISTRO
@@ -1009,35 +1032,47 @@ function configurarNavegacion() {
     }
 
     const modalConfirmExit = document.getElementById('modal-confirm-exit');
-    const originalSwitchView = window.switchView;
-    
+
     window.switchView = function(targetId) {
         const vistaActual = document.querySelector('.view-section.active');
-        if (vistaActual && vistaActual.id === 'view-registro-guia' && targetId !== 'view-registro-guia') {
-            if (elFormularioTieneCambios()) {
-                destinoNavegacionPendiente = targetId;
-                funcionNavegacionPendiente = null;
-                modalConfirmExit.classList.add('show');
-                return;
-            }
+        if (vistaActual && vistaActual.id === 'view-registro-guia' && targetId !== 'view-registro-guia' && elFormularioTieneCambios()) {
+            destinoNavegacionPendiente = targetId;
+            funcionNavegacionPendiente = null;
+            if (modalConfirmExit) modalConfirmExit.classList.add('show');
+            return;
         }
-        originalSwitchView(targetId);
+        aplicarVista(targetId);
     };
 
     const btnLogoutInterceptor = document.getElementById('btn-logout');
-    btnLogoutInterceptor.addEventListener('click', (e) => {
-        const vistaActual = document.querySelector('.view-section.active');
-        if (vistaActual && vistaActual.id === 'view-registro-guia' && elFormularioTieneCambios()) {
+    if (btnLogoutInterceptor) {
+        // Usamos una asignación directa (onclick) para asegurarnos de que no haya otros listeners interfiriendo
+        btnLogoutInterceptor.onclick = (e) => {
             e.preventDefault();
             e.stopPropagation();
-            destinoNavegacionPendiente = null;
-            funcionNavegacionPendiente = async () => {
-                await supabaseClient.auth.signOut();
-                handleSession(null);
-            };
-            modalConfirmExit.classList.add('show');
-        }
-    });
+            
+            const vistaActual = document.querySelector('.view-section.active');
+            
+            // Verificamos si estamos en la vista de registro y hay datos sin guardar
+            if (vistaActual && vistaActual.id === 'view-registro-guia' && typeof elFormularioTieneCambios === 'function' && elFormularioTieneCambios()) {
+                destinoNavegacionPendiente = null;
+                // Guardamos la función de cerrar sesión para ejecutarla solo si el usuario confirma
+                funcionNavegacionPendiente = async () => {
+                    await supabaseClient.auth.signOut();
+                    handleSession(null);
+                };
+                
+                if (modalConfirmExit) {
+                    modalConfirmExit.classList.add('show');
+                }
+            } else {
+                // Si no hay cambios o no estamos en el formulario, salimos directamente
+                supabaseClient.auth.signOut().then(() => {
+                    handleSession(null);
+                });
+            }
+        };
+    }
 
     document.getElementById('btn-cancel-exit').addEventListener('click', () => {
         modalConfirmExit.classList.remove('show');
@@ -1047,11 +1082,11 @@ function configurarNavegacion() {
 
     document.getElementById('btn-confirm-exit').addEventListener('click', () => {
         modalConfirmExit.classList.remove('show');
-        document.getElementById('registroGuiaForm').reset(); 
+        document.getElementById('registroGuiaForm').reset();
         if (funcionNavegacionPendiente) {
             funcionNavegacionPendiente();
         } else if (destinoNavegacionPendiente) {
-            originalSwitchView(destinoNavegacionPendiente);
+            window.switchView(destinoNavegacionPendiente);
         }
         destinoNavegacionPendiente = null;
         funcionNavegacionPendiente = null;
@@ -1059,23 +1094,32 @@ function configurarNavegacion() {
 
     if (sidebarLogo) {
         sidebarLogo.addEventListener('click', () => {
-            switchView('view-mis-envios');
+            window.switchView('view-mis-envios');
             const mainContent = document.querySelector('.main-content');
             if (mainContent) mainContent.scrollTo({ top: 0, behavior: 'smooth' });
         });
     }
 
+    const btnTopRegresar = document.getElementById('btn-top-regresar');
+    if (btnTopRegresar) {
+        btnTopRegresar.onclick = (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            window.volverDesdeDetalle();
+        };
+    }
+
     // Accesos directos del Topbar a Perfil y Configuración
     const chipPerfil = document.getElementById('top-profile-chip');
-    if (chipPerfil) chipPerfil.addEventListener('click', () => switchView('view-perfil'));
+    if (chipPerfil) chipPerfil.addEventListener('click', () => window.switchView('view-perfil'));
 
     const btnTopSettings = document.getElementById('btn-top-settings');
-    if (btnTopSettings) btnTopSettings.addEventListener('click', () => switchView('view-configuracion'));
+    if (btnTopSettings) btnTopSettings.addEventListener('click', () => window.switchView('view-configuracion'));
 
     menuItems.forEach(item => {
         item.addEventListener('click', (e) => {
             const targetId = e.currentTarget.getAttribute('data-target');
-            switchView(targetId);
+            window.switchView(targetId);
         });
     });
 
@@ -1100,8 +1144,12 @@ function configurarNavegacion() {
         switchView('view-registro-guia');
     });
 
+    // Asignamos correctamente la función a todos los botones de regresar y cancelar
     document.querySelectorAll('.btnVolverGeneral').forEach(btn => {
-        btn.addEventListener('click', () => switchView('view-mis-envios'));
+        btn.onclick = (e) => {
+            e.preventDefault();
+            window.volverDesdeDetalle();
+        };
     });
 
     document.addEventListener('click', (e) => {
@@ -1813,7 +1861,7 @@ function renderTablaMisEnvios() {
         // 1. Fila para Modo Tabla
         const tr = document.createElement('tr');
         let checkboxTablaHTML = '';
-        if (!isCompletado && canEdit) {
+        if (!isCompletado && !guia.gps_activo) {
             checkboxTablaHTML = `<input type="checkbox" class="chk-seleccionar-guia" data-id="${guia.id}" style="width:16px; height:16px; accent-color: var(--bg-sidebar); cursor: pointer; margin-right: 8px;" title="Seleccionar para Multi-GPS">`;
         }
         
@@ -1842,9 +1890,9 @@ function renderTablaMisEnvios() {
                 mostrarDetalle(guia.id);
             };
             
-            // Checkbox para selección rápida en panel (solo si está en camino y le pertenece al usuario)
+            // Checkbox para selección rápida en panel (solo si está en camino y no tiene GPS activo)
             let checkboxHTML = '';
-            if (!isCompletado && canEdit) {
+            if (!isCompletado && !guia.gps_activo) {
                 checkboxHTML = `<input type="checkbox" class="chk-seleccionar-guia" data-id="${guia.id}" style="width:18px; height:18px; accent-color: var(--bg-sidebar); cursor: pointer;" title="Seleccionar para Multi-GPS">`;
             }
 
@@ -2409,6 +2457,18 @@ function mostrarDetalle(idGuia) {
     const boxMaps = document.getElementById('qr-maps-box');
     if (boxMaps) boxMaps.onclick = () => { if (mapsUrl) window.open(mapsUrl, '_blank'); };
 
+    const btnIniciar = document.getElementById('btn-iniciar-gps');
+    const btnDetener = document.getElementById('btn-detener-gps');
+    if (btnIniciar && btnDetener) {
+        const esPropietario = userSession && (
+            guia.user_id === userSession.user.id ||
+            guia.creado_por === userSession.user.email
+        );
+        const puedeDetener = !!guia.gps_activo && (esPropietario || esUsuarioAdmin());
+        btnIniciar.style.display = puedeDetener ? 'none' : 'inline-flex';
+        btnDetener.style.display = puedeDetener ? 'inline-flex' : 'none';
+    }
+
     switchView('view-detalle-guia');
     if (window.inicializarMapaDetalle) {
         setTimeout(() => window.inicializarMapaDetalle(guia), 150);
@@ -2605,10 +2665,31 @@ async function imprimirGuia(idGuia) {
 }
 
 if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js')
-            .then(reg => console.log('Service Worker registrado:', reg.scope))
-            .catch(err => console.error('Error SW:', err));
+    window.addEventListener('load', async () => {
+        try {
+            const reg = await navigator.serviceWorker.register('./sw.js');
+            console.log('Service Worker registrado:', reg.scope);
+
+            reg.addEventListener('updatefound', () => {
+                const installing = reg.installing;
+                if (!installing) return;
+
+                installing.addEventListener('statechange', () => {
+                    if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                        installing.postMessage({ type: 'SKIP_WAITING' });
+                        window.location.reload();
+                    }
+                });
+            });
+
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                window.location.reload();
+            }, { once: true });
+
+            await reg.update();
+        } catch (err) {
+            console.error('Error SW:', err);
+        }
     });
 }
 
@@ -3791,6 +3872,18 @@ if ('serviceWorker' in navigator) {
     };
 
     window.detenerTransmisionGPS = async function() {
+        const guiaIdObjetivo = guiaTransmitiendoId || guiaActualDetalleId;
+        const guiaActiva = guiaIdObjetivo ? listaDeGuias.find(g => g.id === guiaIdObjetivo) : null;
+        if (guiaActiva) {
+            const esPropietario = userSession && (
+                guiaActiva.user_id === userSession.user.id ||
+                guiaActiva.creado_por === userSession.user.email
+            );
+            if (!esPropietario && !esUsuarioAdmin()) {
+                return alert('🔒 Solo un administrador puede detener el GPS de otra persona.');
+            }
+        }
+
         if (watchIdActivo !== null) {
             navigator.geolocation.clearWatch(watchIdActivo);
             watchIdActivo = null;
@@ -3804,17 +3897,19 @@ if ('serviceWorker' in navigator) {
         if (btnIniciar) btnIniciar.style.display = 'inline-flex';
         if (btnDetener) btnDetener.style.display = 'none';
 
-        if (guiaTransmitiendoId) {
-            const guiaLocal = listaDeGuias.find(g => g.id === guiaTransmitiendoId);
+        if (guiaIdObjetivo) {
+            const guiaLocal = listaDeGuias.find(g => g.id === guiaIdObjetivo);
             if (guiaLocal) {
                 guiaLocal.gps_activo = false;
                 guiaLocal.velocidad_kmh = 0;
                 renderizarEstadoGpsEnMapa(guiaLocal, false);
             }
             try {
-                await supabaseClient.from('guias').update({ gps_activo: false, velocidad_kmh: 0 }).eq('id', guiaTransmitiendoId);
+                await supabaseClient.from('guias').update({ gps_activo: false, velocidad_kmh: 0 }).eq('id', guiaIdObjetivo);
             } catch (e) {}
-            guiaTransmitiendoId = null;
+            if (guiaTransmitiendoId === guiaIdObjetivo) {
+                guiaTransmitiendoId = null;
+            }
         }
     };
 })();
