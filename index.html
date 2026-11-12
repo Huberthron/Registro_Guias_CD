@@ -7,685 +7,18 @@
     
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#1CBCEC">
-    <link rel="apple-touch-icon" href="logo chavez 3.png">
+    <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     
     <!-- FUENTE ELEGANTE Y MODERNA -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 
-    <style>
-        :root {
-            /* PALETA CORPORATIVA FARMACIAS CHÁVEZ (MODO CLARO) */
-            --bg-sidebar: #1CBCEC; 
-            --bg-sidebar-hover: #31BDEC;
-            --bg-active: #F4F7F6; 
-            --bg-body: #F4F7F6; 
-            --bg-card: #FFFFFF;
-            --bg-input: #FAFBFC;
-            --bg-subtle: #F8FAFC;
-            
-            --text-light: #ffffff;
-            --text-dark: #121417; 
-            --text-sidebar: #ffffff; 
-            --text-muted: #6F767E; 
-            
-            --border-color: #EAECEF;
-            
-            /* BOTONES Y ACENTOS */
-            --btn-primary: #1A1D1F; 
-            --btn-success: #1CBCEC; 
-            --btn-cancel: #E25E66;
-            --btn-info: #54CCF4;
-            --cyan-neon: #1CBCEC;
-
-            /* COLORES DASHBOARD DARK NEON */
-            --dash-bg: #0B1120;
-            --dash-card: #162032;
-            --dash-border: #1E293B;
-            --dash-neon: #00E5FF;
-            --dash-neon-dim: rgba(0, 229, 255, 0.15);
-            --dash-text-main: #FFFFFF;
-            --dash-text-muted: #94A3B8;
-            
-            --card-radius: 20px;
-            --btn-radius: 50px; 
-            --input-radius: 16px;
-            --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.04);
-            --shadow-hover: 0 15px 35px rgba(0, 0, 0, 0.08);
-        }
-
-        /* MODO OSCURO GLOBAL (SINCRONIZADO CON APP MÓVIL) */
-        body.dark-mode {
-            --bg-active: #0B1120;
-            --bg-body: #0B1120;
-            --bg-card: #162032;
-            --bg-input: #0F172A;
-            --bg-subtle: #1E293B;
-            --text-dark: #FFFFFF;
-            --text-muted: #94A3B8;
-            --border-color: #1E293B;
-            --btn-primary: #00E5FF;
-            --cyan-neon: #00E5FF;
-            --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.25);
-        }
-
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Nunito', sans-serif; }
-        body { display: flex; height: 100vh; background-color: var(--bg-body); overflow: hidden; color: var(--text-dark); transition: background-color 0.3s, color 0.3s; }
-
-        /* =========================================
-           PORTADA (HERO SECTION) BLINDADA
-           ========================================= */
-        #login-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999; display: flex; flex-direction: column; justify-content: space-between; background-color: #010A0F; overflow: hidden; }
-        
-        .hero-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; background-position: center; transition: opacity 2s ease-in-out; }
-        .night-bg { background-image: url('cedis-noche.jpg'); filter: saturate(1.2) brightness(0.3) contrast(1.3); z-index: 1; }
-        .stars-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: radial-gradient(white, rgba(255,255,255,0.2) 1px, transparent 2px); background-size: 150px 150px; animation: fadeStars 12s infinite alternate ease-in-out; opacity: 0; z-index: 2; }
-        .day-bg { background-image: url('cedis-dia.jpg'); filter: saturate(1.3); animation: fadeDay 12s infinite alternate ease-in-out; z-index: 3; }
-        .hero-gradient { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(90deg, rgba(0,0,0,0.85) 0%, rgba(28, 188, 236, 0.4) 100%); z-index: 4; }
-
-        @keyframes fadeDay { 0%, 40% { opacity: 1; } 60%, 100% { opacity: 0; } }
-        @keyframes fadeStars { 0%, 40% { opacity: 0; } 60%, 100% { opacity: 0.6; } }
-
-        .hero-nav { display: flex; justify-content: space-between; align-items: center; padding: 25px 50px; z-index: 10; position: relative; }
-        .hero-nav img { max-width: 180px; filter: brightness(0) invert(1); }
-        .hero-nav a { color: white; text-decoration: none; font-size: 15px; font-weight: 800; border: 2px solid rgba(255,255,255,0.3); padding: 10px 24px; border-radius: 50px; transition: 0.3s; }
-        .hero-nav a:hover { background: white; color: #1A1D1F; }
-
-        .hero-main { display: flex; justify-content: space-between; align-items: center; padding: 0 50px; max-width: 1400px; margin: 0 auto; width: 100%; flex: 1; z-index: 10; position: relative;}
-        .hero-text { max-width: 600px; }
-        .hero-text h1 { text-transform: uppercase; font-size: 65px; font-weight: 900; color: white; line-height: 1.1; margin-bottom: 20px; text-shadow: 0 4px 20px rgba(0,0,0,0.5); }
-        .hero-text p { font-size: 26px; font-weight: 700; color: #1CBCEC; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
-
-        .login-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(15px); padding: 45px 40px; border-radius: var(--card-radius); box-shadow: 0 20px 50px rgba(0,0,0,0.3); width: 100%; max-width: 400px; text-align: center; transition: all 0.4s ease; }
-        .login-card h2 { font-weight: 800; color: #121417; margin-bottom: 25px; font-size: 22px; letter-spacing: -0.5px;}
-        .login-input-group { position: relative; margin-bottom: 15px; }
-        .login-card input { width: 100%; padding: 16px; border: 2px solid #EAECEF; border-radius: var(--input-radius); font-size: 15px; font-weight: 600; background: #1A1D1F; color: #FFFFFF; transition: 0.3s;}
-        .login-card input::placeholder { color: rgba(255,255,255,0.55); }
-        .login-card input:focus { outline: none; border-color: #1CBCEC; box-shadow: 0 0 0 4px rgba(28, 188, 236, 0.2); }
-        .btn-toggle-pass { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: rgba(255,255,255,0.6); cursor: pointer; font-size: 18px; padding: 4px; width: auto !important; margin: 0 !important; }
-        .login-card button[type="submit"] { width: 100%; padding: 16px; background: #1A1D1F; color: white; border: none; border-radius: var(--btn-radius); font-size: 16px; font-weight: 800; cursor: pointer; transition: 0.3s; margin-top: 10px;}
-        .login-card button[type="submit"]:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(26, 29, 31, 0.2); background: #1CBCEC; }
-
-        .hero-footer { background: linear-gradient(to top, rgba(0,0,0,0.9), transparent); padding: 30px 0 20px 0; z-index: 10; position: relative; width: 100%; overflow: hidden;}
-        .hero-footer-title { text-align: center; color: rgba(255,255,255,0.7); font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 15px; }
-        .marquee-container { width: 100%; overflow: hidden; display: flex; }
-        .marquee-track { display: flex; width: max-content; animation: scrollMarquee 80s linear infinite; }
-        .marquee-group { display: flex; align-items: center; gap: 80px; padding-right: 80px; }
-        .marquee-logo { height: 50px; object-fit: contain; mix-blend-mode: screen; opacity: 0.7; transition: all 0.3s ease; }
-        .marquee-logo:hover { opacity: 1; transform: scale(1.05); }
-
-        @keyframes scrollMarquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
-
-        /* =========================================
-           SIDEBAR
-           ========================================= */
-        .sidebar { width: 270px; background-color: var(--bg-sidebar); display: flex; flex-direction: column; flex-shrink: 0; z-index: 1000; transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1); overflow: hidden; position: relative;}
-        .sidebar.collapsed { width: 88px; }
-
-        .sidebar-header { display: flex; align-items: center; justify-content: space-between; padding: 25px 20px 20px 20px; transition: padding 0.3s; height: 90px; }
-        .sidebar.collapsed .sidebar-header { justify-content: center; padding: 25px 0 20px 0; }
-        
-        .logo-img { max-width: 150px; filter: brightness(0) invert(1) opacity(0.95); transition: opacity 0.2s, width 0.2s; white-space: nowrap; overflow: hidden; cursor: pointer; }
-        .sidebar.collapsed .logo-img { opacity: 0; width: 0; display: none; }
-
-        #btn-menu-toggle-desktop { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; color: white; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
-        #btn-menu-toggle-desktop:hover { background: rgba(255,255,255,0.15); }
-        #btn-menu-toggle-desktop svg { stroke: white; }
-
-        .gemini-arrow { transform-origin: 13.5px 12px; transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
-        .sidebar.collapsed .gemini-arrow { transform: rotate(180deg); }
-
-        .nav-menu { list-style: none; padding: 10px 0 10px 15px; transition: padding 0.3s; flex: 1; overflow-y: auto; }
-        .sidebar.collapsed .nav-menu { padding: 10px; }
-        
-        .nav-menu li { padding: 12px 15px; cursor: pointer; color: var(--text-sidebar); font-size: 15px; font-weight: 800; display: flex; align-items: center; margin: 8px 0; border-radius: 25px 0 0 25px; transition: all 0.3s ease; position: relative; white-space: nowrap; }
-        .nav-menu li:hover:not(.active) { background-color: var(--bg-sidebar-hover); }
-        
-        .nav-icon { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; font-size: 19px; border-radius: 12px; border: 2px solid transparent; transition: all 0.3s ease; flex-shrink: 0; }
-        .nav-text { margin-left: 12px; transition: opacity 0.2s; opacity: 1; }
-        
-        .nav-menu li.active { background: linear-gradient(90deg, var(--bg-card) 0%, var(--bg-active) 100%) !important; color: var(--text-dark) !important; }
-        .nav-menu li.active::before, .nav-menu li.active::after { content: ''; position: absolute; right: 0; width: 40px; height: 40px; background-color: transparent; border-radius: 50%; pointer-events: none; }
-        .nav-menu li.active::before { top: -40px; box-shadow: 20px 20px 0 var(--bg-active); }
-        .nav-menu li.active::after { bottom: -40px; box-shadow: 20px -20px 0 var(--bg-active); }
-
-        .sidebar.collapsed .nav-menu li { border-radius: 12px; justify-content: center; padding: 12px 0; margin: 10px auto; width: 58px; }
-        .sidebar.collapsed .nav-text { opacity: 0; width: 0; display: none; }
-        
-        .sidebar.collapsed .nav-icon { border: 2px solid rgba(255,255,255,0.4); background: rgba(255,255,255,0.05); }
-        .sidebar.collapsed .nav-menu li:hover:not(.active) .nav-icon { border: 2px solid rgba(255,255,255,0.8); background: rgba(255,255,255,0.15); }
-        
-        .sidebar.collapsed .nav-menu li.active { background: transparent !important; }
-        .sidebar.collapsed .nav-menu li.active::before, .sidebar.collapsed .nav-menu li.active::after { display: none; }
-        .sidebar.collapsed .nav-menu li.active .nav-icon { background: #ffffff; border: 2px solid #ffffff; box-shadow: 0 4px 15px rgba(0,0,0,0.15); color: #1CBCEC;}
-
-        /* CONTENIDO PRINCIPAL Y TOPBAR */
-        .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; position: relative;}
-        
-        .topbar { background-color: var(--bg-card); padding: 12px 40px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 900; border-bottom: 1px solid var(--border-color); transition: background-color 0.3s;}
-        .topbar .user-info { color: var(--text-dark); font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 12px;}
-        
-        .user-avatar-chip { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 4px 12px 4px 4px; border-radius: 50px; background: var(--bg-subtle); border: 1px solid var(--border-color); transition: 0.2s; }
-        .user-avatar-chip:hover { border-color: var(--bg-sidebar); }
-        .avatar-circle { width: 34px; height: 34px; border-radius: 50%; background: rgba(28, 188, 236, 0.2); color: #1CBCEC; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px; overflow: hidden; flex-shrink: 0; }
-        .avatar-circle img { width: 100%; height: 100%; object-fit: cover; }
-
-        .btn-icon-top { background: var(--bg-subtle); border: 1px solid var(--border-color); color: var(--text-dark); width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; transition: 0.2s; }
-        .btn-icon-top:hover { border-color: var(--bg-sidebar); color: var(--bg-sidebar); }
-
-        #btn-menu-toggle-mobile { display: none; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 8px; color: var(--text-dark); cursor: pointer; transition: background 0.2s; }
-        #btn-menu-toggle-mobile:hover { background: rgba(0,0,0,0.06); }
-        
-        .content-wrapper { padding: 20px 40px 40px 40px; max-width: 1400px; margin: 0 auto; width: 100%;}
-        
-        .view-section { display: none; animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
-        .view-section.active { display: block; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
-
-        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
-        .page-title { font-size: 28px; color: var(--text-dark); font-weight: 900; letter-spacing: -0.5px;}
-        .form-card { background: var(--bg-card); border-radius: var(--card-radius); border: 1px solid var(--border-color); box-shadow: var(--shadow-soft); padding: 30px; margin-bottom: 25px; transition: all 0.3s;}
-
-        /* PANEL DE TELEMETRÍA (MIS ENVÍOS - ESTILO MÓVIL) */
-        .telemetry-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-        .telemetry-title { font-size: 15px; font-weight: 800; color: var(--text-dark); display: flex; align-items: center; gap: 8px; }
-        .btn-pin-telemetry { background: transparent; border: none; cursor: pointer; font-size: 18px; color: var(--bg-sidebar); padding: 4px 8px; border-radius: 8px; transition: 0.2s; }
-        .btn-pin-telemetry.unpinned { color: var(--text-muted); opacity: 0.6; }
-        .telemetry-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
-        .telemetry-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 22px; padding: 18px 20px; display: flex; align-items: center; gap: 16px; box-shadow: var(--shadow-soft); transition: 0.25s; }
-        .telemetry-card:hover { transform: translateY(-2px); border-color: var(--bg-sidebar); }
-        .telemetry-icon { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
-        .telemetry-info .t-val { font-size: 26px; font-weight: 900; color: var(--text-dark); line-height: 1.1; }
-        .telemetry-info .t-lbl { font-size: 12px; font-weight: 700; color: var(--text-muted); margin-top: 2px; }
-
-        /* TARJETAS ESTILO AEROLÍNEA (VISTA TARJETAS EN MIS ENVÍOS) */
-        .airline-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 18px; margin-top: 15px; }
-        .airline-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 18px; padding: 18px; transition: 0.25s; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; }
-        .airline-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); border-color: var(--bg-sidebar); }
-        .airline-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 8px; }
-        .airline-guia-num { font-size: 18px; font-weight: 900; color: var(--text-dark); display: flex; align-items: center; gap: 6px; }
-        .via-badge { background: rgba(0, 229, 255, 0.12); color: #1CBCEC; border: 1px solid rgba(28, 188, 236, 0.35); padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; }
-        .airline-route-box { background: var(--bg-subtle); border-radius: 14px; padding: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
-        .route-point { flex: 4; }
-        .route-point.right { text-align: right; }
-        .route-point .rp-label { font-size: 10px; font-weight: 800; color: var(--text-muted); letter-spacing: 1px; text-transform: uppercase; }
-        .route-point .rp-city { font-size: 16px; font-weight: 900; color: var(--text-dark); margin-top: 3px; }
-        .route-point .rp-date { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
-        .route-center { flex: 3; text-align: center; display: flex; flex-direction: column; align-items: center; }
-        .route-center .rc-status { font-size: 11px; font-weight: 800; color: #1CBCEC; margin-bottom: 4px; }
-        .route-center .rc-line { display: flex; align-items: center; width: 100%; gap: 6px; }
-        .route-center .rc-line hr { flex: 1; border: none; border-top: 2px solid #1CBCEC; }
-        .route-center .rc-qty { font-size: 10px; font-weight: 800; color: var(--text-muted); margin-top: 4px; }
-        .airline-card-footer { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid var(--border-color); }
-        .airline-transporte { font-size: 13px; font-weight: 800; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
-
-        /* DASHBOARD DARK UI NEON */
-        .dark-dashboard { background: var(--dash-bg); padding: 24px; border-radius: var(--card-radius); margin-bottom: 30px; box-shadow: 0 15px 40px rgba(0,0,0,0.2); }
-        .dark-dashboard .page-title { color: var(--dash-text-main); }
-        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
-        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
-        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
-        .dark-card { padding: 20px; border-radius: var(--card-radius); background: var(--dash-card); border: 1px solid var(--dash-border); display: flex; flex-direction: column; justify-content: center; position: relative; overflow: hidden; transition: 0.3s; }
-        .dark-card:hover { border-color: var(--dash-neon); transform: translateY(-3px); box-shadow: 0 8px 25px var(--dash-neon-dim);}
-        .dark-card .kpi-title { font-size: 11px; font-weight: 800; color: var(--dash-text-muted); text-transform: uppercase; letter-spacing: 0.8px; z-index: 2;}
-        .dark-card .kpi-value { font-size: 34px; font-weight: 900; color: var(--dash-text-main); margin-top: 5px; z-index: 2;}
-        .dark-card .kpi-icon-bg { position: absolute; right: -15px; bottom: -25px; font-size: 85px; z-index: 1; transform: rotate(-15deg); color: var(--dash-neon); opacity: 0.05;}
-
-        /* FILTROS CORTINA CENTRADOS Y DARK */
-        .dark-dashboard .form-group label { color: var(--dash-text-muted); }
-        .custom-select-wrapper { position: relative; width: 100%; font-family: 'Nunito', sans-serif; }
-        .custom-select-header { background: transparent; border: 2px solid var(--dash-neon); border-radius: 50px; padding: 10px 18px; font-size: 14px; font-weight: 800; color: var(--dash-neon); cursor: pointer; display: flex; justify-content: center; align-items: center; transition: 0.2s; position: relative; }
-        .custom-select-header:hover { box-shadow: 0 0 15px var(--dash-neon-dim); background: var(--dash-neon-dim); }
-        .custom-select-header .triangle { position: absolute; right: 18px; font-size: 10px; }
-        .custom-select-body { display: none; position: absolute; top: 100%; left: 0; width: 100%; background: var(--dash-card); border: 1px solid var(--dash-neon); border-radius: 16px; box-shadow: 0 15px 35px rgba(0,0,0,0.5); z-index: 999; margin-top: 8px; overflow: hidden;}
-        .custom-select-body.show { display: block; animation: dropFade 0.2s ease;}
-        .custom-select-search { width: 100%; padding: 12px 15px; border: none; border-bottom: 1px solid var(--dash-border); font-size: 13px; font-weight: 600; outline: none; background: var(--dash-bg); color: var(--dash-text-main);}
-        .custom-select-search::placeholder { color: var(--dash-text-muted); }
-        .custom-select-actions { display: flex; gap: 8px; padding: 10px; background: var(--dash-bg); border-bottom: 1px solid var(--dash-border);}
-        .custom-select-actions button { flex: 1; padding: 8px; font-size: 11px; font-weight: 800; border: none; border-radius: 8px; cursor: pointer; transition: 0.2s; background: var(--dash-card); color: var(--dash-text-main); border: 1px solid var(--dash-border);}
-        .custom-select-actions button:hover { background: var(--dash-neon); color: #000; border-color: var(--dash-neon);}
-        .custom-select-list { max-height: 180px; overflow-y: auto; padding: 5px 0;}
-        .custom-select-list::-webkit-scrollbar { width: 6px; }
-        .custom-select-list::-webkit-scrollbar-thumb { background: var(--dash-border); border-radius: 10px; }
-        .custom-select-item { padding: 8px 15px; display: flex; align-items: center; gap: 10px; cursor: pointer; transition: 0.2s;}
-        .custom-select-item:hover { background: var(--dash-border); }
-        .custom-select-item input[type="checkbox"] { cursor: pointer; width: 16px; height: 16px; accent-color: var(--dash-neon); }
-        .custom-select-item label { font-size: 13px; font-weight: 700; cursor: pointer; margin: 0; color: var(--dash-text-main); flex: 1;}
-
-        /* BOTONES GLOBALES */
-        .btn { padding: 10px 20px; border: none; border-radius: var(--btn-radius); cursor: pointer; font-size: 13px; font-weight: 800; color: white; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; box-shadow: 0 4px 12px rgba(0,0,0,0.06); letter-spacing: 0.3px; text-decoration: none;}
-        .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.12); }
-        .btn:active { transform: translateY(0); }
-        .btn-primary { background-color: #1A1D1F; color: #FFFFFF; } 
-        body.dark-mode .btn-primary { background-color: #00E5FF; color: #0B1120; }
-        .btn-success { background-color: var(--btn-success); color: var(--text-light); } 
-        .btn-info { background-color: var(--btn-info); color: #ffffff; box-shadow: 0 4px 10px rgba(84, 204, 244, 0.2);} 
-        .btn-neon { background-color: var(--dash-neon); color: #000; box-shadow: 0 0 15px var(--dash-neon-dim); }
-        .btn-neon:hover { box-shadow: 0 0 25px rgba(28, 188, 236, 0.4); }
-        .btn-danger { background-color: var(--btn-cancel); color: #fff; }
-        .btn-volver { background: var(--bg-subtle); color: var(--text-dark); border: 1px solid var(--border-color); font-weight: 900;}
-        .btn-volver:hover { background: var(--border-color); }
-        .btn-sm { padding: 6px 14px; font-size: 12px; }
-
-        /* MENÚ DROPDOWN DE LA TABLA */
-        .btn-group { display: inline-flex; align-items: stretch; border-radius: var(--btn-radius); box-shadow: 0 4px 12px rgba(0,0,0,0.06); position: relative; }
-        .btn-group .btn { border-radius: 0; box-shadow: none; }
-        .btn-group .btn:first-child { border-top-left-radius: var(--btn-radius); border-bottom-left-radius: var(--btn-radius); }
-        .btn-group .btn:last-child { border-top-right-radius: var(--btn-radius); border-bottom-right-radius: var(--btn-radius); border-left: 1px solid rgba(255,255,255,0.4); padding: 0 12px; }
-        .btn-group .btn:hover { transform: none; box-shadow: none; color: white;}
-        .btn-group .btn-info:hover { background: #43C4EC; }
-        .btn-group .btn-danger:hover { background: #CB454D; }
-        .dropdown { position: relative; }
-        .dropdown-menu { display: none; position: absolute; top: 100%; right: 0; background-color: var(--bg-card); min-width: 190px; box-shadow: 0 15px 35px rgba(0,0,0,0.18); z-index: 100; border-radius: 16px; border: 1px solid var(--border-color); margin-top: 8px; padding: 8px;}
-        .dropdown-menu.show { display: block; animation: dropFade 0.2s ease;}
-        .dropdown-menu.dropup { top: auto; bottom: 100%; margin-bottom: 8px; margin-top: 0; box-shadow: 0 -15px 35px rgba(0,0,0,0.18); }
-        .dropdown-menu a { color: var(--text-dark); padding: 10px 15px; text-decoration: none; display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; border-radius: 10px; transition: 0.2s;}
-        .dropdown-menu a:hover { background-color: var(--bg-subtle); color: var(--bg-sidebar);}
-        
-        /* FORMULARIOS */
-        .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px;}
-        .form-group label { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: center; gap: 5px; margin-left: 4px;}
-        .form-control { padding: 14px 18px; border: 2px solid var(--border-color); border-radius: var(--input-radius); font-size: 15px; font-weight: 600; width: 100%; background-color: var(--bg-input); transition: all 0.2s; color: var(--text-dark);}
-        .form-control:focus { outline: none; border-color: var(--bg-sidebar); background-color: var(--bg-card); box-shadow: 0 0 0 4px rgba(28, 188, 236, 0.2); }
-        
-        /* SEARCH & FILTER BUILDER */
-        .search-container {
-            display: flex; align-items: center; background: var(--bg-input); border-radius: 50px; padding: 0 16px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1.5px solid var(--border-color); height: 42px; width: 100%; transition: all 0.2s ease;
-        }
-        .search-container:focus-within { border-color: var(--bg-sidebar); box-shadow: 0 0 0 4px rgba(28, 188, 236, 0.15); }
-        .search-container input { border: none; outline: none; background: transparent; width: 100%; font-size: 14px; font-family: 'Nunito', sans-serif; color: var(--text-dark); margin-left: 10px; font-weight: 600; }
-        .search-container input::placeholder { color: var(--text-muted); font-weight: 600; }
-
-        .btn-filtros-avanzados {
-            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-            height: 42px; padding: 0 20px; border-radius: 50px; background: var(--bg-input);
-            border: 1.5px solid var(--border-color); color: var(--text-dark); font-weight: 800; font-size: 14px;
-            cursor: pointer; transition: all 0.2s ease;
-        }
-        .btn-filtros-avanzados:hover { border-color: var(--bg-sidebar); }
-
-        .filter-panel-dropdown { display: none; position: absolute; top: 100%; right: 0; width: 460px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 20px; box-shadow: 0 15px 40px rgba(0,0,0,0.2); padding: 25px; margin-top: 10px; z-index: 100; }
-        .filter-panel-dropdown.show { display: block; animation: dropFade 0.2s ease; }
-        
-        .filters-summary-container { margin-top: 15px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
-        .quick-filters-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
-        .quick-filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-        .quick-filter-btn, .via-filter-btn { padding: 8px 16px; border-radius: 50px; border: 1px solid var(--border-color); background: var(--bg-input); font-size: 13px; font-weight: 800; color: var(--text-muted); cursor: pointer; transition: all 0.2s; }
-        .quick-filter-btn:hover, .via-filter-btn:hover { color: var(--text-dark); border-color: var(--bg-sidebar); }
-        .quick-filter-btn.active, .via-filter-btn.active { background: var(--bg-sidebar); border-color: var(--bg-sidebar); color: #fff; box-shadow: 0 4px 10px rgba(28,188,236,0.3); }
-
-        .active-filters-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--bg-subtle); padding: 12px 18px; border-radius: 16px; border: 1px dashed var(--border-color); }
-        .filter-tag { display: inline-flex; align-items: center; gap: 8px; background: rgba(28, 188, 236, 0.15); color: #1CBCEC; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 800; }
-        .filter-tag button { background: var(--bg-card); border: none; width: 18px; height: 18px; border-radius: 50%; color: var(--btn-cancel); font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 10px; }
-        .btn-limpiar-filtros { background: transparent; border: none; color: var(--text-muted); font-size: 12px; font-weight: 800; cursor: pointer; text-decoration: underline; padding: 5px; transition: 0.2s; }
-        .btn-limpiar-filtros:hover { color: var(--btn-cancel); }
-
-        /* TAGS Y ARCHIVOS (FORMULARIO) */
-        .input-with-btn { display: flex; gap: 10px; }
-        .input-with-btn input { flex: 1; }
-        .tag-container { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
-        .tag-item { background: rgba(28, 188, 236, 0.15); border: none; padding: 6px 14px; border-radius: 20px; display: flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 800; color: #1CBCEC; }
-        .btn-remove-tag { background: var(--bg-card); border-radius: 50%; width: 20px; height: 20px; border: none; color: var(--btn-cancel); font-weight: bold; cursor: pointer; font-size: 10px; display: flex; align-items: center; justify-content: center; transition: 0.2s;}
-        
-        .file-input-wrapper { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 13px; font-weight: 700; color: var(--text-muted); background: var(--bg-subtle); padding: 10px 15px; border-radius: 12px; border: 1px dashed var(--border-color);}
-        .pdf-detail-msg, .pdf-alert { font-size: 13px; font-weight: 800; color: #1CBCEC; margin-top: 8px; display: inline-block; background: rgba(28, 188, 236, 0.15); padding: 6px 12px; border-radius: 12px; border: 1px solid rgba(28, 188, 236, 0.3);}
-
-        /* TABLAS ELEGANTES */
-        .table-responsive { width: 100%; overflow-x: auto; overflow-y: visible; -webkit-overflow-scrolling: touch; padding-bottom: 120px;}
-        .table-controls { display: flex; gap: 20px; margin-bottom: 10px; align-items: flex-end; flex-wrap: wrap;}
-        .data-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; min-width: 800px;}
-        .data-table th, .data-table td { padding: 16px 20px; text-align: left; border-bottom: 1px solid var(--border-color); }
-        .data-table th { font-weight: 900; color: var(--bg-sidebar); text-transform: uppercase; font-size: 12px; letter-spacing: 1px; border-bottom: 2px solid var(--border-color);}
-        .data-table tbody tr { transition: all 0.2s; }
-        .data-table tbody tr:hover { background-color: var(--bg-subtle); }
-        
-        /* BADGES */
-        .badge { padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; border: none;}
-        .badge-warning { background-color: #FF8F00; color: #FFFFFF; box-shadow: 0 4px 10px rgba(255,143,0,0.3); }
-        .badge-success { background-color: #00C853; color: #FFFFFF; box-shadow: 0 4px 10px rgba(0,200,83,0.3); }
-        .badge-danger { background-color: #F44336; color: #FFFFFF; box-shadow: 0 4px 10px rgba(244,67,54,0.3); }
-        
-        @keyframes pulse-live { 0% { box-shadow: 0 0 0 0 rgba(255, 143, 0, 0.7); } 70% { box-shadow: 0 0 0 8px rgba(255, 143, 0, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 143, 0, 0); } }
-        @keyframes blink-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
-        .badge-live { animation: pulse-live 2s infinite; display: inline-flex !important; align-items: center; gap: 5px; }
-        .badge-live::before { content: ''; display: block; width: 6px; height: 6px; background-color: #FFFFFF; border-radius: 50%; animation: blink-dot 1.5s infinite; }
-
-        .pagination { display: flex; list-style: none; padding: 0; margin-top: 25px; justify-content: flex-end; gap: 8px; flex-wrap: wrap;}
-        .pagination li { cursor: pointer; padding: 8px 16px; border: 1px solid var(--border-color); background: var(--bg-subtle); color: var(--text-muted); border-radius: 50px; font-size: 14px; font-weight: 700; transition: 0.2s;}
-        .pagination li:hover { background-color: var(--border-color); color: var(--text-dark);}
-        .pagination li.active { background-color: var(--bg-sidebar); color: white; border-color: var(--bg-sidebar); box-shadow: 0 4px 10px rgba(28,188,236,0.3); }
-
-        /* DETALLE */
-        .detalle-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 40px; margin-top: 10px;}
-        .detalle-row { display: flex; margin-bottom: 18px; font-size: 15px; align-items: flex-start;}
-        .detalle-label { font-weight: 800; color: var(--text-muted); width: 130px; flex-shrink: 0;}
-        .detalle-qr-bar { display: flex; flex-direction: column; gap: 20px; align-items: center; padding-left: 30px; border-left: 2px dashed var(--border-color); justify-content: center;}
-        .qr-wrapper { text-align: center; background: #FFFFFF; padding: 15px; border-radius: 20px; border: 1px solid var(--border-color); cursor: pointer; transition: 0.2s;}
-        .qr-wrapper:hover { transform: scale(1.03); border-color: var(--bg-sidebar); }
-        .qr-title { font-size: 11px; font-weight: 800; color: #6F767E; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;}
-        .qr-img { width: 110px; height: 110px; border-radius: 12px; }
-
-        /* PERFIL Y CONFIGURACIÓN */
-        .profile-avatar-upload { position: relative; width: 120px; height: 120px; margin: 0 auto 20px auto; cursor: pointer; }
-        .profile-avatar-box { width: 120px; height: 120px; border-radius: 50%; border: 3px solid var(--bg-sidebar); background: var(--bg-subtle); display: flex; align-items: center; justify-content: center; font-size: 42px; font-weight: 900; color: var(--bg-sidebar); overflow: hidden; }
-        .profile-avatar-box img { width: 100%; height: 100%; object-fit: cover; }
-        .profile-cam-badge { position: absolute; bottom: 0; right: 0; width: 36px; height: 36px; border-radius: 50%; background: var(--bg-sidebar); color: white; display: flex; align-items: center; justify-content: center; font-size: 16px; border: 3px solid var(--bg-card); }
-
-        .settings-row { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--border-color); gap: 15px; }
-        .settings-row:last-child { border-bottom: none; }
-        .settings-info h4 { font-size: 15px; font-weight: 800; color: var(--text-dark); }
-        .settings-info p { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
-
-        /* SWITCH MODERNO */
-        .switch { position: relative; display: inline-block; width: 50px; height: 28px; flex-shrink: 0; }
-        .switch input { opacity: 0; width: 0; height: 0; }
-        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #CBD5E1; transition: .3s; border-radius: 34px; }
-        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 4px; bottom: 4px; background-color: white; transition: .3s; border-radius: 50%; }
-        input:checked + .slider { background-color: var(--bg-sidebar); }
-        input:checked + .slider:before { transform: translateX(22px); }
-
-        /* MODALES FLOTANTES (VISTA PREVIA TICKET / ÉXITO) */
-        .modal-backdrop { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); z-index: 2000; align-items: center; justify-content: center; padding: 20px; }
-        .modal-backdrop.show { display: flex; animation: fadeIn 0.25s ease; }
-        .modal-card { background: var(--bg-card); border-radius: 24px; max-width: 900px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 30px; border: 1px solid var(--border-color); box-shadow: 0 25px 50px rgba(0,0,0,0.3); }
-
-        .app-footer { text-align: center; padding: 20px; color: var(--text-muted); font-size: 12px; font-weight: 700; margin-top: auto; }
-
-        /* ESTILOS GLOBALES PARA EL TICKET (3 ETIQUETAS CON CÓDIGO DE BARRAS Y DOBLE LOGO) */
-        .print-container { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; font-family: Arial, sans-serif; }
-        .print-ticket { border: 2px solid #000; border-radius: 6px; padding: 0; font-size: 9px; background: #fff; overflow: hidden; page-break-inside: avoid; color: #000; }
-        .print-header-top { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border-bottom: 1px solid #000; background: #fff; }
-        .print-logo-chavez { height: 22px; object-fit: contain; filter: brightness(0); }
-        .print-logo-transp { height: 22px; object-fit: contain; filter: brightness(0); }
-        .print-section-header { background: #1A1D1F; color: white; text-align: center; padding: 3px; font-weight: bold; font-size: 10px; -webkit-print-color-adjust: exact; print-color-adjust: exact;}
-        .print-section-body { padding: 6px 8px; border-bottom: 1px solid #000; background: #fff; }
-        .print-section-body p { margin: 2px 0; font-size: 9px; color: #000; word-break: break-word; line-height: 1.25;}
-        .print-flex-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 5px; }
-        .print-qr-container { display: flex; gap: 4px; justify-content: flex-end; flex-shrink: 0; }
-        .print-qr-img { width: 56px; height: 56px; border: 1px solid #ccc; padding: 2px; background: #fff; } 
-        .print-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 9px; margin: 3px 0; color: #000;}
-        .print-table th { border-bottom: 1px solid #000; padding: 3px 0; }
-        .print-footer-row { display: flex; justify-content: space-between; align-items: flex-end; padding: 10px 8px 6px 8px; background: #fff; gap: 8px; }
-        .print-barcode-box { width: 130px; text-align: left; }
-        .print-barcode-svg { width: 100%; height: 34px; }
-        .print-firma-box { flex: 1; text-align: center; border-top: 1px solid #000; padding-top: 3px; font-size: 8px; font-weight: bold; color: #000; }
-
-        #print-section { display: none; }
-        @media print {
-            @page { size: landscape; margin: 8mm; }
-            body * { visibility: hidden; } 
-            #print-section { display: block; position: absolute; left: 0; top: 0; width: 100%; visibility: visible; }
-            #print-section * { visibility: visible; }
-        }
-
-        .mobile-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); backdrop-filter: blur(5px); z-index: 998; }
-        .mobile-overlay.show { display: block; }
-
-        /* RESPONSIVE */
-        @media (max-width: 1000px) {
-            .hero-main { flex-direction: column; justify-content: center; text-align: center; }
-            .hero-text h1 { font-size: 45px; }
-            .hero-text p { font-size: 20px; margin-bottom: 30px;}
-        }
-        @media (max-width: 900px) {
-            .grid-4 { grid-template-columns: 1fr 1fr; } 
-            .grid-2, .telemetry-grid { grid-template-columns: 1fr; }
-        }
-        @media (max-width: 768px) {
-/* Ajustes extra para Formularios y Tablas en Móvil */
-            .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr !important; }
-            .table-controls { flex-direction: column; align-items: stretch !important; gap: 10px !important; }
-            .table-controls > div { max-width: 100% !important; width: 100%; justify-content: flex-start !important; }
-            .search-container { max-width: 100% !important; }
-            .filter-panel-dropdown { width: 100% !important; position: static; margin-top: 10px; box-shadow: none; border: 1px solid var(--border-color); }
-            
-            /* Ocultar scrollbars en tablas pero permitir deslizamiento */
-            .table-responsive::-webkit-scrollbar { display: none; }
-            .table-responsive { -ms-overflow-style: none; scrollbar-width: none; }
-            
-            body { font-size: 14px; }
-            .sidebar { position: fixed; left: -280px; width: 270px !important; height: 100%; border-radius: 0; transition: left 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
-            .sidebar.open { left: 0; box-shadow: 10px 0 30px rgba(0,0,0,0.2); }
-            #btn-menu-toggle-desktop { display: none; }
-            #btn-menu-toggle-mobile { display: flex; }
-            .content-wrapper { padding: 15px 20px 30px 20px; }
-            .form-card { padding: 20px; border-radius: 20px;}
-            .page-header { flex-direction: column; align-items: flex-start; }
-            .grid-3 { grid-template-columns: 1fr; gap: 15px; } 
-            .table-controls { flex-direction: column; align-items: stretch; gap: 15px; }
-            .detalle-grid { grid-template-columns: 1fr; gap: 20px; }
-            .detalle-qr-bar { border-left: none; border-top: 2px dashed var(--border-color); padding-top: 25px; padding-left: 0; flex-direction: row; justify-content: center; }
-            .topbar { padding: 12px 20px; }
-            .hero-nav { padding: 20px; }
-            .hero-nav a { display: none; }
-            .hero-text h1 { font-size: 35px; }
-            .filter-panel-dropdown { width: 100%; right: auto; left: 0; }
-            .airline-cards-grid { grid-template-columns: 1fr; }
-        }
-    </style>
+    <link rel="stylesheet" href="styles.css">
     <!-- LEAFLET MAPS CSS (100% LIBRE DE API KEY) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css" />
 
-    <style>
-        /* =========================================================
-           ESTILOS RASTREO GPS REAL (VISTA SUPERIOR UBER / YANGO)
-           ========================================================= */
-        .gps-tracking-card {
-            background: var(--bg-subtle);
-            border: 1.5px solid var(--border-color);
-            border-radius: 22px;
-            padding: 20px;
-            margin-bottom: 28px;
-            position: relative;
-            overflow: hidden;
-            box-shadow: var(--shadow-soft);
-        }
-        .gps-header-bar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 12px;
-            margin-bottom: 14px;
-        }
-        .gps-telemetry-pills {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            align-items: center;
-        }
-        .gps-pill {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            padding: 6px 14px;
-            border-radius: 50px;
-            font-size: 12px;
-            font-weight: 800;
-            color: var(--text-dark);
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            transition: all 0.25s ease;
-        }
-        .gps-pill.live {
-            background: rgba(0, 200, 83, 0.15);
-            border-color: #00C853;
-            color: #00C853;
-            box-shadow: 0 0 12px rgba(0, 200, 83, 0.25);
-        }
-        .gps-map-wrapper {
-            position: relative;
-            width: 100%;
-            height: 440px;
-            min-height: 440px;
-            border-radius: 18px;
-            overflow: hidden;
-            border: 1.5px solid var(--border-color);
-            background: #0F172A;
-        }
-        #mapa-rastreo-guia {
-            width: 100% !important;
-            height: 440px !important;
-            min-height: 440px !important;
-            z-index: 5;
-            background: #0F172A;
-        }
-        /* Filtro nocturno estilo Google Maps Dark para las teselas cuando está en modo oscuro */
-        .mapa-tiles-nocturno {
-            filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%);
-        }
-        /* Selector de estilo de mapa flotante arriba a la derecha */
-        .gps-map-style-switcher {
-            position: absolute;
-            top: 12px;
-            right: 12px;
-            z-index: 500;
-            display: flex;
-            gap: 6px;
-            background: rgba(15, 23, 42, 0.85);
-            backdrop-filter: blur(8px);
-            padding: 5px;
-            border-radius: 12px;
-            border: 1px solid rgba(255,255,255,0.15);
-        }
-        .gps-map-style-btn {
-            background: transparent;
-            border: none;
-            color: #CBD5E1;
-            font-size: 11px;
-            font-weight: 800;
-            padding: 5px 10px;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-        .gps-map-style-btn.active, .gps-map-style-btn:hover {
-            background: #1CBCEC;
-            color: #FFFFFF;
-        }
-        /* Barra flotante inferior estilo Yango / Google Maps */
-        .yango-eta-bar {
-            position: absolute;
-            bottom: 14px;
-            left: 14px;
-            right: 14px;
-            background: rgba(15, 23, 42, 0.92);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(0, 229, 255, 0.35);
-            border-radius: 16px;
-            padding: 12px 18px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
-            z-index: 500;
-            color: #FFFFFF;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
-        }
-        .yango-eta-main {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-        .yango-eta-title {
-            font-size: 15px;
-            font-weight: 900;
-            color: #FFFFFF;
-            line-height: 1.2;
-        }
-        .yango-eta-sub {
-            font-size: 12px;
-            font-weight: 700;
-            color: #00E5FF;
-            margin-top: 2px;
-        }
-        .yango-plate-badge {
-            background: rgba(255, 255, 255, 0.12);
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            padding: 5px 12px;
-            border-radius: 8px;
-            font-size: 12px;
-            font-weight: 900;
-            color: #FFFFFF;
-            letter-spacing: 0.8px;
-        }
-        .gps-driver-controls {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 12px;
-            margin-top: 15px;
-            padding-top: 15px;
-            border-top: 1px dashed var(--border-color);
-        }
-        /* =========================================================
-           MARCADOR DEL CAMIÓN VISTO DESDE ARRIBA (VISTA CENITAL 3D)
-           ========================================================= */
-        .topdown-truck-wrapper {
-            position: relative;
-            width: 64px;
-            height: 64px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .topdown-truck-pulse {
-            position: absolute;
-            width: 58px;
-            height: 58px;
-            border-radius: 50%;
-            background: rgba(0, 229, 255, 0.32);
-            animation: radarPulseTopDown 2s infinite ease-out;
-            pointer-events: none;
-        }
-        @keyframes radarPulseTopDown {
-            0% { transform: scale(0.55); opacity: 0.95; }
-            100% { transform: scale(1.75); opacity: 0; }
-        }
-        .topdown-truck-rotator {
-            width: 48px;
-            height: 48px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: transform 0.35s ease-out;
-            filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.55));
-            z-index: 2;
-        }
-        .topdown-truck-badge {
-            position: absolute;
-            top: -22px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: #0F172A;
-            color: #00E5FF;
-            border: 1.5px solid #00E5FF;
-            font-size: 10px;
-            font-weight: 900;
-            padding: 2px 7px;
-            border-radius: 8px;
-            white-space: nowrap;
-            box-shadow: 0 3px 8px rgba(0,0,0,0.45);
-            z-index: 3;
-        }
-        .uber-pin-endpoint {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 36px;
-            height: 36px;
-            background: #0F172A;
-            color: #fff;
-            border: 2.5px solid #00E5FF;
-            border-radius: 50%;
-            font-size: 17px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.45);
-        }
-    </style>
+    <link rel="stylesheet" href="gps.css">
 </head>
 <body>
 
@@ -785,22 +118,37 @@
         </div>
         
         <ul class="nav-menu" id="mainMenu">
-            <li class="active" data-target="view-mis-envios" title="Mis envíos">
+            <li class="nav-group-title" data-group-toggle="regional" aria-expanded="true" title="Mostrar / ocultar Distribución Regional">
+                <span class="nav-text">Distribución Regional</span>
+                <span class="nav-group-arrow">▾</span>
+            </li>
+            <li class="active" data-target="view-mis-envios" data-group="regional" title="Mis envíos">
                 <span class="nav-icon">📦</span>
                 <span class="nav-text">Mis envíos</span>
             </li>
-            <li data-target="view-historico" title="Histórico de Guías">
+            <li data-target="view-historico" data-group="regional" title="Histórico de Guías">
                 <span class="nav-icon">📋</span>
                 <span class="nav-text">Histórico de Guías</span>
             </li>
-            <li id="menu-auditoria" data-target="view-auditoria" style="display: none;" title="Auditoría (Admin)">
-                <span class="nav-icon">🕵️‍♂️</span>
-                <span class="nav-text">Auditoría (Admin)</span>
-            </li>
-            <li data-target="view-dashboard" title="Dashboard de Envíos">
+            <li data-target="view-dashboard" data-group="regional" title="Dashboard de Envíos">
                 <span class="nav-icon">📊</span>
                 <span class="nav-text">Dashboard de Envíos</span>
             </li>
+            <li id="menu-auditoria" data-target="view-auditoria" data-group="regional" style="display: none;" title="Auditoría (Admin)">
+                <span class="nav-icon">🕵️‍♂️</span>
+                <span class="nav-text">Auditoría (Admin)</span>
+            </li>
+
+            <li class="nav-group-title" data-group-toggle="local" aria-expanded="true" title="Mostrar / ocultar Distribución Local">
+                <span class="nav-text">Distribución Local</span>
+                <span class="nav-group-arrow">▾</span>
+            </li>
+            <li data-target="view-distribucion-local" data-group="local" title="Carriles y Rastreo GPS">
+                <span class="nav-icon">🏙️</span>
+                <span class="nav-text">Carriles y Rastreo GPS</span>
+            </li>
+
+            <li class="nav-group-divider" aria-hidden="true"></li>
             <li data-target="view-perfil" title="Mi Perfil">
                 <span class="nav-icon">👤</span>
                 <span class="nav-text">Mi Perfil</span>
@@ -1068,13 +416,144 @@
             </div>
 
             <!-- =========================================
+                 VISTA: DISTRIBUCIÓN LOCAL (CARRILES + GPS DE RUTA DIARIA)
+                 ========================================= -->
+            <div id="view-distribucion-local" class="view-section">
+                <div class="page-header">
+                    <h1 class="page-title">🏙️ Distribución Local</h1>
+                    <div class="dl-toolbar">
+                        <select class="form-control" id="dl-select-carril" title="Carril"></select>
+                        <input type="date" class="form-control" id="dl-fecha" title="Fecha del recorrido (historial)" style="min-width: 0; width: 170px;">
+                        <button type="button" class="btn btn-volver" data-dl-action="refresh" title="Recargar datos">🔄</button>
+                    </div>
+                </div>
+
+                <div class="gps-tracking-card">
+                    <div class="gps-header-bar">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <span style="font-size: 24px;">🛰️</span>
+                            <div>
+                                <h3 style="font-size: 16px; font-weight: 900; color: var(--text-dark); margin: 0;">Ruta diaria en tiempo real</h3>
+                                <p style="font-size: 12px; color: var(--text-muted); margin: 0;">Rastro GPS del carril y sucursales visitadas hoy</p>
+                            </div>
+                        </div>
+                        <div class="gps-telemetry-pills">
+                            <span class="gps-pill" id="dl-badge-estado">⚪ GPS en espera</span>
+                            <span class="gps-pill" id="dl-pill-empresa">🚚 --</span>
+                            <span class="gps-pill" id="dl-pill-ayudante" style="display: none;">👷 Ayudante: --</span>
+                            <span class="gps-pill" id="dl-pill-progreso">✅ 0/0 sucursales visitadas</span>
+                            <span class="gps-pill" id="dl-pill-velocidad">🚀 0.0 km/h</span>
+                            <span class="gps-pill" id="dl-pill-actualizado">⏱️ Sin señal</span>
+                        </div>
+                    </div>
+
+                    <div class="gps-map-wrapper">
+                        <div class="gps-map-style-switcher">
+                            <button type="button" class="gps-map-style-btn active" data-dl-layer="nocturno">🌙 Nocturno</button>
+                            <button type="button" class="gps-map-style-btn" data-dl-layer="calles">🗺️ Calles</button>
+                            <button type="button" class="gps-map-style-btn" data-dl-layer="satelite">🛰️ Satélite</button>
+                        </div>
+                        <div id="mapa-distribucion-local"></div>
+                        <div class="yango-eta-bar">
+                            <div class="yango-eta-main">
+                                <div style="font-size: 26px;">🚚</div>
+                                <div>
+                                    <div class="yango-eta-title" id="dl-bar-title">Selecciona un carril</div>
+                                    <div class="yango-eta-sub" id="dl-bar-sub">Esperando señal GPS del transportista...</div>
+                                </div>
+                            </div>
+                            <span class="yango-plate-badge" id="dl-bar-empresa">SIN ASIGNAR</span>
+                        </div>
+                    </div>
+
+                    <div class="gps-driver-controls" style="justify-content: flex-end;">
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button type="button" class="btn btn-volver btn-sm" data-dl-action="centrar-ruta">🗺️ Ver Carril Completo</button>
+                            <button type="button" class="btn btn-volver btn-sm" data-dl-action="centrar-camion">🎯 Centrar Camión</button>
+                            <button type="button" class="btn btn-success btn-sm" id="dl-btn-iniciar" data-dl-action="iniciar" style="display: none;">📡 Iniciar Ruta del Día (GPS)</button>
+                            <button type="button" class="btn btn-danger btn-sm" id="dl-btn-detener" data-dl-action="detener" style="display: none;">⏹️ Finalizar Ruta</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-card" id="dl-form-sucursal" style="display: none;">
+                    <h3 id="dl-form-titulo" style="font-size: 14px; font-weight: 900; color: var(--text-dark); text-transform: uppercase; margin-bottom: 18px;">➕ Nueva Sucursal</h3>
+                    <div class="dl-form-grid">
+                        <div class="form-group">
+                            <label>Nombre de la sucursal</label>
+                            <input type="text" class="form-control" id="dl-suc-nombre" maxlength="255" placeholder="Ej: Suc. Equipetrol">
+                        </div>
+                        <div class="form-group">
+                            <label>Carril</label>
+                            <input type="text" class="form-control" id="dl-suc-carril" maxlength="50" list="dl-lista-carriles" placeholder="Ej: C1">
+                            <datalist id="dl-lista-carriles"></datalist>
+                        </div>
+                        <div class="form-group">
+                            <label>Latitud</label>
+                            <input type="number" step="any" class="form-control" id="dl-suc-lat" placeholder="-17.783300">
+                        </div>
+                        <div class="form-group">
+                            <label>Longitud</label>
+                            <input type="number" step="any" class="form-control" id="dl-suc-lng" placeholder="-63.182100">
+                        </div>
+                        <div class="form-group">
+                            <label>Orden en la ruta (vacío = al final)</label>
+                            <input type="number" min="1" step="1" class="form-control" id="dl-suc-orden" placeholder="1">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Pegar enlace de Google Maps o "lat, lng" (rellena las coordenadas)</label>
+                        <input type="text" class="form-control" id="dl-suc-enlace" placeholder="https://www.google.com/maps/@-17.78,-63.18,17z">
+                    </div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end;">
+                        <button type="button" class="btn btn-volver btn-sm" id="dl-btn-elegir-mapa" data-dl-action="elegir-en-mapa">🖱️ Elegir en el mapa</button>
+                        <button type="button" class="btn btn-volver btn-sm" data-dl-action="mi-ubicacion">📍 Usar mi ubicación</button>
+                        <button type="button" class="btn btn-volver btn-sm" data-dl-action="cancelar-sucursal">Cancelar</button>
+                        <button type="button" class="btn btn-success btn-sm" data-dl-action="guardar-sucursal">💾 Guardar Sucursal</button>
+                    </div>
+                </div>
+
+                <div class="form-card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; gap: 10px; flex-wrap: wrap;">
+                        <h3 style="font-size: 14px; font-weight: 900; color: var(--text-dark); text-transform: uppercase;">📍 Sucursales del carril</h3>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button type="button" class="btn btn-volver btn-sm" id="dl-btn-ordenar" data-dl-action="ordenar-cercania" style="display: none;" title="Ordena las sucursales por cercanía partiendo del CEDIS">🧭 Ordenar por cercanía</button>
+                            <button type="button" class="btn btn-success btn-sm" id="dl-btn-nueva-sucursal" data-dl-action="nueva-sucursal" style="display: none;">➕ Agregar Sucursal</button>
+                        </div>
+                    </div>
+                    <div id="dl-lista-sucursales"></div>
+                </div>
+
+                <!-- PANEL EXCLUSIVO ADMIN / FARMACIA: ASIGNACIÓN DE CARRILES -->
+                <div class="form-card" id="dl-card-asignacion" style="display: none;">
+                    <h3 style="font-size: 14px; font-weight: 900; color: var(--text-dark); text-transform: uppercase;">🛣️ Asignación de Carriles a Transporte</h3>
+                    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">Cada carril solo es visible y operable (iniciar GPS) por la empresa asignada.</p>
+                    <div id="dl-lista-asignaciones"></div>
+                    <div class="dl-nuevo-carril">
+                        <input type="text" class="form-control" id="dl-nuevo-carril-nombre" maxlength="50" placeholder="Nuevo carril (ej: C5)">
+                        <select class="form-control" id="dl-nuevo-carril-empresa"></select>
+                        <button type="button" class="btn btn-success btn-sm" data-dl-action="crear-carril">➕ Crear y Asignar</button>
+                    </div>
+
+                    <h3 style="font-size: 14px; font-weight: 900; color: var(--text-dark); text-transform: uppercase; margin-top: 30px;">👷 Carriles habilitados por chofer</h3>
+                    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">Cada usuario de una empresa de distribución local solo ve y transmite en los carriles que marques aquí (dentro de los asignados a su empresa). Sin marcar, no ve ninguno.</p>
+                    <input type="search" class="form-control" id="dl-permiso-buscar" placeholder="🔍 Buscar chofer por nombre o correo" style="margin-bottom: 10px;">
+                    <div id="dl-lista-permisos"></div>
+                    <div class="dl-nuevo-carril">
+                        <input type="email" class="form-control" id="dl-permiso-email" placeholder="Correo del chofer (ej: chofer@deltax.com.bo)">
+                        <button type="button" class="btn btn-success btn-sm" data-dl-action="agregar-usuario-permiso">➕ Agregar Chofer</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- =========================================
                  VISTA: DASHBOARD DE ENVÍOS
                  ========================================= -->
             <div id="view-dashboard" class="view-section">
                 <div class="dark-dashboard">
                     <div class="page-header" style="margin-bottom: 20px;">
                         <h1 class="page-title">Dashboard de Envíos</h1>
-                        <button class="btn btn-neon btn-sm" onclick="window.cargarDatosDashboard()">🔄 Actualizar Datos</button>
+                        <button class="btn btn-neon btn-sm" data-action="dashboard-refresh">🔄 Actualizar Datos</button>
                     </div>
 
                     <div class="dark-card" style="padding: 15px 25px; margin-bottom: 15px; border-radius: 20px; overflow: visible; z-index: 10;">
@@ -1086,8 +565,8 @@
                                     <div class="custom-select-body">
                                         <input type="text" class="custom-select-search" placeholder="Buscar mes...">
                                         <div class="custom-select-actions">
-                                            <button type="button" onclick="window.marcarTodosFiltro('list-mes', true)">Marcar todos</button>
-                                            <button type="button" onclick="window.marcarTodosFiltro('list-mes', false)">Desmarcar</button>
+                                            <button type="button" data-action="dashboard-select-all" data-filter-list="list-mes" data-checked="true">Marcar todos</button>
+                                            <button type="button" data-action="dashboard-select-all" data-filter-list="list-mes" data-checked="false">Desmarcar</button>
                                         </div>
                                         <div class="custom-select-list" id="list-mes"></div>
                                     </div>
@@ -1100,8 +579,8 @@
                                     <div class="custom-select-body">
                                         <input type="text" class="custom-select-search" placeholder="Buscar empresa...">
                                         <div class="custom-select-actions">
-                                            <button type="button" onclick="window.marcarTodosFiltro('list-transporte', true)">Marcar todos</button>
-                                            <button type="button" onclick="window.marcarTodosFiltro('list-transporte', false)">Desmarcar</button>
+                                            <button type="button" data-action="dashboard-select-all" data-filter-list="list-transporte" data-checked="true">Marcar todos</button>
+                                            <button type="button" data-action="dashboard-select-all" data-filter-list="list-transporte" data-checked="false">Desmarcar</button>
                                         </div>
                                         <div class="custom-select-list" id="list-transporte"></div>
                                     </div>
@@ -1114,8 +593,8 @@
                                     <div class="custom-select-body">
                                         <input type="text" class="custom-select-search" placeholder="Buscar tipo...">
                                         <div class="custom-select-actions">
-                                            <button type="button" onclick="window.marcarTodosFiltro('list-tipo-envio', true)">Marcar todos</button>
-                                            <button type="button" onclick="window.marcarTodosFiltro('list-tipo-envio', false)">Desmarcar</button>
+                                            <button type="button" data-action="dashboard-select-all" data-filter-list="list-tipo-envio" data-checked="true">Marcar todos</button>
+                                            <button type="button" data-action="dashboard-select-all" data-filter-list="list-tipo-envio" data-checked="false">Desmarcar</button>
                                         </div>
                                         <div class="custom-select-list" id="list-tipo-envio"></div>
                                     </div>
@@ -1128,8 +607,8 @@
                                     <div class="custom-select-body">
                                         <input type="text" class="custom-select-search" placeholder="Buscar ciudad...">
                                         <div class="custom-select-actions">
-                                            <button type="button" onclick="window.marcarTodosFiltro('list-destino', true)">Marcar todos</button>
-                                            <button type="button" onclick="window.marcarTodosFiltro('list-destino', false)">Desmarcar</button>
+                                            <button type="button" data-action="dashboard-select-all" data-filter-list="list-destino" data-checked="true">Marcar todos</button>
+                                            <button type="button" data-action="dashboard-select-all" data-filter-list="list-destino" data-checked="false">Desmarcar</button>
                                         </div>
                                         <div class="custom-select-list" id="list-destino"></div>
                                     </div>
@@ -1183,6 +662,11 @@
                             <label>Cargo / Puesto</label>
                             <input type="text" class="form-control" id="perfil-cargo" placeholder="Ej. Jefe de Logística y Distribución">
                         </div>
+                        <div class="form-group" id="perfil-ayudante-group" style="display: none;">
+                            <label>👷 Nombre Completo del Ayudante</label>
+                            <input type="text" class="form-control" id="perfil-ayudante" maxlength="120" placeholder="Ej. Juan Pérez Rojas (déjalo vacío si hoy no tienes ayudante)">
+                            <small style="color: var(--text-muted); font-weight: 700; margin-left: 4px;">Se muestra al compartir tu ubicación en Distribución Local.</small>
+                        </div>
 
                         <button type="submit" class="btn btn-success" id="btn-guardar-perfil" style="width: 100%; padding: 15px; font-size: 15px; margin-top: 10px;">💾 Guardar Cambios</button>
                     </form>
@@ -1221,7 +705,7 @@
                         </label>
                     </div>
 
-                    <div class="settings-row">
+                    <div class="settings-row" id="row-setting-delay">
                         <div class="settings-info">
                             <h4>⏱️ Umbral de Alerta de Retraso ("En Camino")</h4>
                             <p>Cantidad de días antes de emitir una alerta por guía no completada.</p>
@@ -1281,9 +765,9 @@
                         <!-- CONTENEDOR DEL MAPA LIBRE DE API KEY -->
                         <div class="gps-map-wrapper">
                             <div class="gps-map-style-switcher">
-                                <button type="button" class="gps-map-style-btn active" id="btn-layer-dark" onclick="window.cambiarCapaMapa('nocturno')">🌙 Nocturno</button>
-                                <button type="button" class="gps-map-style-btn" id="btn-layer-calles" onclick="window.cambiarCapaMapa('calles')">🗺️ Google Calles</button>
-                                <button type="button" class="gps-map-style-btn" id="btn-layer-satelite" onclick="window.cambiarCapaMapa('satelite')">🛰️ Satélite</button>
+                                <button type="button" class="gps-map-style-btn active" id="btn-layer-dark" data-action="map-layer" data-map-layer="nocturno">🌙 Nocturno</button>
+                                <button type="button" class="gps-map-style-btn" id="btn-layer-calles" data-action="map-layer" data-map-layer="calles">🗺️ Google Calles</button>
+                                <button type="button" class="gps-map-style-btn" id="btn-layer-satelite" data-action="map-layer" data-map-layer="satelite">🛰️ Satélite</button>
                             </div>
                             <div id="mapa-rastreo-guia"></div>
                             <div class="yango-eta-bar">
@@ -1303,11 +787,11 @@
                         <!-- CONTROLES DEL CHOFER (RASTREO GPS REAL) -->
                         <div class="gps-driver-controls" id="gps-controles-chofer" style="justify-content: flex-end;">
                             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                <button type="button" class="btn btn-volver btn-sm" onclick="window.centrarMapaEnRutaCompleta()">🗺️ Ver Ruta Completa</button>
-                                <button type="button" class="btn btn-volver btn-sm" onclick="window.centrarMapaEnVehiculo()">🎯 Centrar Camión</button>
-                                <button type="button" class="btn btn-volver btn-sm" onclick="window.configurarCoordenadasGuiaActual()" title="Definir o corregir coordenadas exactas de Origen y Destino">📍 Coordenadas Ruta</button>
-                                <button type="button" class="btn btn-success btn-sm" id="btn-iniciar-gps" onclick="window.abrirModalSeleccionGps()">📡 Compartir mi Ubicación en Vivo (GPS Real)</button>
-                                <button type="button" class="btn btn-danger btn-sm" id="btn-detener-gps" onclick="window.detenerTransmisionGPS()" style="display: none;">⏹️ Detener GPS</button>
+                                <button type="button" class="btn btn-volver btn-sm" data-action="map-center-route">🗺️ Ver Ruta Completa</button>
+                                <button type="button" class="btn btn-volver btn-sm" data-action="map-center-vehicle">🎯 Centrar Camión</button>
+                                <button type="button" class="btn btn-volver btn-sm" data-action="map-configure-coordinates" title="Definir o corregir coordenadas exactas de Origen y Destino">📍 Coordenadas Ruta</button>
+                                <button type="button" class="btn btn-success btn-sm" id="btn-iniciar-gps" data-action="gps-start">📡 Compartir mi Ubicación en Vivo (GPS Real)</button>
+                                <button type="button" class="btn btn-danger btn-sm" id="btn-detener-gps" data-action="gps-stop" style="display: none;">⏹️ Detener GPS</button>
                             </div>
                         </div>
                     </div>
@@ -1452,7 +936,7 @@
                                 <label>Enlace Google Maps (Opcional)</label>
                                 <div class="input-with-btn">
                                     <input type="text" class="form-control" id="link_google_maps" placeholder="Pega enlace de Google Maps o coordenadas: -17.7833, -63.1821">
-                                    <button type="button" class="btn btn-success" id="btn-capturar-coord-actual" title="Capturar coordenadas GPS actuales" style="border-radius: 14px; padding: 0 14px;" onclick="window.capturarCoordenadasEnFormulario()">📍</button>
+                                    <button type="button" class="btn btn-success" id="btn-capturar-coord-actual" title="Capturar coordenadas GPS actuales" style="border-radius: 14px; padding: 0 14px;" data-action="form-capture-coordinates">📍</button>
                                     <button type="button" class="btn btn-info" id="btn-abrir-maps" title="Abrir Google Maps" style="border-radius: 14px; padding: 0 16px;">🗺️</button>
                                 </div>
                             </div>
@@ -1601,6 +1085,14 @@
     </div>
 
     <!-- LIBRERÍAS EXTERNAS -->
+    <script>
+        if (window.location.protocol === 'file:') {
+            const loginError = document.getElementById('login-error');
+            loginError.textContent = 'Abre la aplicación mediante un servidor local (http://localhost), no directamente desde el archivo.';
+            loginError.style.display = 'block';
+            document.getElementById('btn-submit-login').disabled = true;
+        }
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
@@ -1613,6 +1105,6 @@
     <!-- LÓGICA DE LA APP -->
     <!-- LIBRERÍA DE MAPAS LEAFLET (DESDE JSDELIVR - SIN API KEY) -->
     <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"></script>
-    <script src="app.js"></script>
+    <script type="module" src="scripts/main.js"></script>
 </body>
 </html>

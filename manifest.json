@@ -1,19 +1,19 @@
 {
-  "name": "Sistema de Envíos CEDIS - Farmacias Chávez",
-  "short_name": "Envíos CEDIS",
-  "start_url": "./index.html",
+  "name": "Registro de Guías - Farmacias Chávez",
+  "short_name": "Envíos Chávez",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#0B1120",
+  "background_color": "#F4F7F6",
   "theme_color": "#1CBCEC",
-  "orientation": "any",
   "icons": [
     {
-      "src": "logo chavez 3.png",
+      "src": "icon-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "logo chavez 3.png",
+      "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }

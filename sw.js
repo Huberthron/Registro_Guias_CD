@@ -1,13 +1,38 @@
-const CACHE_NAME = 'chavez-guias-v39-gps';
+const CACHE_NAME = 'chavez-guias-v55-ayudante-orden';
 const urlsToCache = [
   './',
   './index.html',
-  './app.js',
+  './manifest.json',
+  './styles.css',
+  './gps.css',
+  './scripts/theme.js',
+  './scripts/utils.js',
+  './scripts/audit.js',
+  './scripts/notifications.js',
+  './scripts/transports.js',
+  './scripts/ui-actions.js',
+  './scripts/main.js',
+  './scripts/app-state.js',
+  './scripts/auth.js',
+  './scripts/profile-settings.js',
+  './scripts/app-shell.js',
+  './scripts/form-tools.js',
+  './scripts/guides-list.js',
+  './scripts/history.js',
+  './scripts/guide-workflows.js',
+  './scripts/guide-details.js',
+  './scripts/dashboard.js',
+  './scripts/gps-tracking.js',
+  './scripts/distribucion-local.js',
   './logo chavez 3.png',
+  './icon-192.png',
+  './icon-512.png',
   './logo-bcplus.png',
   './logo-kolla.png',
   './logo-osyuaa.png',
-  './logo-thunupa.png'
+  './logo-thunupa.png',
+  './cedis-dia.jpg',
+  './cedis-noche.jpg'
 ];
 
 self.addEventListener('install', event => {
@@ -44,9 +69,9 @@ self.addEventListener('fetch', event => {
   const isAppAsset = event.request.destination === 'document' ||
     event.request.destination === 'script' ||
     event.request.destination === 'style' ||
-    url.pathname.endsWith('/app.js') ||
     url.pathname.endsWith('/sw.js') ||
-    url.pathname.endsWith('/index.html');
+    url.pathname.endsWith('/index.html') ||
+    url.pathname.endsWith('/manifest.json');
 
   if (!isAppAsset) {
     event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request)));
