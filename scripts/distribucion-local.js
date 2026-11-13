@@ -1,5 +1,6 @@
 import { appState, esUsuarioAdmin, esUsuarioDistribucionLocal, esUsuarioDistribucionRegional, esUsuarioTransportista, getDominioUsuario, EMPRESA_POR_DOMINIO_LOCAL, resetInactivityTimer, supabaseClient } from './app-state.js';
 import { getTransporteNameByEmail } from './transports.js';
+import { calcularRumbo, colocarCamion, crearCapaTiles, crearIconoSucursal, crearRastro } from './dl-mapa.js';
 
 // =========================================================================
 // DISTRIBUCIÓN LOCAL: carriles, sucursales y rastreo GPS de la ruta diaria
@@ -12,6 +13,8 @@ const INTERVALO_ENVIO_MS = 2500;
 const SENAL_VIGENTE_MS = 60 * 1000;
 const MAX_PUNTOS_RASTRO = 4000;
 const INTERVALO_DB_MS = 10 * 1000;
+const INTERVALO_LATIDO_MS = 8 * 1000;
+const SESION_VIGENTE_MS = 90 * 1000;
 // Centro de Distribución (CEDIS Santa Cruz): mismo punto de origen del panel de Distribución Regional
 const CENTRO_DISTRIBUCION = [-17.535563, -63.121063];
 const PUNTOS_POR_LOTE_DB = 3;
@@ -22,11 +25,13 @@ const dl = {
     capaTiles: null,
     modoCapa: 'nocturno',
     grupoSucursales: null,
-    lineaGlow: null,
     lineaRastro: null,
     markerCamion: null,
+    rumbos: {},
     sucursales: [],
     asignaciones: {},
+    sesiones: {},
+    sesionesDisponibles: true,
     permisos: [],
     perfilesLocales: [],
     perfilesError: '',
@@ -44,6 +49,8 @@ const dl = {
     lineaPlan: null,
     ultimaPos: {},
     watchId: null,
+    iniciando: false,
+    latidoId: null,
     wakeLock: null,
     carrilTransmitiendo: null,
     ultimoEnvio: 0,
@@ -183,11 +190,7 @@ function calcularVisitadas(carril, puntos) {
 }
 
 // ---------- Historial en base de datos ----------
-async function cargarHistorial() {
-    const carril = dl.carril;
-    const fecha = dl.fecha;
-    if (!carril) return;
-
+async function descargarPuntos(carril, fecha) {
     const puntos = [];
     for (let desde = 0; ; desde += 1000) {
         const { data, error } = await supabaseClient
@@ -199,21 +202,39 @@ async function cargarHistorial() {
             .range(desde, desde + 999);
         if (error) {
             console.warn('Historial de rastreo no disponible:', error.message);
-            return;
+            return null;
         }
         puntos.push(...data.map(p => [Number(p.latitud), Number(p.longitud)]));
         if (data.length < 1000) break;
     }
+    return puntos;
+}
+
+// Recupera el rastro de hoy de cualquier carril (lo usa también el monitor en vivo)
+async function cargarRastroHoy(carril) {
+    if (!carril) return;
+    const puntos = await descargarPuntos(carril, hoy());
+    if (!puntos) return;
+    cargarEstadoDelDia(carril);
+    if (puntos.length >= dl.rastros[carril].length) dl.rastros[carril] = puntos.slice(-MAX_PUNTOS_RASTRO);
+    calcularVisitadas(carril, puntos).forEach(id => dl.visitadas[carril].add(id));
+    notificarCambios();
+}
+
+async function cargarHistorial() {
+    const carril = dl.carril;
+    const fecha = dl.fecha;
+    if (!carril) return;
+
+    if (esHoy()) {
+        await cargarRastroHoy(carril);
+    } else {
+        const puntos = await descargarPuntos(carril, fecha);
+        if (!puntos || carril !== dl.carril || fecha !== dl.fecha) return;
+        dl.hist = { rastro: puntos, visitadas: calcularVisitadas(carril, puntos) };
+    }
     if (carril !== dl.carril || fecha !== dl.fecha) return;
 
-    const visitadas = calcularVisitadas(carril, puntos);
-    if (esHoy()) {
-        cargarEstadoDelDia(carril);
-        if (puntos.length >= dl.rastros[carril].length) dl.rastros[carril] = puntos.slice(-MAX_PUNTOS_RASTRO);
-        visitadas.forEach(id => dl.visitadas[carril].add(id));
-    } else {
-        dl.hist = { rastro: puntos, visitadas };
-    }
     renderMarcadoresSucursales();
     renderRastroYCamion();
     renderListaSucursales();
@@ -238,13 +259,14 @@ async function guardarLoteHistorial() {
 
 // ---------- Datos ----------
 async function cargarDatos() {
-    const [suc, asig, prov, perm] = await Promise.all([
+    const [suc, asig, prov, perm, ses] = await Promise.all([
         supabaseClient.from('sucursales_locales').select('*').order('carril').order('id', { ascending: true }),
         supabaseClient.from('asignacion_carriles').select('*'),
         supabaseClient.from('proveedores_transporte').select('nombre_empresa, estado'),
         esUsuarioAdmin()
             ? supabaseClient.from('permisos_carriles_usuarios').select('*')
             : supabaseClient.from('permisos_carriles_usuarios').select('*').eq('email', emailActual()),
+        supabaseClient.from('gps_local_sesiones').select('*'),
         esUsuarioAdmin() ? cargarPerfilesLocales() : null
     ]);
 
@@ -255,10 +277,13 @@ async function cargarDatos() {
         return;
     }
     if (perm.error) console.warn('Permisos de carriles no disponibles (¿falta ejecutar el script SQL de seguridad?):', perm.error.message);
+    dl.sesionesDisponibles = !ses.error;
+    if (ses.error) console.warn('Sesiones GPS no disponibles (¿falta ejecutar distribucion-local-gps-sesiones.sql?):', ses.error.message);
 
     dl.sucursales = suc.data || [];
     dl.asignaciones = Object.fromEntries((asig.data || []).map(a => [a.carril, a]));
     dl.permisos = perm.data || [];
+    dl.sesiones = Object.fromEntries((ses.data || []).map(s => [s.carril, s]));
     const activas = (prov.data || []).filter(p => normalizar(p.estado) === 'activo').map(p => p.nombre_empresa);
     dl.empresas = [...new Set([...EMPRESAS_BASE, ...activas])];
 
@@ -267,6 +292,7 @@ async function cargarDatos() {
     dl.vistaAjustada = true;
     seleccionarCarril(dl.carril, primeraCarga);
     renderPanelAsignacion();
+    notificarCambios();
 }
 
 // Lista todas las cuentas de empresas locales (función SQL del Admin); si no existe, usa perfiles_usuarios
@@ -309,6 +335,19 @@ function guardarEstadoDelDia(carril, forzar = false) {
 }
 
 // ---------- Canal en tiempo real ----------
+const escuchas = new Set();
+let notificacionPendiente = false;
+
+// Avisa a otras vistas (monitor en vivo) que cambiaron los datos; agrupa ráfagas en un solo aviso
+function notificarCambios() {
+    if (notificacionPendiente) return;
+    notificacionPendiente = true;
+    setTimeout(() => {
+        notificacionPendiente = false;
+        escuchas.forEach(fn => { try { fn(); } catch (e) { console.warn('Aviso monitor GPS local:', e); } });
+    }, 300);
+}
+
 function asegurarCanales() {
     if (dl.canal) return;
     try {
@@ -323,12 +362,107 @@ function asegurarCanales() {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'sucursales_locales' }, () => cargarDatos())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'asignacion_carriles' }, () => cargarDatos())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'permisos_carriles_usuarios' }, () => cargarDatos())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'gps_local_sesiones' }, payload => actualizarSesion(payload))
         .subscribe();
 }
 
 function enviarPunto(datos) {
     if (!dl.canal || !dl.canalListo) return;
     dl.canal.send({ type: 'broadcast', event: EVENTO_GPS, payload: datos });
+}
+
+// ---------- Sesión GPS única por carril ----------
+function idSesionDispositivo() {
+    let id = localStorage.getItem('dl_gps_sesion');
+    if (!id) {
+        id = (window.crypto?.randomUUID?.() || `s-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+        localStorage.setItem('dl_gps_sesion', id);
+    }
+    return id;
+}
+
+function esMiSesion(sesion) {
+    return Boolean(sesion) && sesion.sesion_id === idSesionDispositivo() && String(sesion.usuario).toLowerCase() === emailActual();
+}
+
+// Sesión activa con latido reciente (el servidor decide de forma definitiva al iniciar)
+function sesionVigente(carril) {
+    const s = dl.sesiones[carril];
+    if (!s || !s.activo) return null;
+    const latido = Date.parse(s.ultimo_latido || s.iniciado_at || 0);
+    return Date.now() - latido < SESION_VIGENTE_MS ? s : null;
+}
+
+function carrilOcupadoPorOtro(carril) {
+    const s = sesionVigente(carril);
+    return Boolean(s) && !esMiSesion(s);
+}
+
+// En vivo = el carril avisó que transmite y llegó un punto reciente, o su sesión mantiene el latido (camión detenido)
+function carrilEnVivo(carril) {
+    const pos = dl.ultimaPos[carril];
+    if (!pos?.activo) return false;
+    return Date.now() - pos.ts < SENAL_VIGENTE_MS || Boolean(sesionVigente(carril));
+}
+
+function actualizarSesion(payload) {
+    const fila = payload.eventType === 'DELETE' ? payload.old : payload.new;
+    if (!fila?.carril) return;
+    const antes = dl.sesiones[fila.carril];
+    if (payload.eventType === 'DELETE') delete dl.sesiones[fila.carril];
+    else dl.sesiones[fila.carril] = fila;
+
+    // El Admin detuvo mi GPS o el carril pasó a otra sesión: dejo de transmitir
+    if (dl.carrilTransmitiendo === fila.carril && dl.watchId !== null && (!fila.activo || !esMiSesion(fila))) {
+        const quien = fila.detenido_por ? `el administrador (${fila.detenido_por})` : 'otra sesión';
+        finalizarPorServidor(fila.carril, `fue detenida por ${quien}`);
+    }
+
+    const cambioEstado = !antes || antes.activo !== fila.activo || antes.sesion_id !== fila.sesion_id || antes.chofer !== fila.chofer;
+    if (cambioEstado) {
+        if (!fila.activo && dl.ultimaPos[fila.carril]) dl.ultimaPos[fila.carril] = { ...dl.ultimaPos[fila.carril], activo: false, speed: 0 };
+        renderSelectorCarril();
+        renderControles();
+        renderTelemetria();
+        renderRastroYCamion();
+    }
+    notificarCambios();
+}
+
+async function finalizarPorServidor(carril, motivo) {
+    if (dl.watchId === null) return;
+    await detenerRutaLocal({ avisarServidor: false });
+    alert(`⏹️ Tu transmisión GPS del carril ${carril} ${motivo}.`);
+}
+
+async function enviarLatido() {
+    const carril = dl.carrilTransmitiendo;
+    if (!carril || dl.watchId === null) return;
+    const { data, error } = await supabaseClient.rpc('latido_gps_local', { p_carril: carril, p_sesion: idSesionDispositivo() });
+    if (error) return console.warn('Latido GPS no enviado:', error.message);
+    if (data === false && dl.carrilTransmitiendo === carril) {
+        finalizarPorServidor(carril, 'se detuvo: un administrador la finalizó o ya no tienes el carril habilitado');
+    }
+}
+
+// Un Admin detiene la transmisión de un chofer desde cualquier dispositivo
+async function detenerGpsRemoto(carril) {
+    if (!esUsuarioAdmin() || !carril) return;
+    const sesion = dl.sesiones[carril];
+    const chofer = sesion?.chofer ? ` (chofer: ${sesion.chofer})` : '';
+    if (!confirm(`¿Detener el GPS del carril ${carril}${chofer}?\n\nEl chofer dejará de compartir su ubicación.`)) return;
+
+    const { error } = await supabaseClient.rpc('detener_gps_local', { p_carril: carril, p_sesion: null });
+    if (error) return alert('No se pudo detener el GPS: ' + error.message + '\nVerifica que se ejecutó el script distribucion-local-gps-sesiones.sql.');
+
+    const datos = { ...(dl.ultimaPos[carril] || {}), carril, activo: false, speed: 0, ts: Date.now() };
+    if (dl.sesiones[carril]) dl.sesiones[carril] = { ...dl.sesiones[carril], activo: false, detenido_por: emailActual() };
+    procesarPunto(datos);
+    enviarPunto(datos);
+    renderSelectorCarril();
+    renderControles();
+    renderTelemetria();
+    notificarCambios();
 }
 
 // Registra un punto GPS (propio o recibido) y detecta sucursales visitadas
@@ -365,6 +499,7 @@ function procesarPunto(datos) {
         renderListaSucursales();
         renderTelemetria();
     }
+    notificarCambios();
 }
 
 // ---------- Mapa ----------
@@ -373,27 +508,7 @@ function aplicarCapaMapa(modo) {
     document.querySelectorAll('[data-dl-layer]').forEach(btn => btn.classList.toggle('active', btn.dataset.dlLayer === dl.modoCapa));
     if (!dl.mapa) return;
     if (dl.capaTiles) dl.mapa.removeLayer(dl.capaTiles);
-
-    const lyrs = dl.modoCapa === 'satelite' ? 'y' : 'm';
-    dl.capaTiles = L.tileLayer(`https://mt{s}.google.com/vt/lyrs=${lyrs}&x={x}&y={y}&z={z}&hl=es`, {
-        subdomains: ['0', '1', '2', '3'],
-        maxZoom: 20,
-        className: dl.modoCapa === 'nocturno' ? 'mapa-tiles-nocturno' : '',
-        attribution: 'Mapas &copy; Google / OSM'
-    });
-
-    let respaldo = false;
-    dl.capaTiles.on('tileerror', () => {
-        if (respaldo || !dl.mapa) return;
-        respaldo = true;
-        dl.mapa.removeLayer(dl.capaTiles);
-        dl.capaTiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            className: dl.modoCapa === 'nocturno' ? 'mapa-tiles-nocturno' : '',
-            attribution: '&copy; OpenStreetMap'
-        }).addTo(dl.mapa);
-    });
-    dl.capaTiles.addTo(dl.mapa);
+    dl.capaTiles = crearCapaTiles(dl.mapa, dl.modoCapa);
 }
 
 function asegurarMapa() {
@@ -408,7 +523,6 @@ function asegurarMapa() {
         dl.mapa = L.map(contenedor, { zoomControl: true }).setView([-17.7833, -63.1821], 12);
         dl.grupoSucursales = L.layerGroup().addTo(dl.mapa);
         dl.markerCamion = null;
-        dl.lineaGlow = null;
         dl.lineaRastro = null;
         aplicarCapaMapa();
         dl.mapa.on('click', e => {
@@ -418,28 +532,6 @@ function asegurarMapa() {
     }
     dl.mapa.invalidateSize();
     return true;
-}
-
-function crearIconoSucursal(numero, clase) {
-    return L.divIcon({
-        className: '',
-        html: `<div class="dl-pin ${clase}">${numero}</div>`,
-        iconSize: [30, 30],
-        iconAnchor: [15, 15]
-    });
-}
-
-function crearIconoCamion(enVivo, etiqueta) {
-    return L.divIcon({
-        className: '',
-        html: `<div class="topdown-truck-wrapper">
-                   <div class="topdown-truck-badge">${enVivo ? '📡' : '🚛'} ${esc(etiqueta)}</div>
-                   <div class="topdown-truck-pulse" style="display:${enVivo ? 'block' : 'none'};"></div>
-                   <div class="dl-truck-emoji">🚚</div>
-               </div>`,
-        iconSize: [64, 64],
-        iconAnchor: [32, 32]
-    });
 }
 
 function renderMarcadoresSucursales(ajustarVista = false) {
@@ -479,26 +571,19 @@ function renderRastroYCamion() {
     const rastro = rastroActual();
 
     if (rastro.length > 1) {
-        if (!dl.lineaGlow) {
-            dl.lineaGlow = L.polyline(rastro, { color: '#00E5FF', weight: 10, opacity: 0.25 }).addTo(dl.mapa);
-            dl.lineaRastro = L.polyline(rastro, { color: '#1CBCEC', weight: 4, opacity: 0.95 }).addTo(dl.mapa);
-        } else {
-            dl.lineaGlow.setLatLngs(rastro);
-            dl.lineaRastro.setLatLngs(rastro);
-        }
-    } else if (dl.lineaGlow) {
-        dl.mapa.removeLayer(dl.lineaGlow);
+        if (!dl.lineaRastro) dl.lineaRastro = crearRastro(dl.mapa, rastro);
+        else dl.lineaRastro.setLatLngs(rastro);
+    } else if (dl.lineaRastro) {
         dl.mapa.removeLayer(dl.lineaRastro);
-        dl.lineaGlow = null;
         dl.lineaRastro = null;
     }
 
     const pos = esHoy() ? dl.ultimaPos[dl.carril] : null;
     if (pos && pos.lat != null) {
-        const enVivo = Boolean(pos.activo) && Date.now() - pos.ts < SENAL_VIGENTE_MS;
-        const icono = crearIconoCamion(enVivo, dl.carril);
-        if (!dl.markerCamion) dl.markerCamion = L.marker([pos.lat, pos.lng], { icon: icono, zIndexOffset: 1000 }).addTo(dl.mapa);
-        else dl.markerCamion.setLatLng([pos.lat, pos.lng]).setIcon(icono);
+        const enVivo = carrilEnVivo(dl.carril);
+        const rumbo = calcularRumbo(rastro, pos, dl.rumbos[dl.carril]);
+        dl.rumbos[dl.carril] = rumbo;
+        dl.markerCamion = colocarCamion(dl.mapa, dl.markerCamion, { lat: pos.lat, lng: pos.lng, enVivo, etiqueta: dl.carril, rumbo, color: '#1CBCEC' });
     } else if (dl.markerCamion) {
         dl.mapa.removeLayer(dl.markerCamion);
         dl.markerCamion = null;
@@ -514,8 +599,7 @@ function renderSelectorCarril() {
 
     select.innerHTML = carriles.length
         ? carriles.map(c => {
-            const pos = dl.ultimaPos[c];
-            const enVivo = pos?.activo && Date.now() - pos.ts < SENAL_VIGENTE_MS;
+            const enVivo = carrilEnVivo(c);
             const empresa = dl.asignaciones[c]?.empresa_transporte || 'Sin asignar';
             return `<option value="${esc(c)}">${enVivo ? '🟢 ' : ''}${esc(c)} — ${esc(empresa)}</option>`;
         }).join('')
@@ -531,10 +615,8 @@ function seleccionarCarril(carril, ajustarVista = false) {
     const select = $('dl-select-carril');
     if (select) select.value = dl.carril;
 
-    if (dl.lineaGlow && dl.mapa) {
-        dl.mapa.removeLayer(dl.lineaGlow);
+    if (dl.lineaRastro && dl.mapa) {
         dl.mapa.removeLayer(dl.lineaRastro);
-        dl.lineaGlow = null;
         dl.lineaRastro = null;
     }
     if (dl.markerCamion && dl.mapa) {
@@ -553,10 +635,19 @@ function seleccionarCarril(carril, ajustarVista = false) {
 function renderControles() {
     const transmitiendo = dl.watchId !== null;
     const puede = puedeTransmitir(dl.carril);
+    const ocupado = !transmitiendo && carrilOcupadoPorOtro(dl.carril);
     const btnIniciar = $('dl-btn-iniciar');
     const btnDetener = $('dl-btn-detener');
-    if (btnIniciar) btnIniciar.style.display = puede && !transmitiendo && esHoy() ? 'inline-flex' : 'none';
+    if (btnIniciar) btnIniciar.style.display = puede && !transmitiendo && !ocupado && esHoy() ? 'inline-flex' : 'none';
     if (btnDetener) btnDetener.style.display = transmitiendo ? 'inline-flex' : 'none';
+    const aviso = $('dl-aviso-gps');
+    if (aviso) {
+        const sesion = sesionVigente(dl.carril);
+        aviso.style.display = ocupado && esHoy() ? 'inline-flex' : 'none';
+        aviso.textContent = `🔒 GPS en uso por ${sesion?.chofer || sesion?.usuario || 'otro usuario'}`;
+    }
+    const btnForzar = $('dl-btn-forzar');
+    if (btnForzar) btnForzar.style.display = ocupado && esUsuarioAdmin() && esHoy() ? 'inline-flex' : 'none';
     const select = $('dl-select-carril');
     if (select) select.disabled = transmitiendo;
     const fecha = $('dl-fecha');
@@ -579,7 +670,7 @@ function renderTelemetria() {
     const pos = historico ? null : dl.ultimaPos[carril];
     const activos = sucursalesDelCarril(carril).filter(s => normalizar(s.estado) === 'activo');
     const visitadas = activos.filter(s => visitadasActuales().has(s.id)).length;
-    const enVivo = Boolean(pos?.activo) && Date.now() - pos.ts < SENAL_VIGENTE_MS;
+    const enVivo = !historico && carrilEnVivo(carril);
     const empresa = dl.asignaciones[carril]?.empresa_transporte;
 
     const badge = $('dl-badge-estado');
@@ -974,18 +1065,40 @@ async function iniciarRuta() {
     const carril = dl.carril;
     if (!puedeTransmitir(carril)) return alert('🔒 Este carril no está asignado a tu empresa de transporte.');
     if (!('geolocation' in navigator)) return alert('❌ Tu navegador o dispositivo no cuenta con soporte de Geolocalización GPS.');
-    if (dl.watchId !== null) return;
+    if (dl.watchId !== null || dl.iniciando) return;
+
+    dl.iniciando = true;
+    const usuario = appState.userSession?.user?.email || '';
+    const meta = appState.userSession?.user?.user_metadata || {};
+    const chofer = (appState.perfilUsuario?.nombre_completo || meta.nombre_completo || usuario.split('@')[0]).trim();
+    const ayudante = String(meta.nombre_ayudante || '').trim();
+    const empresa = dl.asignaciones[carril]?.empresa_transporte || miEmpresa();
+
+    // El servidor reserva el carril: solo una transmisión activa a la vez
+    const reserva = await supabaseClient.rpc('iniciar_gps_local', {
+        p_carril: carril,
+        p_sesion: idSesionDispositivo(),
+        p_chofer: chofer,
+        p_ayudante: ayudante,
+        p_empresa: empresa
+    });
+    dl.iniciando = false;
+
+    if (reserva.error) {
+        return alert('No se pudo reservar el carril para transmitir: ' + reserva.error.message + '\n\nVerifica que se ejecutó el script distribucion-local-gps-sesiones.sql en Supabase.');
+    }
+    if (!reserva.data?.ok) {
+        await cargarDatos();
+        return alert(reserva.data?.motivo === 'ocupado'
+            ? `🔒 El carril ${carril} ya está siendo transmitido por ${reserva.data.chofer || reserva.data.usuario || 'otro usuario'}.\n\nSolo puede haber una transmisión GPS activa por carril. Un administrador puede detenerla si es necesario.`
+            : '🔒 No tienes permiso para transmitir en este carril.');
+    }
 
     if ('wakeLock' in navigator) {
         try { dl.wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
     }
 
     dl.carrilTransmitiendo = carril;
-    const usuario = appState.userSession?.user?.email || '';
-    const meta = appState.userSession?.user?.user_metadata || {};
-    const chofer = (appState.perfilUsuario?.nombre_completo || meta.nombre_completo || usuario.split('@')[0]).trim();
-    const ayudante = String(meta.nombre_ayudante || '').trim();
-    const empresa = dl.asignaciones[carril]?.empresa_transporte || miEmpresa();
     let primeraLectura = true;
 
     dl.watchId = navigator.geolocation.watchPosition(
@@ -1042,15 +1155,22 @@ async function iniciarRuta() {
         { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }
     );
 
+    // El latido mantiene el carril reservado aunque el camión esté detenido (sin lecturas nuevas)
+    dl.latidoId = setInterval(enviarLatido, INTERVALO_LATIDO_MS);
+
     renderSelectorCarril();
     renderControles();
     renderTelemetria();
 }
 
-export async function detenerRutaLocal() {
+export async function detenerRutaLocal({ avisarServidor = true } = {}) {
     if (dl.watchId === null) return;
     navigator.geolocation.clearWatch(dl.watchId);
     dl.watchId = null;
+    if (dl.latidoId) {
+        clearInterval(dl.latidoId);
+        dl.latidoId = null;
+    }
     if (dl.wakeLock) {
         try { await dl.wakeLock.release(); } catch (e) {}
         dl.wakeLock = null;
@@ -1064,6 +1184,10 @@ export async function detenerRutaLocal() {
         procesarPunto(datos);
         enviarPunto(datos);
         guardarEstadoDelDia(carril, true);
+        if (avisarServidor) {
+            const { error } = await supabaseClient.rpc('detener_gps_local', { p_carril: carril, p_sesion: idSesionDispositivo() });
+            if (error) console.warn('No se pudo liberar el carril en el servidor:', error.message);
+        }
     }
     await guardarLoteHistorial();
     renderSelectorCarril();
@@ -1072,28 +1196,57 @@ export async function detenerRutaLocal() {
 }
 
 // ---------- Ciclo de vida de la vista ----------
+// Canales en tiempo real y datos base: los comparten esta vista y el monitor en vivo
+function iniciarServicios() {
+    if (dl.inicializado) return;
+    dl.inicializado = true;
+    limpiarDatosAntiguos();
+    asegurarCanales();
+    setInterval(() => {
+        if ($('view-distribucion-local')?.classList.contains('active')) {
+            renderTelemetria();
+            renderRastroYCamion();
+            renderControles();
+        }
+    }, 10000);
+}
+
 export async function abrirVistaDistribucionLocal() {
     if (esUsuarioDistribucionRegional()) return;
-    if (!dl.inicializado) {
-        dl.inicializado = true;
-        limpiarDatosAntiguos();
-        asegurarCanales();
-        setInterval(() => {
-            if ($('view-distribucion-local')?.classList.contains('active')) {
-                renderTelemetria();
-                renderRastroYCamion();
-            }
-        }, 10000);
-    }
+    iniciarServicios();
     if (!asegurarMapa()) return;
     dl.vistaAjustada = false;
     await cargarDatos();
     renderControles();
 }
 
+// Prepara los datos de todos los carriles para el monitor de administradores
+export async function prepararDatosMonitorLocal() {
+    if (!esUsuarioAdmin()) return;
+    iniciarServicios();
+    await cargarDatos();
+    await Promise.all(carrilesVisibles().map(cargarRastroHoy));
+}
+
 export function resetearVistaDistribucionLocal() {
     detenerRutaLocal();
 }
+
+// Acceso controlado para el monitor en vivo (objeto, no función: no se publica en window)
+export const dlApi = {
+    estado: dl,
+    carrilesVisibles,
+    sucursalesDelCarril,
+    visitadasDe: carril => dl.visitadas[carril] || new Set(),
+    enVivo: carrilEnVivo,
+    sesionVigente,
+    detenerGpsRemoto,
+    suscribir(fn) {
+        escuchas.add(fn);
+        return () => escuchas.delete(fn);
+    },
+    centro: CENTRO_DISTRIBUCION
+};
 
 // ---------- Eventos ----------
 document.addEventListener('click', event => {
@@ -1107,6 +1260,7 @@ document.addEventListener('click', event => {
         case 'refresh': cargarDatos(); break;
         case 'iniciar': iniciarRuta(); break;
         case 'detener': detenerRutaLocal(); break;
+        case 'detener-remoto': detenerGpsRemoto(dl.carril); break;
         case 'centrar-ruta': renderMarcadoresSucursales(true); break;
         case 'centrar-camion': {
             const pos = dl.ultimaPos[dl.carril];

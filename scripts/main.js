@@ -16,6 +16,7 @@ import * as guideDetailsModule from './guide-details.js';
 import * as dashboardModule from './dashboard.js';
 import * as gpsTrackingModule from './gps-tracking.js';
 import * as distribucionLocalModule from './distribucion-local.js';
+import * as distribucionLocalMonitorModule from './distribucion-local-monitor.js';
 
 const modules = [
     appStateModule,
@@ -35,7 +36,8 @@ const modules = [
     guideDetailsModule,
     dashboardModule,
     gpsTrackingModule,
-    distribucionLocalModule
+    distribucionLocalModule,
+    distribucionLocalMonitorModule
 ];
 
 const publicApi = Object.assign(

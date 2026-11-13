@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css">
+<link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/gps.css">
+<script type="importmap">{"imports": {
+  "/scripts/app-state.js": "/_test/mock-app-state.js",
+  "/scripts/transports.js": "/_test/mock-transports.js"
+}}</script>
+</head><body class="" style="display:block;padding:16px;background:var(--bg-main,#0b1220);">
+<main class="main-content" style="margin:0;padding:0;">
+<div id="view-distribucion-local" class="view-section">
+                <div class="page-header">
+                    <h1 class="page-title">🏙️ Distribución Local</h1>
+                    <div class="dl-toolbar">
+                        <select class="form-control" id="dl-select-carril" title="Carril"></select>
+                        <input type="date" class="form-control" id="dl-fecha" title="Fecha del recorrido (historial)" style="min-width: 0; width: 170px;">
+                        <button type="button" class="btn btn-volver" data-dl-action="refresh" title="Recargar datos">🔄</button>
+                    </div>
+                </div>
+
+                <div class="gps-tracking-card">
+                    <div class="gps-header-bar">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <span style="font-size: 24px;">🛰️</span>
+                            <div>
+                                <h3 style="font-size: 16px; font-weight: 900; color: var(--text-dark); margin: 0;">Ruta diaria en tiempo real</h3>
+                                <p style="font-size: 12px; color: var(--text-muted); margin: 0;">Rastro GPS del carril y sucursales visitadas hoy</p>
+                            </div>
+                        </div>
+                        <div class="gps-telemetry-pills">
+                            <span class="gps-pill" id="dl-badge-estado">⚪ GPS en espera</span>
+                            <span class="gps-pill" id="dl-pill-empresa">🚚 --</span>
+                            <span class="gps-pill" id="dl-pill-ayudante" style="display: none;">👷 Ayudante: --</span>
+                            <span class="gps-pill" id="dl-pill-progreso">✅ 0/0 sucursales visitadas</span>
+                            <span class="gps-pill" id="dl-pill-velocidad">🚀 0.0 km/h</span>
+                            <span class="gps-pill" id="dl-pill-actualizado">⏱️ Sin señal</span>
+                        </div>
+                    </div>
+
+                    <div class="gps-map-wrapper">
+                        <div class="gps-map-style-switcher">
+                            <button type="button" class="gps-map-style-btn active" data-dl-layer="nocturno">🌙 Nocturno</button>
+                            <button type="button" class="gps-map-style-btn" data-dl-layer="calles">🗺️ Calles</button>
+                            <button type="button" class="gps-map-style-btn" data-dl-layer="satelite">🛰️ Satélite</button>
+                        </div>
+                        <div id="mapa-distribucion-local"></div>
+                        <div class="yango-eta-bar">
+                            <div class="yango-eta-main">
+                                <div style="font-size: 26px;">🚚</div>
+                                <div>
+                                    <div class="yango-eta-title" id="dl-bar-title">Selecciona un carril</div>
+                                    <div class="yango-eta-sub" id="dl-bar-sub">Esperando señal GPS del transportista...</div>
+                                </div>
+                            </div>
+                            <span class="yango-plate-badge" id="dl-bar-empresa">SIN ASIGNAR</span>
+                        </div>
+                    </div>
+
+                    <div class="gps-driver-controls" style="justify-content: flex-end;">
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button type="button" class="btn btn-volver btn-sm" data-dl-action="centrar-ruta">🗺️ Ver Carril Completo</button>
+                            <button type="button" class="btn btn-volver btn-sm" data-dl-action="centrar-camion">🎯 Centrar Camión</button>
+                            <span class="gps-pill" id="dl-aviso-gps" style="display: none;">🔒 GPS en uso</span>
+                            <button type="button" class="btn btn-danger btn-sm" id="dl-btn-forzar" data-dl-action="detener-remoto" style="display: none;">⏹️ Forzar Detención (Admin)</button>
+                            <button type="button" class="btn btn-success btn-sm" id="dl-btn-iniciar" data-dl-action="iniciar" style="display: none;">📡 Iniciar Ruta del Día (GPS)</button>
+                            <button type="button" class="btn btn-danger btn-sm" id="dl-btn-detener" data-dl-action="detener" style="display: none;">⏹️ Finalizar Ruta</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-card" id="dl-form-sucursal" style="display: none;">
+                    <h3 id="dl-form-titulo" style="font-size: 14px; font-weight: 900; color: var(--text-dark); text-transform: uppercase; margin-bottom: 18px;">➕ Nueva Sucursal</h3>
+                    <div class="dl-form-grid">
+                        <div class="form-group">
+                            <label>Nombre de la sucursal</label>
+                            <input type="text" class="form-control" id="dl-suc-nombre" maxlength="255" placeholder="Ej: Suc. Equipetrol">
+                        </div>
+                        <div class="form-group">
+                            <label>Carril</label>
+                            <input type="text" class="form-control" id="dl-suc-carril" maxlength="50" list="dl-lista-carriles" placeholder="Ej: C1">
+                            <datalist id="dl-lista-carriles"></datalist>
+                        </div>
+                        <div class="form-group">
+                            <label>Latitud</label>
+                            <input type="number" step="any" class="form-control" id="dl-suc-lat" placeholder="-17.783300">
+                        </div>
+                        <div class="form-group">
+                            <label>Longitud</label>
+                            <input type="number" step="any" class="form-control" id="dl-suc-lng" placeholder="-63.182100">
+                        </div>
+                        <div class="form-group">
+                            <label>Orden en la ruta (vacío = al final)</label>
+                            <input type="number" min="1" step="1" class="form-control" id="dl-suc-orden" placeholder="1">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Pegar enlace de Google Maps o "lat, lng" (rellena las coordenadas)</label>
+                        <input type="text" class="form-control" id="dl-suc-enlace" placeholder="https://www.google.com/maps/@-17.78,-63.18,17z">
+                    </div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end;">
+                        <button type="button" class="btn btn-volver btn-sm" id="dl-btn-elegir-mapa" data-dl-action="elegir-en-mapa">🖱️ Elegir en el mapa</button>
+                        <button type="button" class="btn btn-volver btn-sm" data-dl-action="mi-ubicacion">📍 Usar mi ubicación</button>
+                        <button type="button" class="btn btn-volver btn-sm" data-dl-action="cancelar-sucursal">Cancelar</button>
+                        <button type="button" class="btn btn-success btn-sm" data-dl-action="guardar-sucursal">💾 Guardar Sucursal</button>
+                    </div>
+                </div>
+
+                <div class="form-card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; gap: 10px; flex-wrap: wrap;">
+                        <h3 style="font-size: 14px; font-weight: 900; color: var(--text-dark); text-transform: uppercase;">📍 Sucursales del carril</h3>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button type="button" class="btn btn-volver btn-sm" id="dl-btn-ordenar" data-dl-action="ordenar-cercania" style="display: none;" title="Ordena las sucursales por cercanía partiendo del CEDIS">🧭 Ordenar por cercanía</button>
+                            <button type="button" class="btn btn-success btn-sm" id="dl-btn-nueva-sucursal" data-dl-action="nueva-sucursal" style="display: none;">➕ Agregar Sucursal</button>
+                        </div>
+                    </div>
+                    <div id="dl-lista-sucursales"></div>
+                </div>
+
+                <!-- PANEL EXCLUSIVO ADMIN / FARMACIA: ASIGNACIÓN DE CARRILES -->
+                <div class="form-card" id="dl-card-asignacion" style="display: none;">
+                    <h3 style="font-size: 14px; font-weight: 900; color: var(--text-dark); text-transform: uppercase;">🛣️ Asignación de Carriles a Transporte</h3>
+                    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">Cada carril solo es visible y operable (iniciar GPS) por la empresa asignada.</p>
+                    <div id="dl-lista-asignaciones"></div>
+                    <div class="dl-nuevo-carril">
+                        <input type="text" class="form-control" id="dl-nuevo-carril-nombre" maxlength="50" placeholder="Nuevo carril (ej: C5)">
+                        <select class="form-control" id="dl-nuevo-carril-empresa"></select>
+                        <button type="button" class="btn btn-success btn-sm" data-dl-action="crear-carril">➕ Crear y Asignar</button>
+                    </div>
+
+                    <h3 style="font-size: 14px; font-weight: 900; color: var(--text-dark); text-transform: uppercase; margin-top: 30px;">👷 Carriles habilitados por chofer</h3>
+                    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">Cada usuario de una empresa de distribución local solo ve y transmite en los carriles que marques aquí (dentro de los asignados a su empresa). Sin marcar, no ve ninguno.</p>
+                    <input type="search" class="form-control" id="dl-permiso-buscar" placeholder="🔍 Buscar chofer por nombre o correo" style="margin-bottom: 10px;">
+                    <div id="dl-lista-permisos"></div>
+                    <div class="dl-nuevo-carril">
+                        <input type="email" class="form-control" id="dl-permiso-email" placeholder="Correo del chofer (ej: chofer@deltax.com.bo)">
+                        <button type="button" class="btn btn-success btn-sm" data-dl-action="agregar-usuario-permiso">➕ Agregar Chofer</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- =========================================
+                 VISTA: MONITOR EN VIVO DE DISTRIBUCIÓN LOCAL (SOLO ADMIN)
+                 ========================================= -->
+            <div id="view-monitor-local" class="view-section">
+                <div class="page-header">
+                    <h1 class="page-title">📺 Monitor en Vivo</h1>
+                    <div class="dl-toolbar ml-toolbar">
+                        <div class="ml-segmento">
+                            <button type="button" class="gps-map-style-btn active" data-ml-modo="cuadricula">⊞ 4 paneles</button>
+                            <button type="button" class="gps-map-style-btn" data-ml-modo="unico">🗺️ Un solo mapa</button>
+                        </div>
+                        <div class="ml-segmento">
+                            <button type="button" class="gps-map-style-btn active" data-ml-layer="nocturno">🌙 Nocturno</button>
+                            <button type="button" class="gps-map-style-btn" data-ml-layer="calles">🗺️ Calles</button>
+                            <button type="button" class="gps-map-style-btn" data-ml-layer="satelite">🛰️ Satélite</button>
+                        </div>
+                        <button type="button" class="btn btn-volver btn-sm" id="ml-btn-ver-todo" data-ml-action="ver-todo" style="display: none;">🎯 Ver todos</button>
+                        <button type="button" class="btn btn-volver" data-ml-action="refrescar" title="Recargar datos">🔄</button>
+                    </div>
+                </div>
+                <div class="ml-resumen" id="ml-resumen"></div>
+                <div id="ml-contenedor"></div>
+            </div>
+
+            
+</main>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"></script>
+<script type="module">
+import * as dl from '/scripts/distribucion-local.js';
+import * as mon from '/scripts/distribucion-local-monitor.js';
+import { bus } from '/_test/mock-app-state.js';
+window.dl = dl; window.mon = mon; window.bus = bus;
+window.mostrar = async (id) => {
+  document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id === 'view-monitor-local') await mon.abrirVistaMonitorLocal(); else await dl.abrirVistaDistribucionLocal();
+};
+window.listo = true;
+</script></body></html>

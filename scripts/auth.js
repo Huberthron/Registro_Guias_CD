@@ -122,13 +122,16 @@ export async function handleSession(session) {
         }
         
         const menuAuditoria = document.getElementById('menu-auditoria');
+        const menuMonitorLocal = document.getElementById('menu-monitor-local');
         const cardAdminTransp = document.getElementById('admin-transportes-card');
         if (esUsuarioAdmin()) {
             if(menuAuditoria) menuAuditoria.style.display = 'flex';
+            if(menuMonitorLocal) menuMonitorLocal.style.display = 'flex';
             if(cardAdminTransp) cardAdminTransp.style.display = 'block';
             cargarAuditoria(); 
         } else {
             if(menuAuditoria) menuAuditoria.style.display = 'none';
+            if(menuMonitorLocal) menuMonitorLocal.style.display = 'none';
             if(cardAdminTransp) cardAdminTransp.style.display = 'none';
         }
         
@@ -157,6 +160,7 @@ export async function handleSession(session) {
         appState.alertasDeRetrasoMostradas = false;
         appState.perfilUsuario = null;
         if(document.getElementById('menu-auditoria')) document.getElementById('menu-auditoria').style.display = 'none';
+        if(document.getElementById('menu-monitor-local')) document.getElementById('menu-monitor-local').style.display = 'none';
         
         // Limpieza total de filtros al cerrar sesión
         appState.misEnviosFilters = {

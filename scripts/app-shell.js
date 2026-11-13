@@ -1,4 +1,4 @@
-import { appState, esUsuarioDistribucionLocal, esUsuarioDistribucionRegional, esUsuarioTransportista, getDisplayDestino, supabaseClient } from './app-state.js';
+import { appState, esUsuarioAdmin, esUsuarioDistribucionLocal, esUsuarioDistribucionRegional, esUsuarioTransportista, getDisplayDestino, supabaseClient } from './app-state.js';
 import { initCalculadoraTarifas, initLecturaPDFs, initListasDesplegables, initTagsInteractivos, renderTags } from './form-tools.js';
 import { initPreviewModalListeners } from './guide-details.js';
 import { ensureOptionExists, initRegistroFormListeners } from './guide-workflows.js';
@@ -7,7 +7,8 @@ import { mostrarNotificacion, solicitarPermisoNotificaciones } from './notificat
 import { initPerfilYConfiguracionListeners } from './profile-settings.js';
 import { cargarTransportes, getTransporteNameByEmail } from './transports.js';
 import { detenerTransmisionGPS, inicializarMapaDetalle, obtenerEstadoGpsLocal } from './gps-tracking.js';
-import { abrirVistaDistribucionLocal } from './distribucion-local.js';
+import { abrirVistaDistribucionLocal, detenerRutaLocal } from './distribucion-local.js';
+import { abrirVistaMonitorLocal } from './distribucion-local-monitor.js';
 
 // ==========================================
 // AUTOGENERACIÓN DE NÚMERO DE GUÍA (IGUAL A DART)
@@ -193,6 +194,7 @@ export function configurarNavegacion() {
         }
         if (btnCancelar) btnCancelar.style.display = (targetId === 'view-registro-guia') ? 'block' : 'none';
         if (targetId === 'view-distribucion-local') setTimeout(() => abrirVistaDistribucionLocal(), 120);
+        if (targetId === 'view-monitor-local') setTimeout(() => abrirVistaMonitorLocal(), 120);
 
         if (window.innerWidth <= 768) {
             sidebar.classList.remove('open');
@@ -244,8 +246,11 @@ export function configurarNavegacion() {
         if (esUsuarioDistribucionLocal() && !VISTAS_PERMITIDAS_LOCAL.includes(targetId)) {
             targetId = 'view-distribucion-local';
         }
-        if (esUsuarioDistribucionRegional() && targetId === 'view-distribucion-local') {
+        if (esUsuarioDistribucionRegional() && (targetId === 'view-distribucion-local' || targetId === 'view-monitor-local')) {
             targetId = 'view-mis-envios';
+        }
+        if (targetId === 'view-monitor-local' && !esUsuarioAdmin()) {
+            targetId = esUsuarioDistribucionLocal() ? 'view-distribucion-local' : 'view-mis-envios';
         }
         const vistaActual = document.querySelector('.view-section.active');
         if (vistaActual && vistaActual.id === 'view-registro-guia' && targetId !== 'view-registro-guia' && elFormularioTieneCambios()) {
@@ -270,6 +275,7 @@ export function configurarNavegacion() {
                 destinoNavegacionPendiente = null;
                 // Guardamos la función para ejecutarla solo si el usuario confirma
                 funcionNavegacionPendiente = async () => {
+                    await detenerRutaLocal();
                     await supabaseClient.auth.signOut();
                     window.location.reload();
                 };
@@ -279,7 +285,7 @@ export function configurarNavegacion() {
                 }
             } else {
                 // Si no hay cambios, cerramos sesión y reiniciamos todo el sistema
-                supabaseClient.auth.signOut().then(() => {
+                detenerRutaLocal().finally(() => supabaseClient.auth.signOut()).then(() => {
                     window.location.reload();
                 });
             }

@@ -147,6 +147,10 @@
                 <span class="nav-icon">🏙️</span>
                 <span class="nav-text">Carriles y Rastreo GPS</span>
             </li>
+            <li id="menu-monitor-local" data-target="view-monitor-local" data-group="local" style="display: none;" title="Monitor en Vivo (Admin)">
+                <span class="nav-icon">📺</span>
+                <span class="nav-text">Monitor en Vivo (Admin)</span>
+            </li>
 
             <li class="nav-group-divider" aria-hidden="true"></li>
             <li data-target="view-perfil" title="Mi Perfil">
@@ -470,6 +474,8 @@
                         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                             <button type="button" class="btn btn-volver btn-sm" data-dl-action="centrar-ruta">🗺️ Ver Carril Completo</button>
                             <button type="button" class="btn btn-volver btn-sm" data-dl-action="centrar-camion">🎯 Centrar Camión</button>
+                            <span class="gps-pill" id="dl-aviso-gps" style="display: none;">🔒 GPS en uso</span>
+                            <button type="button" class="btn btn-danger btn-sm" id="dl-btn-forzar" data-dl-action="detener-remoto" style="display: none;">⏹️ Forzar Detención (Admin)</button>
                             <button type="button" class="btn btn-success btn-sm" id="dl-btn-iniciar" data-dl-action="iniciar" style="display: none;">📡 Iniciar Ruta del Día (GPS)</button>
                             <button type="button" class="btn btn-danger btn-sm" id="dl-btn-detener" data-dl-action="detener" style="display: none;">⏹️ Finalizar Ruta</button>
                         </div>
@@ -544,6 +550,30 @@
                         <button type="button" class="btn btn-success btn-sm" data-dl-action="agregar-usuario-permiso">➕ Agregar Chofer</button>
                     </div>
                 </div>
+            </div>
+
+            <!-- =========================================
+                 VISTA: MONITOR EN VIVO DE DISTRIBUCIÓN LOCAL (SOLO ADMIN)
+                 ========================================= -->
+            <div id="view-monitor-local" class="view-section">
+                <div class="page-header">
+                    <h1 class="page-title">📺 Monitor en Vivo</h1>
+                    <div class="dl-toolbar ml-toolbar">
+                        <div class="ml-segmento">
+                            <button type="button" class="gps-map-style-btn active" data-ml-modo="cuadricula">⊞ 4 paneles</button>
+                            <button type="button" class="gps-map-style-btn" data-ml-modo="unico">🗺️ Un solo mapa</button>
+                        </div>
+                        <div class="ml-segmento">
+                            <button type="button" class="gps-map-style-btn active" data-ml-layer="nocturno">🌙 Nocturno</button>
+                            <button type="button" class="gps-map-style-btn" data-ml-layer="calles">🗺️ Calles</button>
+                            <button type="button" class="gps-map-style-btn" data-ml-layer="satelite">🛰️ Satélite</button>
+                        </div>
+                        <button type="button" class="btn btn-volver btn-sm" id="ml-btn-ver-todo" data-ml-action="ver-todo" style="display: none;">🎯 Ver todos</button>
+                        <button type="button" class="btn btn-volver" data-ml-action="refrescar" title="Recargar datos">🔄</button>
+                    </div>
+                </div>
+                <div class="ml-resumen" id="ml-resumen"></div>
+                <div id="ml-contenedor"></div>
             </div>
 
             <!-- =========================================
