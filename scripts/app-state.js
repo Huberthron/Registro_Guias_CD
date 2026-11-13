@@ -44,9 +44,9 @@ export const appState = {
 };
 
 // ==========================================
-// CONTROL DE INACTIVIDAD (15 MINUTOS)
+// CONTROL DE INACTIVIDAD (23 HORAS)
 // ==========================================
-const INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutos
+const INACTIVITY_TIMEOUT_MS = 23 * 60 * 60 * 1000; // 23 horas
 
 export function resetInactivityTimer() {
     if (!appState.userSession) return;
@@ -55,7 +55,7 @@ export function resetInactivityTimer() {
         if (appState.userSession) {
             await supabaseClient.auth.signOut();
             window.App.handleSession(null);
-            alert('⚠️ Sesión cerrada por inactividad (15 minutos).');
+            alert('⚠️ Sesión cerrada por inactividad (23 horas).');
         }
     }, INACTIVITY_TIMEOUT_MS);
 }
