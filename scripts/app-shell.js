@@ -9,6 +9,7 @@ import { cargarTransportes, getTransporteNameByEmail } from './transports.js';
 import { detenerTransmisionGPS, inicializarMapaDetalle, obtenerEstadoGpsLocal } from './gps-tracking.js';
 import { abrirVistaDistribucionLocal, detenerRutaLocal } from './distribucion-local.js';
 import { abrirVistaMonitorLocal } from './distribucion-local-monitor.js';
+import { abrirManifiestos, inicializarManifiestos } from './manifiestos.js';
 
 // ==========================================
 // AUTOGENERACIÓN DE NÚMERO DE GUÍA (IGUAL A DART)
@@ -83,6 +84,7 @@ export function aplicarReglasTransporte() {
 export async function iniciarApp() {
     solicitarPermisoNotificaciones();
     await cargarTransportes(); 
+    await inicializarManifiestos();
     const soloLocal = esUsuarioDistribucionLocal();
     
     if (!appState.appInicializada) {
@@ -193,7 +195,10 @@ export function configurarNavegacion() {
             if (gAct) setTimeout(() => inicializarMapaDetalle(gAct), 120);
         }
         if (btnCancelar) btnCancelar.style.display = (targetId === 'view-registro-guia') ? 'block' : 'none';
-        if (targetId === 'view-distribucion-local') setTimeout(() => abrirVistaDistribucionLocal(), 120);
+        if (targetId === 'view-distribucion-local') setTimeout(() => {
+            abrirVistaDistribucionLocal();
+            abrirManifiestos();
+        }, 120);
         if (targetId === 'view-monitor-local') setTimeout(() => abrirVistaMonitorLocal(), 120);
 
         if (window.innerWidth <= 768) {

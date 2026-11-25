@@ -287,6 +287,8 @@
         .form-group label { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: center; gap: 5px; margin-left: 4px;}
         .form-control { padding: 14px 18px; border: 2px solid var(--border-color); border-radius: var(--input-radius); font-size: 15px; font-weight: 600; width: 100%; background-color: var(--bg-input); transition: all 0.2s; color: var(--text-dark);}
         .form-control:focus { outline: none; border-color: var(--bg-sidebar); background-color: var(--bg-card); box-shadow: 0 0 0 4px rgba(28, 188, 236, 0.2); }
+        input[type="date"].form-control { min-width: 160px; flex-shrink: 0; padding: 10px 36px 10px 12px !important; }
+        input[type="date"].form-control::-webkit-calendar-picker-indicator { margin: 0 2px 0 6px; padding: 0; cursor: pointer; }
         
         /* SEARCH & FILTER BUILDER */
         .search-container {

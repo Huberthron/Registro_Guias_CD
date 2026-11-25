@@ -427,10 +427,79 @@
                     <h1 class="page-title">🏙️ Distribución Local</h1>
                     <div class="dl-toolbar">
                         <select class="form-control" id="dl-select-carril" title="Carril"></select>
-                        <input type="date" class="form-control" id="dl-fecha" title="Fecha del recorrido (historial)" style="min-width: 0; width: 170px;">
+                        <input type="date" class="form-control" id="dl-fecha" title="Fecha del recorrido (historial)" style="width: 170px;">
                         <button type="button" class="btn btn-volver" data-dl-action="refresh" title="Recargar datos">🔄</button>
                     </div>
                 </div>
+
+                <div class="form-card dl-manifest-actions">
+                    <div>
+                        <h3>📦 Manifiestos y entregas</h3>
+                        <p>Consulta la hoja de ruta, valida contenedores y registra la recepción de cada sucursal.</p>
+                    </div>
+                    <div class="dl-manifest-buttons">
+                        <button type="button" class="btn btn-volver" id="dl-btn-checklist">✅ Abrir checklist del carril</button>
+                        <button type="button" class="btn btn-success" id="dl-btn-manifest-admin" style="display: none;">📥 Gestionar manifiestos (Admin)</button>
+                    </div>
+                </div>
+
+                <section class="form-card dl-manifest-panel" id="dl-manifest-admin-panel" hidden>
+                    <div class="dl-manifest-panel-heading">
+                        <div>
+                            <h3>📥 Carga de manifiestos</h3>
+                            <p>Importa una planilla Excel, CSV o TXT para asignar contenedores a carriles y sucursales.</p>
+                        </div>
+                        <button type="button" class="btn btn-volver btn-sm" data-manifest-action="close-admin">Cerrar</button>
+                    </div>
+                    <div class="dl-manifest-toolbar">
+                        <input type="file" id="dl-manifest-file" class="form-control" accept=".xlsx,.xls,.csv,.txt">
+                        <input type="date" id="dl-manifest-date" class="form-control" aria-label="Fecha del manifiesto">
+                        <button type="button" class="btn btn-volver" data-manifest-action="refresh-admin">🔄 Actualizar planillas</button>
+                        <button type="button" class="btn btn-success" id="dl-manifest-publish" disabled>Publicar manifiesto</button>
+                    </div>
+                    <p class="dl-manifest-status" id="dl-manifest-admin-status" role="status"></p>
+                    <div id="dl-manifest-preview" class="dl-manifest-list"></div>
+                    <div id="dl-manifest-history" class="dl-manifest-history"></div>
+                </section>
+
+                <section class="form-card dl-manifest-panel" id="dl-manifest-checklist-panel" hidden>
+                    <div class="dl-manifest-panel-heading">
+                        <div>
+                            <h3>✅ Checklist de contenedores</h3>
+                            <p id="dl-manifest-route-summary">Selecciona un carril y una fecha para cargar la hoja de ruta.</p>
+                        </div>
+                        <button type="button" class="btn btn-volver btn-sm" data-manifest-action="close-checklist">Cerrar</button>
+                    </div>
+                    <div class="dl-manifest-toolbar">
+                        <input type="date" id="dl-checklist-date" class="form-control" aria-label="Fecha del checklist">
+                        <select id="dl-checklist-branch" class="form-control" aria-label="Sucursal">
+                            <option value="">Todas las sucursales</option>
+                        </select>
+                        <input type="search" id="dl-checklist-search" class="form-control" placeholder="Buscar contenedor, entrega o sucursal">
+                        <button type="button" class="btn btn-volver" data-manifest-action="refresh-checklist">🔄 Recargar</button>
+                        <button type="button" class="btn btn-volver" data-manifest-action="scan" title="Leer un código con la cámara">📷 Escanear</button>
+                        <button type="button" class="btn btn-success" data-manifest-action="add-extra">➕ Contenedor extra</button>
+                    </div>
+                    <div class="dl-scanner-shell" id="dl-scanner-shell" hidden>
+                        <video id="dl-scanner-video" playsinline muted></video>
+                        <p id="dl-scanner-message" role="status"></p>
+                        <button type="button" class="btn btn-volver btn-sm" data-manifest-action="stop-scan">Detener cámara</button>
+                    </div>
+                    <p class="dl-manifest-status" id="dl-checklist-status" role="status"></p>
+                    <div id="dl-checklist-items" class="dl-manifest-list"></div>
+                    <div class="dl-signature-panel" id="dl-signature-panel" hidden>
+                        <h4>✍️ Firma de recepción <span id="dl-signature-branch"></span></h4>
+                        <div class="dl-manifest-toolbar">
+                            <input type="text" class="form-control" id="dl-signature-recipient" placeholder="Nombre de quien recibe" autocomplete="name" required>
+                            <input type="text" class="form-control" id="dl-signature-role" placeholder="Cargo o CI">
+                        </div>
+                        <canvas id="dl-signature-canvas" aria-label="Área para dibujar la firma"></canvas>
+                        <div class="dl-manifest-buttons">
+                            <button type="button" class="btn btn-volver" data-manifest-action="clear-signature">Limpiar firma</button>
+                            <button type="button" class="btn btn-success" data-manifest-action="save-signature">Confirmar recepción y cerrar sucursal</button>
+                        </div>
+                    </div>
+                </section>
 
                 <div class="gps-tracking-card">
                     <div class="gps-header-bar">
@@ -1127,6 +1196,7 @@
     <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
     
     <!-- LIBRERÍAS DASHBOARD -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>

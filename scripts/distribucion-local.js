@@ -736,14 +736,14 @@ function renderListaSucursales() {
                     <strong>${esc(s.nombre)}</strong>
                     <small>${estadoIcono} ${inactiva ? 'Inactiva' : visitada ? 'Visitada' : 'Pendiente'}${distancia ? ` · 📏 ${distancia} de tu camión` : ''}${tramo}</small>
                 </div>
-                ${gestor ? `
-                <div class="dl-suc-actions">
+                ${gestor ? `<div class="dl-suc-actions">
                     <button type="button" class="btn btn-volver btn-sm" data-dl-action="subir" data-id="${s.id}" title="Subir en el orden" ${i === 0 ? 'disabled' : ''}>⬆️</button>
                     <button type="button" class="btn btn-volver btn-sm" data-dl-action="bajar" data-id="${s.id}" title="Bajar en el orden" ${i === lista.length - 1 ? 'disabled' : ''}>⬇️</button>
                     <button type="button" class="btn btn-volver btn-sm" data-dl-action="editar" data-id="${s.id}" title="Editar">✏️</button>
                     <button type="button" class="btn btn-volver btn-sm" data-dl-action="alternar-estado" data-id="${s.id}" title="${inactiva ? 'Activar' : 'Desactivar'}">${inactiva ? '▶️' : '⏸️'}</button>
                     <button type="button" class="btn btn-danger btn-sm" data-dl-action="eliminar" data-id="${s.id}" title="Eliminar">🗑️</button>
                 </div>` : ''}
+                </div>
             </div>`;
     }).join('');
 }
