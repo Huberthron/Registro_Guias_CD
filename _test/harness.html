@@ -2,8 +2,9 @@
 <html lang="es"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css">
 <link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/gps.css">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
 <script type="importmap">{"imports": {
-  "/scripts/app-state.js": "/_test/mock-app-state.js",
+  "/scripts/app-state.js": "/_test/mock-app-state.js?readonly=1",
   "/scripts/transports.js": "/_test/mock-transports.js"
 }}</script>
 </head><body class="" style="display:block;padding:16px;background:var(--bg-main,#0b1220);">
@@ -17,74 +18,85 @@
                         <button type="button" class="btn btn-volver" data-dl-action="refresh" title="Recargar datos">🔄</button>
                     </div>
                 </div>
-
-                <div class="form-card dl-manifest-actions">
-                    <div>
-                        <h3>📦 Manifiestos y entregas</h3>
-                        <p>Consulta la hoja de ruta, valida contenedores y registra la recepción de cada sucursal.</p>
-                    </div>
-                    <div class="dl-manifest-buttons">
-                        <button type="button" class="btn btn-volver" id="dl-btn-checklist">✅ Abrir checklist del carril</button>
-                        <button type="button" class="btn btn-success" id="dl-btn-manifest-admin" style="display: none;">📥 Gestionar manifiestos (Admin)</button>
-                    </div>
-                </div>
-
-                <section class="form-card dl-manifest-panel" id="dl-manifest-admin-panel" hidden>
-                    <div class="dl-manifest-panel-heading">
-                        <div>
-                            <h3>📥 Carga de manifiestos</h3>
-                            <p>Importa una planilla Excel, CSV o TXT para asignar contenedores a carriles y sucursales.</p>
+                <section class="dl-container-counts" id="dl-container-counts" aria-label="Conteo diario de contenedores y sucursales" hidden>
+                    <div class="dl-container-count-head">
+                        <div class="dl-container-total">
+                            <span class="dl-container-total-icon" aria-hidden="true">▣</span>
+                            <div>
+                                <small>TOTAL DÍA · SUMA DE 4 CARRILES</small>
+                                <div><strong id="dl-count-total">—</strong><b>Contenedores únicos</b></div>
+                            </div>
                         </div>
-                        <button type="button" class="btn btn-volver btn-sm" data-manifest-action="close-admin">Cerrar</button>
+                        <div class="dl-container-selected">
+                            <strong id="dl-count-selected-name">CARRIL</strong>
+                            <span><b id="dl-count-selected-value">—</b> Bultos</span>
+                        </div>
                     </div>
-                    <div class="dl-manifest-toolbar">
-                        <input type="file" id="dl-manifest-file" class="form-control" accept=".xlsx,.xls,.csv,.txt">
-                        <input type="date" id="dl-manifest-date" class="form-control" aria-label="Fecha del manifiesto">
-                        <button type="button" class="btn btn-volver" data-manifest-action="refresh-admin">🔄 Actualizar planillas</button>
-                        <button type="button" class="btn btn-success" id="dl-manifest-publish" disabled>Publicar manifiesto</button>
+                    <div class="dl-container-lane-grid">
+                        <button type="button" id="dl-count-lane-1" data-dl-count-lane="1" aria-pressed="false" disabled><strong>C-1</strong><b id="dl-count-value-1">—</b><small>cont.</small><small id="dl-branch-count-1">—</small></button>
+                        <button type="button" id="dl-count-lane-2" data-dl-count-lane="2" aria-pressed="false" disabled><strong>C-2</strong><b id="dl-count-value-2">—</b><small>cont.</small><small id="dl-branch-count-2">—</small></button>
+                        <button type="button" id="dl-count-lane-3" data-dl-count-lane="3" aria-pressed="false" disabled><strong>C-3</strong><b id="dl-count-value-3">—</b><small>cont.</small><small id="dl-branch-count-3">—</small></button>
+                        <button type="button" id="dl-count-lane-4" data-dl-count-lane="4" aria-pressed="false" disabled><strong>C-4</strong><b id="dl-count-value-4">—</b><small>cont.</small><small id="dl-branch-count-4">—</small></button>
                     </div>
-                    <p class="dl-manifest-status" id="dl-manifest-admin-status" role="status"></p>
-                    <div id="dl-manifest-preview" class="dl-manifest-list"></div>
-                    <div id="dl-manifest-history" class="dl-manifest-history"></div>
+                    <p class="dl-count-status" id="dl-count-status" role="status" aria-live="polite"></p>
                 </section>
 
-                <section class="form-card dl-manifest-panel" id="dl-manifest-checklist-panel" hidden>
-                    <div class="dl-manifest-panel-heading">
-                        <div>
-                            <h3>✅ Checklist de contenedores</h3>
-                            <p id="dl-manifest-route-summary">Selecciona un carril y una fecha para cargar la hoja de ruta.</p>
+                <section class="form-card dl-branch-panel">
+                    <div class="dl-branch-header">
+                        <div class="dl-branch-title">
+                            <span class="dl-manifest-eyebrow">SEGUIMIENTO DE RUTA</span>
+                            <h3>📍 Progreso por sucursal</h3>
+                            <p>Datos del carril y la fecha seleccionados: contenedores, visitas, fotografías y firmas móviles.</p>
                         </div>
-                        <button type="button" class="btn btn-volver btn-sm" data-manifest-action="close-checklist">Cerrar</button>
-                    </div>
-                    <div class="dl-manifest-toolbar">
-                        <input type="date" id="dl-checklist-date" class="form-control" aria-label="Fecha del checklist">
-                        <select id="dl-checklist-branch" class="form-control" aria-label="Sucursal">
-                            <option value="">Todas las sucursales</option>
-                        </select>
-                        <input type="search" id="dl-checklist-search" class="form-control" placeholder="Buscar contenedor, entrega o sucursal">
-                        <button type="button" class="btn btn-volver" data-manifest-action="refresh-checklist">🔄 Recargar</button>
-                        <button type="button" class="btn btn-volver" data-manifest-action="scan" title="Leer un código con la cámara">📷 Escanear</button>
-                        <button type="button" class="btn btn-success" data-manifest-action="add-extra">➕ Contenedor extra</button>
-                    </div>
-                    <div class="dl-scanner-shell" id="dl-scanner-shell" hidden>
-                        <video id="dl-scanner-video" playsinline muted></video>
-                        <p id="dl-scanner-message" role="status"></p>
-                        <button type="button" class="btn btn-volver btn-sm" data-manifest-action="stop-scan">Detener cámara</button>
-                    </div>
-                    <p class="dl-manifest-status" id="dl-checklist-status" role="status"></p>
-                    <div id="dl-checklist-items" class="dl-manifest-list"></div>
-                    <div class="dl-signature-panel" id="dl-signature-panel" hidden>
-                        <h4>✍️ Firma de recepción <span id="dl-signature-branch"></span></h4>
-                        <div class="dl-manifest-toolbar">
-                            <input type="text" class="form-control" id="dl-signature-recipient" placeholder="Nombre de quien recibe" autocomplete="name" required>
-                            <input type="text" class="form-control" id="dl-signature-role" placeholder="Cargo o CI">
-                        </div>
-                        <canvas id="dl-signature-canvas" aria-label="Área para dibujar la firma"></canvas>
-                        <div class="dl-manifest-buttons">
-                            <button type="button" class="btn btn-volver" data-manifest-action="clear-signature">Limpiar firma</button>
-                            <button type="button" class="btn btn-success" data-manifest-action="save-signature">Confirmar recepción y cerrar sucursal</button>
+                        <div class="dl-branch-toolbar">
+                            <input type="search" id="dl-suc-buscar" class="form-control" placeholder="Buscar sucursal" aria-label="Buscar sucursal">
+                            <button type="button" class="btn btn-volver" id="dl-btn-upload-manifest" aria-expanded="false" aria-controls="dl-manifest-panel" hidden>📤 Cargar planilla diaria</button>
+                            <button type="button" class="btn btn-volver btn-sm" id="dl-btn-ordenar" data-dl-action="ordenar-cercania" style="display: none;" title="Ordena las sucursales por cercanía partiendo del CEDIS">🧭 Ordenar por cercanía</button>
+                            <button type="button" class="btn btn-success btn-sm" id="dl-btn-nueva-sucursal" data-dl-action="nueva-sucursal" style="display: none;">➕ Agregar Sucursal</button>
                         </div>
                     </div>
+                    <p class="dl-manifest-status" id="dl-manifest-status" role="status" aria-live="polite"></p>
+                    <section class="form-card dl-manifest-panel" id="dl-manifest-panel" hidden>
+                        <div class="dl-manifest-panel-heading">
+                            <div>
+                                <span class="dl-manifest-eyebrow">CARGA ADMINISTRATIVA</span>
+                                <h3>Subir planilla de revisión / manifiesto</h3>
+                                <p id="dl-manifest-route-summary">Selecciona un carril y una fecha para consultar los registros.</p>
+                            </div>
+                            <div class="dl-manifest-panel-actions">
+                                <strong id="dl-manifest-upload-context"></strong>
+                                <button type="button" class="btn btn-volver btn-sm" data-manifest-action="refresh" title="Actualizar datos móviles">🔄</button>
+                                <button type="button" class="btn btn-volver btn-sm" data-manifest-action="close" title="Cerrar carga">Cerrar</button>
+                            </div>
+                        </div>
+                        <section class="dl-manifest-import" id="dl-manifest-import" hidden>
+                            <div class="dl-manifest-import-heading">
+                                <div>
+                                    <h4>Planilla diaria</h4>
+                                    <p>Se conservan como texto todas las columnas, incluidas las futuras. PUERTA1 equivale a CARRIL 1, PUERTA2 a CARRIL 2, etc.; cuando faltan Puerta o Fecha se usa la selección superior.</p>
+                                </div>
+                            </div>
+                            <div class="dl-manifest-upload-controls">
+                                <label class="dl-manifest-file-label" for="dl-manifest-file">Seleccionar archivo de planilla</label>
+                                <input type="file" id="dl-manifest-file" class="form-control" accept=".xlsx,.xls,.csv,.txt">
+                                <button type="button" class="btn btn-success" id="dl-manifest-upload" disabled>Publicar manifiesto</button>
+                            </div>
+                            <p class="dl-manifest-upload-status" id="dl-manifest-upload-status" role="status"></p>
+                            <div class="dl-manifest-upload-preview" id="dl-manifest-upload-preview"></div>
+                        </section>
+                        <section class="dl-manifest-active">
+                            <div class="dl-manifest-active-heading">
+                                <div>
+                                    <h4>Planillas sincronizadas</h4>
+                                    <p>Los cambios se comparten con la aplicación móvil.</p>
+                                </div>
+                                <button type="button" class="btn btn-volver btn-sm" data-manifest-action="refresh-plans" title="Actualizar planillas">🔄</button>
+                            </div>
+                            <p class="dl-manifest-active-status" id="dl-manifest-planillas-status" role="status" aria-live="polite"></p>
+                            <div id="dl-manifest-planillas" class="dl-manifest-planillas"></div>
+                        </section>
+                    </section>
+                    <div id="dl-lista-sucursales" class="dl-suc-list"></div>
                 </section>
 
                 <div class="gps-tracking-card">
@@ -174,17 +186,6 @@
                     </div>
                 </div>
 
-                <div class="form-card">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; gap: 10px; flex-wrap: wrap;">
-                        <h3 style="font-size: 14px; font-weight: 900; color: var(--text-dark); text-transform: uppercase;">📍 Sucursales del carril</h3>
-                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                            <button type="button" class="btn btn-volver btn-sm" id="dl-btn-ordenar" data-dl-action="ordenar-cercania" style="display: none;" title="Ordena las sucursales por cercanía partiendo del CEDIS">🧭 Ordenar por cercanía</button>
-                            <button type="button" class="btn btn-success btn-sm" id="dl-btn-nueva-sucursal" data-dl-action="nueva-sucursal" style="display: none;">➕ Agregar Sucursal</button>
-                        </div>
-                    </div>
-                    <div id="dl-lista-sucursales"></div>
-                </div>
-
                 <!-- PANEL EXCLUSIVO ADMIN / FARMACIA: ASIGNACIÓN DE CARRILES -->
                 <div class="form-card" id="dl-card-asignacion" style="display: none;">
                     <h3 style="font-size: 14px; font-weight: 900; color: var(--text-dark); text-transform: uppercase;">🛣️ Asignación de Carriles a Transporte</h3>
@@ -215,20 +216,42 @@
                     <h1 class="page-title">📺 Monitor en Vivo</h1>
                     <div class="dl-toolbar ml-toolbar">
                         <div class="ml-segmento">
-                            <button type="button" class="gps-map-style-btn active" data-ml-modo="cuadricula">⊞ 4 paneles</button>
-                            <button type="button" class="gps-map-style-btn" data-ml-modo="unico">🗺️ Un solo mapa</button>
+                            <span class="gps-map-style-btn active ml-modo-activo">🗺️ Un solo mapa</span>
                         </div>
                         <div class="ml-segmento">
                             <button type="button" class="gps-map-style-btn active" data-ml-layer="nocturno">🌙 Nocturno</button>
                             <button type="button" class="gps-map-style-btn" data-ml-layer="calles">🗺️ Calles</button>
                             <button type="button" class="gps-map-style-btn" data-ml-layer="satelite">🛰️ Satélite</button>
                         </div>
-                        <button type="button" class="btn btn-volver btn-sm" id="ml-btn-ver-todo" data-ml-action="ver-todo" style="display: none;">🎯 Ver todos</button>
+                        <button type="button" class="btn btn-volver btn-sm" id="ml-btn-ver-todo" data-ml-action="ver-todo">🎯 Ver todos</button>
                         <button type="button" class="btn btn-volver" data-ml-action="refrescar" title="Recargar datos">🔄</button>
                     </div>
                 </div>
                 <div class="ml-resumen" id="ml-resumen"></div>
                 <div id="ml-contenedor"></div>
+                <div class="ml-history-modal" id="ml-history-modal" role="dialog" aria-modal="true" aria-labelledby="ml-history-title" aria-hidden="true" hidden>
+                    <section class="ml-history-dialog">
+                        <header class="ml-history-header">
+                            <div>
+                                <span id="ml-history-lane"></span>
+                                <h2 id="ml-history-title">Historial y Orden de Visitas</h2>
+                            </div>
+                            <div class="ml-history-actions">
+                                <button type="button" class="btn btn-volver btn-sm" data-ml-history-action="refresh" title="Actualizar visitas">🔄</button>
+                                <button type="button" class="btn btn-volver btn-sm ml-history-close" data-ml-history-action="close" aria-label="Cerrar historial">×</button>
+                            </div>
+                        </header>
+                        <div class="ml-history-date-row">
+                            <div class="ml-history-date-label"><span>▦</span><span><small>FECHA DE LA RUTA</small><strong id="ml-history-date-label"></strong></span></div>
+                            <div class="ml-history-date-control">
+                                <button type="button" class="btn btn-volver btn-sm" data-ml-history-action="pick-date">▣ Cambiar</button>
+                                <input type="date" id="ml-history-date" aria-label="Cambiar fecha de ruta" tabindex="-1">
+                            </div>
+                            <span id="ml-history-status" role="status" aria-live="polite"></span>
+                        </div>
+                        <div id="ml-history-content"></div>
+                    </section>
+                </div>
             </div>
 
             
@@ -237,8 +260,10 @@
 <script type="module">
 import * as dl from '/scripts/distribucion-local.js';
 import * as mon from '/scripts/distribucion-local-monitor.js';
-import { bus } from '/_test/mock-app-state.js';
-window.dl = dl; window.mon = mon; window.bus = bus;
+import * as man from '/scripts/manifiestos.js';
+import { bus } from '/_test/mock-app-state.js?readonly=1';
+window.dl = dl; window.mon = mon; window.man = man; window.bus = bus;
+await man.inicializarManifiestos();
 window.mostrar = async (id) => {
   document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
   document.getElementById(id).classList.add('active');

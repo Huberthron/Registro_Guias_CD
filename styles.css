@@ -119,7 +119,8 @@
         .gemini-arrow { transform-origin: 13.5px 12px; transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
         .sidebar.collapsed .gemini-arrow { transform: rotate(180deg); }
 
-        .nav-menu { list-style: none; padding: 10px 0 10px 15px; transition: padding 0.3s; flex: 1; overflow-y: auto; }
+        .nav-menu { list-style: none; padding: 10px 0 10px 15px; transition: padding 0.3s; flex: 1; overflow-y: auto; direction: rtl; }
+        .nav-menu > li { direction: ltr; }
         .sidebar.collapsed .nav-menu { padding: 10px; }
         
         .nav-menu li { padding: 12px 15px; cursor: pointer; color: var(--text-sidebar); font-size: 15px; font-weight: 800; display: flex; align-items: center; margin: 8px 0; border-radius: 25px 0 0 25px; transition: all 0.3s ease; position: relative; white-space: nowrap; }

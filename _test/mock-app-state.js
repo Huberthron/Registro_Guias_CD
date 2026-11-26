@@ -23,7 +23,10 @@ const db = {
     proveedores_transporte: [],
     permisos_carriles_usuarios: [],
     gps_local_sesiones: [],
-    rastreo_local_puntos: []
+    rastreo_local_puntos: [],
+    manifiesto_contenedores_local: [],
+    recepcion_firmas_sucursal: [],
+    visitas_locales: []
 };
 const centro = [-17.535563, -63.121063];
 ['C1', 'C2', 'C3', 'C4'].forEach((c, ci) => {
@@ -43,6 +46,7 @@ const canalesBroadcast = [];
 export const bus = {
     emitirPunto: payload => canalesBroadcast.forEach(c => c.cb({ payload })),
     llamadas: [],
+    writes: [],
     db
 };
 function emitirCambio(tabla, eventType, fila) {
@@ -51,16 +55,44 @@ function emitirCambio(tabla, eventType, fila) {
 
 function builder(tabla) {
     let filas = db[tabla] || [];
+    let deleting = false;
     const b = {
         select() { return b; },
         order() { return b; },
         range(a, z) { filas = filas.slice(a, z + 1); return b; },
         eq(col, val) { filas = filas.filter(f => f[col] === val); return b; },
+        in(col, values) { filas = filas.filter(f => values.includes(f[col])); return b; },
         insert(x) { [].concat(x).forEach(r => db[tabla].push({ id: db[tabla].length + 1, ...r })); return Promise.resolve({ error: null }); },
-        upsert() { return Promise.resolve({ error: null }); },
+        delete() { deleting = true; return b; },
+        upsert(value, options = {}) {
+            const rows = Array.isArray(value) ? value : [value];
+            const conflict = String(options.onConflict || 'id').split(',');
+            if (!db[tabla]) return Promise.resolve({ error: { message: 'sin tabla' } });
+            bus.writes.push({ table: tabla, operation: 'upsert', rows: rows.map(row => ({ ...row })) });
+            rows.forEach(row => {
+                const index = db[tabla].findIndex(existing =>
+                    conflict.every(column => String(existing[column]) === String(row[column]))
+                );
+                if (index >= 0) {
+                    db[tabla][index] = { ...db[tabla][index], ...row };
+                    emitirCambio(tabla, 'UPDATE', { ...db[tabla][index] });
+                } else {
+                    db[tabla].push({ id: db[tabla].length + 1, ...row });
+                    emitirCambio(tabla, 'INSERT', { ...db[tabla][db[tabla].length - 1] });
+                }
+            });
+            return Promise.resolve({ error: null });
+        },
         update() { return Promise.resolve({ error: null }); },
-        delete() { return { eq: () => Promise.resolve({ error: null }) }; },
-        then(res, rej) { return Promise.resolve({ data: filas.map(f => ({ ...f })), error: db[tabla] ? null : { message: 'sin tabla' } }).then(res, rej); }
+        then(res, rej) {
+            if (deleting) {
+                const removed = new Set(filas);
+                db[tabla] = db[tabla].filter(row => !removed.has(row));
+                filas.forEach(row => emitirCambio(tabla, 'DELETE', { ...row }));
+                return Promise.resolve({ data: null, error: null }).then(res, rej);
+            }
+            return Promise.resolve({ data: filas.map(f => ({ ...f })), error: db[tabla] ? null : { message: 'sin tabla' } }).then(res, rej);
+        }
     };
     return b;
 }

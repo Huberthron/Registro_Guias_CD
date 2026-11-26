@@ -10,8 +10,9 @@ pagina = f"""<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css">
 <link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/gps.css">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
 <script type="importmap">{{"imports": {{
-  "/scripts/app-state.js": "/_test/mock-app-state.js",
+  "/scripts/app-state.js": "/_test/mock-app-state.js?readonly=1",
   "/scripts/transports.js": "/_test/mock-transports.js"
 }}}}</script>
 </head><body class="" style="display:block;padding:16px;background:var(--bg-main,#0b1220);">
@@ -22,8 +23,10 @@ pagina = f"""<!DOCTYPE html>
 <script type="module">
 import * as dl from '/scripts/distribucion-local.js';
 import * as mon from '/scripts/distribucion-local-monitor.js';
-import {{ bus }} from '/_test/mock-app-state.js';
-window.dl = dl; window.mon = mon; window.bus = bus;
+import * as man from '/scripts/manifiestos.js';
+import {{ bus }} from '/_test/mock-app-state.js?readonly=1';
+window.dl = dl; window.mon = mon; window.man = man; window.bus = bus;
+await man.inicializarManifiestos();
 window.mostrar = async (id) => {{
   document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
   document.getElementById(id).classList.add('active');

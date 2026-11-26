@@ -8,20 +8,28 @@ create table if not exists public.manifiesto_contenedores_local (
   numero_entrega text not null default '',
   numero_contenedor text not null,
   despacho text not null default 'INSUMOS VARIOS',
+  datos_planilla jsonb not null default '[]'::jsonb,
+  planilla_cargada_at timestamptz,
+  fecha_hora_entrega timestamptz,
   fecha date not null,
   estado text not null default 'Pendiente',
   metodo_validacion text,
   es_extra boolean not null default false,
-  validado_por text
+  validado_por text,
+  created_at timestamptz not null default now()
 );
 
 alter table public.manifiesto_contenedores_local
   add column if not exists numero_entrega text not null default '',
   add column if not exists despacho text not null default 'INSUMOS VARIOS',
+  add column if not exists datos_planilla jsonb not null default '[]'::jsonb,
+  add column if not exists planilla_cargada_at timestamptz,
+  add column if not exists fecha_hora_entrega timestamptz,
   add column if not exists estado text not null default 'Pendiente',
   add column if not exists metodo_validacion text,
   add column if not exists es_extra boolean not null default false,
-  add column if not exists validado_por text;
+  add column if not exists validado_por text,
+  add column if not exists created_at timestamptz not null default now();
 
 create unique index if not exists manifiesto_contenedores_local_unq
   on public.manifiesto_contenedores_local (carril, fecha, numero_contenedor);
@@ -41,7 +49,10 @@ begin
        or new.numero_entrega is distinct from old.numero_entrega
        or new.numero_contenedor is distinct from old.numero_contenedor
        or new.despacho is distinct from old.despacho
+       or new.datos_planilla is distinct from old.datos_planilla
+       or new.planilla_cargada_at is distinct from old.planilla_cargada_at
        or new.fecha is distinct from old.fecha
+       or new.created_at is distinct from old.created_at
        or new.es_extra is distinct from old.es_extra then
       raise exception 'Solo un administrador puede modificar la planilla publicada';
     end if;
@@ -191,6 +202,21 @@ begin
   seq_name := pg_get_serial_sequence('public.recepcion_firmas_sucursal', 'id');
   if seq_name is not null then
     execute format('grant usage, select on sequence %s to authenticated', seq_name);
+  end if;
+end
+$$;
+
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1
+       from pg_publication_tables
+       where pubname = 'supabase_realtime'
+         and schemaname = 'public'
+         and tablename = 'manifiesto_contenedores_local'
+     ) then
+    execute 'alter publication supabase_realtime add table public.manifiesto_contenedores_local';
   end if;
 end
 $$;

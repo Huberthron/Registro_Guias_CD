@@ -1,23 +1,28 @@
-import { appState, esUsuarioAdmin, supabaseClient } from './app-state.js';
+import { esUsuarioAdmin, supabaseClient } from './app-state.js';
 
 const TABLE_MANIFIESTOS = 'manifiesto_contenedores_local';
 const TABLE_FIRMAS = 'recepcion_firmas_sucursal';
+const TABLE_VISITAS = 'visitas_locales';
 const $ = id => document.getElementById(id);
 
 const state = {
-    rows: [],
-    firma: null,
-    firmaPuntos: 0,
-    drawing: false,
-    stream: null,
-    scanFrame: 0,
+    manifiestos: [],
+    firmas: [],
+    visitas: [],
+    errors: {},
+    requestId: 0,
+    countRequestId: 0,
+    planillas: [],
+    planillasRequestId: 0,
+    planillasRealtimeChannel: null,
+    planillasRefreshTimer: null,
+    uploadRows: null,
+    uploadFileName: '',
+    fileRequestId: 0,
+    uploading: false,
     initialized: false
 };
-
-function hoy() {
-    const ahora = new Date();
-    return `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
-}
+const LANES_FOR_DAILY_COUNT = [1, 2, 3, 4];
 
 function escapar(value) {
     return String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -29,684 +34,1131 @@ function normalizar(value) {
     return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
 }
 
-function claveCarril(value) {
-    const text = normalizar(value);
-    const number = text.match(/\d+/)?.[0];
-    return number ? `CARRIL${number}` : text.replace(/[^A-Z0-9]/g, '');
-}
-
 function variantesCarril(value) {
     const number = normalizar(value).match(/\d+/)?.[0];
-    return number ? [...new Set([value, `CARRIL ${number}`, `C${number}`, `PUERTA ${number}`])] : [value];
+    return number ? [...new Set([value, `CARRIL ${number}`, `C${number}`, `PUERTA${number}`, `PUERTA ${number}`])] : [value];
 }
 
-function cantidad(n, singular, plural) {
-    return `${n} ${n === 1 ? singular : plural}`;
+function cantidad(value, singular, plural) {
+    return `${value} ${value === 1 ? singular : plural}`;
 }
 
-function claveLocal(carril, fecha) {
-    return `manifest-cache-${encodeURIComponent(carril)}-${fecha}`;
+function claveFilaPlanilla(row) {
+    return JSON.stringify([
+        claveCarril(row?.carril),
+        String(row?.numero_contenedor ?? '').trim()
+    ]);
 }
 
-function mensaje(id, text, kind = '') {
-    const el = $(id);
-    if (!el) return;
-    el.textContent = text;
-    el.dataset.kind = kind;
+function fechaLocalActual() {
+    return new Date().toLocaleDateString('en-CA');
 }
 
-function guardarCache(carril, fecha, rows) {
+function bloqueoPlanilla(plan) {
+    const hoy = fechaLocalActual();
+    const fechaCarga = plan.fecha_carga ? Date.parse(plan.fecha_carga) : Date.now();
+    const fechaPasada = plan.fecha < hoy;
+    const horas = Number.isFinite(fechaCarga)
+        ? Math.max(0, (Date.now() - fechaCarga) / 3600000)
+        : 0;
+    return {
+        bloqueada: fechaPasada || horas >= 4,
+        horasRestantes: Math.max(0, 4 - horas),
+        fechaPasada
+    };
+}
+
+function textoFechaHora(value) {
+    if (!value) return '';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+        ? escapar(value)
+        : new Intl.DateTimeFormat('es-BO', { dateStyle: 'short', timeStyle: 'short' }).format(date);
+}
+
+function fechaHoraVisita(row, time) {
+    const raw = String(time ?? '').trim();
+    if (!raw) return '';
+    const value = row.fecha && /^\d{1,2}:\d{2}/.test(raw) ? `${row.fecha}T${raw}` : raw;
+    return textoFechaHora(value);
+}
+
+function nombreSucursal(row) {
+    return String(row?.sucursal ?? row?.sucursal_nombre ?? '');
+}
+
+export function claveSucursal(value) {
+    return normalizar(value)
+        .replace(/^TRAN[\s.:_-]+/, '')
+        .replace(/^SUCURSAL[\s.:_-]+/, '')
+        .replace(/[^A-Z0-9]/g, '');
+}
+
+export function coincideSucursal(a, b) {
+    return claveSucursal(a) === claveSucursal(b);
+}
+
+function ordenarTexto(a, b) {
+    return String(a ?? '').localeCompare(String(b ?? ''), 'es', { numeric: true, sensitivity: 'base' });
+}
+
+function esEntregado(row) {
+    return ['ENTREGADO', 'RECIBIDO', 'COMPLETADO'].includes(normalizar(row?.estado));
+}
+
+function estadoContenedor(row) {
+    const status = String(row?.estado ?? '').trim();
+    return status || 'Pendiente';
+}
+
+function urlImagen(value) {
+    const raw = String(value ?? '').trim();
+    if (!raw) return '';
+    if (/^data:image\/(?:png|jpeg|webp);base64,/i.test(raw)) return raw;
     try {
-        localStorage.setItem(claveLocal(carril, fecha), JSON.stringify(rows));
-    } catch (error) {
-        console.warn('No se pudo guardar la caché del manifiesto:', error);
+        const url = new URL(raw, window.location.href);
+        return ['https:', 'http:'].includes(url.protocol) ? url.href : '';
+    } catch {
+        return '';
     }
 }
 
-function leerCache(carril, fecha) {
-    try {
-        const value = localStorage.getItem(claveLocal(carril, fecha));
-        const rows = value ? JSON.parse(value) : [];
-        return Array.isArray(rows) ? rows : [];
-    } catch (error) {
-        console.warn('No se pudo leer la caché del manifiesto:', error);
-        return [];
-    }
-}
-
-function nombreUsuario() {
-    return appState.perfilUsuario?.nombre_completo
-        || appState.userSession?.user?.user_metadata?.nombre_completo
-        || appState.userSession?.user?.email
-        || 'Usuario';
-}
-
-function carrilActual() {
+function obtenerCarril() {
     return $('dl-select-carril')?.value?.trim() || '';
 }
 
-function fechaChecklist() {
-    return $('dl-checklist-date')?.value || hoy();
+function obtenerFecha() {
+    return $('dl-fecha')?.value || '';
 }
 
-function datosHoja(file) {
-    if (!window.XLSX) throw new Error('No se pudo cargar el lector de Excel. Recarga la página e inténtalo nuevamente.');
-    return file.arrayBuffer().then(buffer => {
-        const workbook = window.XLSX.read(buffer, { type: 'array', raw: false, cellDates: false });
-        const firstSheet = workbook.SheetNames[0];
-        if (!firstSheet) throw new Error('El archivo no contiene hojas de cálculo.');
-        return window.XLSX.utils.sheet_to_json(workbook.Sheets[firstSheet], {
-            header: 1,
-            raw: false,
-            defval: ''
-        });
-    });
+function normalizarEncabezado(value) {
+    return normalizar(value).replace(/[^A-Z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-function identificarColumnas(rows) {
-    for (let r = 0; r < Math.min(rows.length, 15); r++) {
-        const headers = rows[r].map(normalizar);
-        const indexOf = predicate => headers.findIndex(predicate);
-        const contenedor = indexOf(col => /CONTENEDOR|BULT|CODIGO|PAQUETE|CAJA|BARCODE|NRO CONT|NUM CONT/.test(col));
-        const sucursal = indexOf(col => /SUCURSAL|DESTINO|FARMACIA|TIENDA|PDV|PUNTO|AGENCIA|CLIENTE/.test(col));
-        const entrega = indexOf(col => /ENTREGA|PEDIDO|ORDEN|GUIA|DOC|NRO|NUMERO/.test(col) && !/CONTENEDOR/.test(col));
-        const carril = indexOf(col => /PUERTA|CARRIL|ANDEN|RUTA|ZONA|LINEA/.test(col));
-        const despacho = indexOf(col => /DETALLE|MATERIAL|DESPACHO|DESCRIP|OBSERV|PRODUC|CONTENIDO|TIPO/.test(col));
-        const fecha = indexOf(col => /FECHA|DATE|DIA/.test(col));
-        if ((contenedor >= 0 || entrega >= 0) && (sucursal >= 0 || carril >= 0)) {
-            return { row: r, carril, sucursal, entrega, contenedor, despacho, fecha };
-        }
-    }
-    return { row: 0, contenedor: 0, entrega: 1, sucursal: 2, despacho: 3, carril: 4, fecha: 5 };
+function claveCarril(value) {
+    const lane = normalizar(value);
+    const number = lane.match(/\d+/)?.[0];
+    return number ? `CARRIL${Number(number)}` : lane.replace(/[^A-Z0-9]/g, '');
 }
 
-function normalizarFecha(value, fallback) {
-    if (!value) return fallback;
-    const text = String(value).trim();
-    const match = text.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/);
-    if (match) {
-        const year = match[3].length === 2 ? `20${match[3]}` : match[3];
-        return `${year}-${match[2].padStart(2, '0')}-${match[1].padStart(2, '0')}`;
-    }
-    const iso = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-    if (iso) return `${iso[1]}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}`;
-    return fallback;
+function carrilCanonico(value) {
+    const raw = String(value ?? '').trim();
+    const number = normalizar(raw).match(/\d+/)?.[0];
+    return number ? `C${Number(number)}` : raw;
 }
 
-function parsearFilas(rows, fechaDefecto) {
-    if (!rows.length) throw new Error('El archivo está vacío.');
-    const columns = identificarColumnas(rows);
-    const value = (row, index) => index >= 0 ? String(row[index] ?? '').trim() : '';
-    const resultado = [];
-
-    for (let i = columns.row + 1; i < rows.length; i++) {
-        const row = rows[i] || [];
-        if (row.every(cell => String(cell ?? '').trim() === '')) continue;
-        const carrilRaw = value(row, columns.carril);
-        const sucursal = value(row, columns.sucursal) || 'SUCURSAL DESCONOCIDA';
-        const entrega = value(row, columns.entrega).replaceAll('#', '') || '640000';
-        const numeroRaw = value(row, columns.contenedor);
-        let carril = 'CARRIL 1';
-        const carrilCompacto = normalizar(carrilRaw).replace(/\s/g, '');
-        if (carrilCompacto.includes('PUERTA') || carrilCompacto.includes('CARRIL')) {
-            const numero = carrilCompacto.replace(/\D/g, '');
-            if (numero) carril = `CARRIL ${numero}`;
-        } else if (carrilRaw) {
-            const numero = carrilRaw.replace(/\D/g, '');
-            carril = numero ? `CARRIL ${numero}` : normalizar(carrilRaw);
-        }
-        resultado.push({
-            carril,
-            sucursal,
-            numero_entrega: entrega,
-            numero_contenedor: (numeroRaw || (entrega !== '640000' ? `CONT-${entrega}-${i + 1}` : `BULT-${i + 1}`)).toUpperCase(),
-            despacho: (value(row, columns.despacho) || 'INSUMOS VARIOS').toUpperCase(),
-            fecha: normalizarFecha(value(row, columns.fecha), fechaDefecto),
-            estado: 'Pendiente',
-            es_extra: false
-        });
-    }
-    if (!resultado.length) throw new Error('No se encontraron filas de contenedores debajo de los encabezados.');
-    return resultado;
+function limpiarPlanilla() {
+    state.fileRequestId++;
+    state.uploadRows = null;
+    state.uploadFileName = '';
+    $('dl-manifest-file').value = '';
+    $('dl-manifest-upload').disabled = true;
+    $('dl-manifest-upload-preview').innerHTML = '';
 }
 
-function renderPreview(rows) {
-    const container = $('dl-manifest-preview');
-    if (!container) return;
-    const preview = rows.slice(0, 100);
-    container.innerHTML = `
-        <div class="gps-pill">📦 ${cantidad(rows.length, 'contenedor', 'contenedores')} · ${cantidad(new Set(rows.map(row => row.carril)).size, 'carril', 'carriles')} · ${cantidad(new Set(rows.map(row => row.sucursal)).size, 'sucursal', 'sucursales')}</div>
-        ${preview.map(row => `
-            <div class="dl-manifest-row">
-                <div class="dl-manifest-main"><strong>${escapar(row.numero_contenedor)} · ${escapar(row.sucursal)}</strong>
-                <small>${escapar(row.carril)} · Entrega ${escapar(row.numero_entrega)} · ${escapar(row.despacho)}</small></div>
-                <span class="gps-pill">${escapar(row.fecha)}</span>
-            </div>`).join('')}
-        ${rows.length > preview.length ? `<p class="dl-manifest-status">Vista previa de ${preview.length} de ${rows.length} filas.</p>` : ''}
+function estadoCarga(text, kind = '') {
+    const target = $('dl-manifest-upload-status');
+    if (!target) return;
+    target.className = `dl-manifest-upload-status${kind ? ` ${kind}` : ''}`;
+    target.textContent = text;
+}
+
+function actualizarContextoCarga() {
+    const context = [$('dl-select-carril')?.value, $('dl-fecha')?.value].filter(Boolean).join(' · ');
+    $('dl-manifest-upload-context').textContent = context || 'Selecciona carril y fecha';
+}
+
+function renderVistaPrevia(rows, fileName) {
+    const preview = $('dl-manifest-upload-preview');
+    const examples = rows.slice(0, 5).map(row =>
+        `<li>${escapar(row.sucursal)} · ${escapar(row.carril)} · ${escapar(row.fecha)} · Contenedor ${escapar(row.numero_contenedor)}${row.numero_entrega ? ` · Entrega ${escapar(row.numero_entrega)}` : ''}</li>`
+    ).join('');
+    preview.innerHTML = `
+        <strong>${escapar(fileName)} · ${cantidad(rows.length, 'fila lista', 'filas listas')} del archivo para publicar</strong>
+        <ul>${examples}</ul>
+        ${rows.length > 5 ? `<span>y ${rows.length - 5} más…</span>` : ''}
     `;
 }
 
-async function importarArchivo(file) {
-    const button = $('dl-manifest-publish');
-    state.rows = [];
-    if (button) button.disabled = true;
-    $('dl-manifest-preview').innerHTML = '';
+const COLUMNAS_PLANILLA = {
+    sucursal: ['SUCURSAL', 'NOMBRE SUCURSAL', 'SUCURSAL DESTINO', 'DESTINO', 'AGENCIA', 'TIENDA', 'LOCAL', 'TRAN SUCURSAL SELECCIONADA'],
+    contenedor: ['CONTENEDOR', 'ID CONTENEDOR', 'NUM CONTENEDOR', 'NUMERO CONTENEDOR', 'NUMERO DE CONTENEDOR', 'NRO CONTENEDOR', 'NRO DE CONTENEDOR', 'NO CONTENEDOR', 'NO DE CONTENEDOR', 'N CONTENEDOR', 'N DE CONTENEDOR', 'CONTAINER', 'CONTAINER NUMBER'],
+    entrega: ['ID ENTREGA', 'ID DE ENTREGA', 'ENTREGA', 'NUM ENTREGA', 'NUMERO ENTREGA', 'NUMERO DE ENTREGA', 'NRO ENTREGA', 'NRO DE ENTREGA', 'NO ENTREGA', 'NO DE ENTREGA', 'N ENTREGA', 'N DE ENTREGA', 'ORDEN DE ENTREGA', 'NUMERO GUIA', 'NUMERO DE GUIA', 'NRO GUIA', 'GUIA'],
+    despacho: ['DESPACHO', 'DETALLE', 'DETALLE MATERIAL', 'MATERIAL', 'PRODUCTO', 'OBSERVACION', 'OBSERVACIONES'],
+    carril: ['CARRIL', 'CARRIL DE DISTRIBUCION', 'RUTA', 'PUERTA'],
+    fecha: ['FECHA', 'FECHA DE ENTREGA', 'FECHA DE DESPACHO']
+};
+
+function indiceColumna(headers, aliases) {
+    return headers.findIndex(header => aliases.includes(normalizarEncabezado(header)));
+}
+
+function fechaPlanillaISO(value) {
+    const raw = String(value ?? '').trim();
+    if (!raw) return '';
+
+    let year;
+    let month;
+    let day;
+    let match = raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2}|\d{4})$/);
+    if (match) {
+        day = Number(match[1]);
+        month = Number(match[2]);
+        year = Number(match[3]);
+        if (year < 100) year += 2000;
+    } else {
+        match = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:T.*)?$/);
+        if (!match) return null;
+        year = Number(match[1]);
+        month = Number(match[2]);
+        day = Number(match[3]);
+    }
+
+    const date = new Date(Date.UTC(year, month - 1, day));
+    if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+        return null;
+    }
+    return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function textoCeldaPlanilla(worksheet, xlsx, rowIndex, columnIndex) {
+    const cell = worksheet[xlsx.utils.encode_cell({ r: rowIndex, c: columnIndex })];
+    if (!cell || cell.v == null) return '';
+
+    if (typeof cell.v === 'number') {
+        const format = String(cell.z ?? '');
+        if (cell.t === 'd' || (format && xlsx.SSF?.is_date?.(format))) {
+            return String(cell.w || xlsx.SSF.format(format, cell.v));
+        }
+        if (Number.isInteger(cell.v) && /^0+$/.test(format) && cell.w) return String(cell.w);
+        return String(cell.v);
+    }
+
+    if (cell.t === 'd' && cell.v instanceof Date) {
+        return String(cell.w || cell.v.toISOString());
+    }
+    return String(cell.v).replace(/^(-?\d+)\.0+$/, '$1');
+}
+
+async function leerPlanilla(file, context) {
+    const xlsx = window.XLSX;
+    if (!xlsx?.read || !xlsx.utils?.sheet_to_json) {
+        throw new Error('No está disponible el lector de Excel. Recarga la página y vuelve a intentarlo.');
+    }
+
+    const textFile = /\.(?:csv|txt)$/i.test(file.name);
+    const workbook = xlsx.read(await file.arrayBuffer(), {
+        type: 'array',
+        cellDates: false,
+        ...(textFile ? { codepage: 65001 } : {})
+    });
+    const sheetName = workbook.SheetNames?.[0];
+    if (!sheetName) throw new Error('El archivo no contiene hojas para leer.');
+
+    const worksheet = workbook.Sheets[sheetName];
+    const matrix = xlsx.utils.sheet_to_json(worksheet, {
+        header: 1,
+        raw: true,
+        defval: '',
+        blankrows: true
+    });
+    const columnCount = matrix.reduce((max, row) => Math.max(max, row.length), 0);
+    const headersAt = rowIndex => Array.from(
+        { length: columnCount },
+        (_, columnIndex) => textoCeldaPlanilla(worksheet, xlsx, rowIndex, columnIndex)
+    );
+    let headerIndex = -1;
+    for (let rowIndex = 0; rowIndex < Math.min(matrix.length, 20); rowIndex++) {
+        const candidate = headersAt(rowIndex).map(normalizarEncabezado);
+        if (indiceColumna(candidate, COLUMNAS_PLANILLA.contenedor) >= 0
+            && indiceColumna(candidate, COLUMNAS_PLANILLA.sucursal) >= 0) {
+            headerIndex = rowIndex;
+            break;
+        }
+    }
+    if (headerIndex < 0) {
+        throw new Error('No reconocí los encabezados. La planilla debe incluir las columnas Contenedor y Sucursal.');
+    }
+
+    const sourceHeaders = headersAt(headerIndex);
+    const headers = sourceHeaders.map(normalizarEncabezado);
+    const columns = Object.fromEntries(
+        Object.entries(COLUMNAS_PLANILLA).map(([name, aliases]) => [name, indiceColumna(headers, aliases)])
+    );
+    const headerKeys = sourceHeaders.map((header, index) => {
+        const base = header || `Columna ${index + 1}`;
+        const occurrences = sourceHeaders.slice(0, index + 1).filter(value => value === header).length;
+        return occurrences > 1 ? `${base} (${occurrences})` : base;
+    });
+    const readCell = (values, column) => column < 0 ? '' : values[column] ?? '';
+    const rows = [];
+
+    for (let matrixIndex = headerIndex + 1; matrixIndex < matrix.length; matrixIndex++) {
+        const rowNumber = matrixIndex + 1;
+        const values = headersAt(matrixIndex);
+        if (values.every(value => value === '')) continue;
+
+        const source = Object.fromEntries(headerKeys.map((key, index) => [key, values[index] ?? '']));
+        const rawContainer = readCell(values, columns.contenedor);
+        const rawSucursal = readCell(values, columns.sucursal);
+        const rawCarril = readCell(values, columns.carril) || context.carril;
+        const rawFecha = readCell(values, columns.fecha);
+        const fecha = rawFecha ? fechaPlanillaISO(rawFecha) : context.fecha;
+        if (!fecha) {
+            throw new Error(`Fila ${rowNumber}: no pude convertir la Fecha "${rawFecha}" a una fecha válida.`);
+        }
+
+        const carril = carrilCanonico(rawCarril);
+        if (!carril) {
+            throw new Error(`Fila ${rowNumber}: falta Puerta/Carril en el archivo y no hay un carril seleccionado para usar como respaldo.`);
+        }
+
+        rows.push({
+            sucursal: rawSucursal || `SUCURSAL SIN NOMBRE (FILA ${rowNumber})`,
+            numero_entrega: readCell(values, columns.entrega),
+            numero_contenedor: rawContainer || `SIN-CONTENEDOR-FILA-${rowNumber}`,
+            despacho: readCell(values, columns.despacho),
+            carril,
+            fecha,
+            datos_planilla: source
+        });
+    }
+
+    if (!rows.length) throw new Error('No encontré filas con datos después de los encabezados.');
+    return rows;
+}
+
+async function prepararPlanilla(file) {
     if (!file) return;
+    const requestId = ++state.fileRequestId;
+    const context = { carril: obtenerCarril(), fecha: obtenerFecha() };
+    state.uploadRows = null;
+    state.uploadFileName = '';
+    $('dl-manifest-upload').disabled = true;
+    $('dl-manifest-upload-preview').innerHTML = '';
+
+    estadoCarga('Validando la planilla…');
     try {
-        mensaje('dl-manifest-admin-status', 'Leyendo planilla…');
-        const rows = await datosHoja(file);
-        state.rows = parsearFilas(rows, $('dl-manifest-date').value || hoy());
-        renderPreview(state.rows);
-        if (button) button.disabled = false;
-        mensaje('dl-manifest-admin-status', `Planilla lista: ${cantidad(state.rows.length, 'contenedor', 'contenedores')}.`, 'success');
+        const rows = await leerPlanilla(file, context);
+        if (requestId !== state.fileRequestId) return;
+        state.uploadRows = rows;
+        state.uploadFileName = file.name;
+        renderVistaPrevia(rows, file.name);
+        $('dl-manifest-upload').disabled = false;
+        estadoCarga('Planilla validada. Revisa el resumen y publícala cuando estés listo.', 'success');
     } catch (error) {
-        console.error('Error procesando manifiesto:', error);
-        mensaje('dl-manifest-admin-status', error.message || 'No se pudo procesar la planilla.', 'error');
+        if (requestId !== state.fileRequestId) return;
+        console.error('Error leyendo la planilla de distribución local:', error);
+        $('dl-manifest-file').value = '';
+        estadoCarga(error.message || 'No se pudo leer la planilla.', 'error');
     }
 }
 
-async function publicarManifiesto() {
-    if (!state.rows.length) return;
-    const button = $('dl-manifest-publish');
-    button.disabled = true;
-    mensaje('dl-manifest-admin-status', 'Publicando manifiesto…');
+function errorPublicacion(error) {
+    const message = String(error?.message || error || '');
+    if (error?.code === '42P10' || /no unique or exclusion constraint matching/i.test(message)) {
+        return 'La planilla pasó la validación, pero Supabase no puede actualizarla porque falta el índice único (carril, fecha, numero_contenedor). Verifica que distribucion-local-manifiestos.sql se haya aplicado correctamente.';
+    }
+    return `No se pudo publicar el manifiesto: ${message}`;
+}
+
+function alinearFiltrosConPlanilla(rows) {
+    const contexts = new Map(rows.map(row => [
+        JSON.stringify([row.carril, row.fecha]),
+        { carril: row.carril, fecha: row.fecha }
+    ]));
+    if (contexts.size !== 1) return false;
+
+    const context = [...contexts.values()][0];
+    const select = $('dl-select-carril');
+    const dateInput = $('dl-fecha');
+    const option = Array.from(select?.options || []).find(item => claveCarril(item.value) === claveCarril(context.carril));
+    if (!option || !select || !dateInput) return false;
+
+    const laneChanged = select.value !== option.value;
+    const dateChanged = dateInput.value !== context.fecha;
+    if (laneChanged) {
+        select.value = option.value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    if (dateChanged) {
+        dateInput.value = context.fecha;
+        dateInput.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    return laneChanged || dateChanged;
+}
+
+function renderPlanillas() {
+    const target = $('dl-manifest-planillas');
+    if (!target) return;
+    if (!state.planillas.length) {
+        target.innerHTML = '<p class="dl-manifest-planilla-empty">No hay planillas guardadas en Supabase.</p>';
+        return;
+    }
+
+    target.innerHTML = state.planillas.slice(0, 20).map(plan => {
+        const bloqueo = bloqueoPlanilla(plan);
+        const lanes = Object.entries(plan.carriles)
+            .sort(([a], [b]) => ordenarTexto(a, b))
+            .map(([lane, count]) => `${escapar(lane)}: ${count}`)
+            .join(' · ');
+        const status = bloqueo.bloqueada
+            ? `<span class="is-locked">${bloqueo.fechaPasada ? 'Histórica · solo lectura' : 'Ventana de edición cerrada'}</span>`
+            : `<span>Ventana activa · ${bloqueo.horasRestantes.toFixed(1)} h restantes</span>`;
+        return `
+            <article class="dl-manifest-planilla">
+                <div class="dl-manifest-planilla-copy">
+                    <strong>Planilla: ${escapar(plan.fecha)} · ${cantidad(plan.total, 'contenedor', 'contenedores')} · ${cantidad(plan.sucursales, 'sucursal', 'sucursales')}</strong>
+                    <span>${lanes || 'Carriles sin especificar'}</span>
+                    ${status}
+                </div>
+                <button type="button" class="btn btn-danger btn-sm dl-manifest-planilla-delete"
+                    data-manifest-delete-date="${escapar(plan.fecha)}" ${bloqueo.bloqueada ? 'disabled' : ''}>
+                    🗑️ Eliminar
+                </button>
+            </article>
+        `;
+    }).join('');
+}
+
+async function cargarPlanillas({ throwOnError = false } = {}) {
+    const target = $('dl-manifest-planillas-status');
+    const requestId = ++state.planillasRequestId;
     try {
-        const { data: carriles, error: carrilesError } = await supabaseClient
-            .from('asignacion_carriles')
-            .select('carril');
-        if (carrilesError) throw carrilesError;
-        const carrilCanonico = new Map((carriles || []).map(item => [claveCarril(item.carril), item.carril]));
-        const sinAsignar = [...new Set(state.rows.map(row => row.carril).filter(carril => !carrilCanonico.has(claveCarril(carril))))];
-        if (sinAsignar.length) {
-            throw new Error(`Crea o asigna primero estos carriles en Distribución Local: ${sinAsignar.join(', ')}`);
+        const rows = [];
+        for (let from = 0; ; from += 1000) {
+            const result = await supabaseClient
+                .from(TABLE_MANIFIESTOS)
+                .select('fecha,carril,numero_contenedor,sucursal,es_extra,planilla_cargada_at,created_at')
+                .order('fecha', { ascending: false })
+                .range(from, from + 999);
+            if (result.error) throw result.error;
+            rows.push(...(result.data || []));
+            if ((result.data || []).length < 1000) break;
         }
-        state.rows = state.rows.map(row => ({ ...row, carril: carrilCanonico.get(claveCarril(row.carril)) }));
-        renderPreview(state.rows);
-        let published = 0;
-        for (let start = 0; start < state.rows.length; start += 100) {
-            const batch = state.rows.slice(start, start + 100);
-            const { error } = await supabaseClient.from(TABLE_MANIFIESTOS).upsert(batch, {
-                onConflict: 'carril,fecha,numero_contenedor'
-            });
-            if (error) throw new Error(`Lote ${Math.floor(start / 100) + 1}; ya se publicaron ${published} filas. ${error.message}`);
-            published += batch.length;
-        }
-        for (const fecha of new Set(state.rows.map(row => row.fecha))) {
-            for (const carril of new Set(state.rows.filter(row => row.fecha === fecha).map(row => row.carril))) {
-                guardarCache(carril, fecha, state.rows.filter(row => row.fecha === fecha && row.carril === carril));
+        if (requestId !== state.planillasRequestId) return state.planillas;
+
+        const grouped = new Map();
+        rows.forEach(row => {
+            const date = String(row.fecha || '');
+            if (!date) return;
+            if (!grouped.has(date)) {
+                grouped.set(date, {
+                    fecha: date,
+                    total: 0,
+                    sucursalesSet: new Set(),
+                    carriles: {},
+                    explicitTimestamps: [],
+                    legacyTimestamps: []
+                });
             }
+            const plan = grouped.get(date);
+            plan.total++;
+            if (row.sucursal) plan.sucursalesSet.add(String(row.sucursal));
+            const lane = String(row.carril || 'Sin carril');
+            plan.carriles[lane] = (plan.carriles[lane] || 0) + 1;
+            const explicit = Date.parse(row.planilla_cargada_at || '');
+            const created = Date.parse(row.created_at || '');
+            if (Number.isFinite(explicit)) plan.explicitTimestamps.push(explicit);
+            else if (Number.isFinite(created)) plan.legacyTimestamps.push(created);
+        });
+
+        state.planillas = [...grouped.values()]
+            .map(plan => ({
+                fecha: plan.fecha,
+                total: plan.total,
+                sucursales: plan.sucursalesSet.size,
+                carriles: plan.carriles,
+                fecha_carga: plan.explicitTimestamps.length
+                    ? new Date(Math.max(...plan.explicitTimestamps)).toISOString()
+                    : plan.legacyTimestamps.length
+                        ? new Date(Math.min(...plan.legacyTimestamps)).toISOString()
+                        : ''
+            }))
+            .sort((a, b) => b.fecha.localeCompare(a.fecha));
+        if (target) {
+            target.className = 'dl-manifest-active-status';
+            target.textContent = '';
         }
-        mensaje('dl-manifest-admin-status', `Manifiesto publicado: ${cantidad(state.rows.length, 'contenedor', 'contenedores')}.`, 'success');
-        await cargarResumenManifiestos();
-        await cargarChecklist();
+        renderPlanillas();
+        return state.planillas;
     } catch (error) {
-        console.error('Error publicando manifiesto:', error);
-        mensaje('dl-manifest-admin-status', `No se pudo publicar el manifiesto: ${error.message || error}`, 'error');
-    } finally {
-        button.disabled = false;
+        if (requestId !== state.planillasRequestId) return state.planillas;
+        console.error('Error consultando las planillas sincronizadas:', error);
+        if (target) {
+            target.className = 'dl-manifest-active-status error';
+            target.textContent = `No se pudieron consultar las planillas: ${error.message || error}`;
+        }
+        if (throwOnError) throw error;
+        return state.planillas;
     }
 }
 
-async function cargarResumenManifiestos() {
-    const container = $('dl-manifest-history');
-    if (!container) return;
-    container.textContent = 'Cargando planillas…';
-    const [manifiestos, firmas] = await Promise.all([
-        supabaseClient
+async function eliminarFilasObsoletas(fecha, filasImportadas) {
+    const result = await supabaseClient
         .from(TABLE_MANIFIESTOS)
-        .select('fecha, carril, sucursal, numero_contenedor')
-        .order('fecha', { ascending: false })
-        .limit(2000),
-        supabaseClient
-            .from(TABLE_FIRMAS)
-            .select('fecha, carril, sucursal, receptor_nombre, receptor_ci_cargo, total_contenedores, contenedores_entregados, cerrado_por, fecha_hora_cierre')
-            .order('fecha_hora_cierre', { ascending: false })
-            .limit(500)
-    ]);
-    if (manifiestos.error) {
-        container.textContent = `No se pudo cargar el resumen de planillas: ${manifiestos.error.message}`;
-        return;
-    }
-    const grouped = new Map();
-    for (const row of manifiestos.data || []) {
-        const key = `${row.fecha}|${row.carril}`;
-        const summary = grouped.get(key) || { fecha: row.fecha, carril: row.carril, total: 0, sucursales: new Set() };
-        summary.total++;
-        summary.sucursales.add(row.sucursal);
-        grouped.set(key, summary);
-    }
-    const planillas = [...grouped.values()].slice(0, 30);
-    container.innerHTML = `<strong>Planillas cargadas</strong><div class="dl-manifest-list">${
-        planillas.map(item => `
-            <div class="dl-manifest-row"><div class="dl-manifest-main">
-                <strong>${escapar(item.fecha)} · ${escapar(item.carril)}</strong>
-                <small>${item.total} contenedores · ${item.sucursales.size} sucursales</small>
-            </div><button type="button" class="btn btn-danger btn-sm" data-manifest-action="delete-manifest" data-date="${escapar(item.fecha)}">Eliminar fecha</button></div>`).join('') || '<p>No hay manifiestos publicados.</p>'
-    }</div><strong>Recepciones firmadas</strong><div class="dl-manifest-list">${
-        firmas.error
-            ? `<p class="dl-manifest-status">No se pudo cargar el historial de firmas: ${escapar(firmas.error.message)}</p>`
-            : (firmas.data || []).map(item => `
-                <div class="dl-manifest-row"><div class="dl-manifest-main">
-                    <strong>${escapar(item.fecha)} · ${escapar(item.carril)} · ${escapar(item.sucursal)}</strong>
-                    <small>Recibió ${escapar(item.receptor_nombre)}${item.receptor_ci_cargo ? ` (${escapar(item.receptor_ci_cargo)})` : ''} · ${item.contenedores_entregados}/${item.total_contenedores} contenedores · ${escapar(item.cerrado_por || 'Usuario')}</small>
-                </div></div>`).join('') || '<p>No hay recepciones firmadas.</p>'
-    }</div>`;
-}
+        .select('id,carril,numero_contenedor,es_extra')
+        .eq('fecha', fecha);
+    if (result.error) throw result.error;
 
-async function eliminarManifiesto(fecha) {
-    if (!esUsuarioAdmin()) return;
-    const firmas = await supabaseClient.from(TABLE_FIRMAS).select('id').eq('fecha', fecha).limit(1);
-    if (firmas.error) {
-        mensaje('dl-manifest-admin-status', `No se pudo comprobar el historial antes de eliminar: ${firmas.error.message}`, 'error');
-        return;
-    }
-    if (firmas.data?.length) {
-        mensaje('dl-manifest-admin-status', 'La planilla no se puede eliminar porque ya tiene recepciones firmadas.', 'error');
-        return;
-    }
-    if (!window.confirm(`¿Eliminar todos los manifiestos de la fecha ${fecha}? Esta acción no se puede deshacer.`)) return;
-    const { error } = await supabaseClient.from(TABLE_MANIFIESTOS).delete().eq('fecha', fecha);
-    if (error) {
-        mensaje('dl-manifest-admin-status', `No se pudo eliminar la planilla: ${error.message}`, 'error');
-        return;
-    }
-    Object.keys(localStorage).filter(key => key.startsWith('manifest-cache-') && key.endsWith(encodeURIComponent(fecha)))
-        .forEach(key => localStorage.removeItem(key));
-    mensaje('dl-manifest-admin-status', `Planillas del ${fecha} eliminadas.`, 'success');
-    await cargarResumenManifiestos();
-}
+    const presentes = new Set(filasImportadas.map(claveFilaPlanilla));
+    const obsoletas = (result.data || []).filter(row =>
+        row.es_extra !== true && !presentes.has(claveFilaPlanilla(row))
+    );
+    const ids = obsoletas.map(row => row.id).filter(value => value != null);
+    if (!ids.length) return;
 
-async function cargarChecklist() {
-    const carril = carrilActual();
-    const fecha = fechaChecklist();
-    if (!carril) {
-        mensaje('dl-checklist-status', 'No tienes un carril disponible para consultar.', 'error');
-        return;
-    }
-    mensaje('dl-checklist-status', 'Cargando checklist…');
-    $('dl-manifest-route-summary').textContent = `${carril} · ${fecha}`;
-
-    const { data, error } = await supabaseClient
+    const deletion = await supabaseClient
         .from(TABLE_MANIFIESTOS)
-        .select('*')
-        .in('carril', variantesCarril(carril.toUpperCase()))
+        .delete()
         .eq('fecha', fecha)
-        .order('id', { ascending: true });
+        .in('id', ids);
+    if (deletion.error) throw deletion.error;
+}
 
-    if (error) {
-        console.error('Error cargando checklist:', error);
-        state.rows = leerCache(carril, fecha);
-        if (!state.rows.length) {
-            mensaje('dl-checklist-status', `No se pudo cargar el checklist: ${error.message}`, 'error');
-            renderChecklist();
+async function eliminarPlanilla(fecha) {
+    try {
+        await cargarPlanillas({ throwOnError: true });
+        const plan = state.planillas.find(item => item.fecha === fecha);
+        if (!plan || bloqueoPlanilla(plan).bloqueada) {
+            estadoCarga('No se puede eliminar una planilla histórica o fuera de la ventana de 4 horas.', 'error');
             return;
         }
-        mensaje('dl-checklist-status', `Sin conexión al servidor. Mostrando ${cantidad(state.rows.length, 'registro', 'registros')} guardados en este dispositivo.`, 'error');
-    } else {
-        state.rows = data || [];
-        guardarCache(carril, fecha, state.rows);
-        mensaje('dl-checklist-status', state.rows.length ? `${cantidad(state.rows.length, 'contenedor', 'contenedores')} cargados.` : 'No hay manifiesto para este carril y fecha.');
-    }
+        if (!window.confirm(`¿Eliminar la planilla del ${fecha} y sus contenedores compartidos con la app móvil? Esta acción no se puede deshacer.`)) return;
 
-    const branches = [...new Set(state.rows.map(row => row.sucursal).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
-    const select = $('dl-checklist-branch');
-    const current = select.value;
-    select.innerHTML = '<option value="">Todas las sucursales</option>' +
-        branches.map(branch => `<option value="${escapar(branch)}">${escapar(branch)}</option>`).join('');
-    if (branches.includes(current)) select.value = current;
-    await cargarFirmas(carril, fecha);
-    renderChecklist();
-}
-
-async function cargarFirmas(carril, fecha) {
-    const { data, error } = await supabaseClient
-        .from(TABLE_FIRMAS)
-        .select('*')
-        .in('carril', variantesCarril(carril.toUpperCase()))
-        .eq('fecha', fecha);
-    if (error) {
-        console.warn('No se pudieron cargar las firmas de recepción:', error.message);
-        state.firma = null;
-        return;
-    }
-    state.firma = Object.fromEntries((data || []).map(row => [row.sucursal, row]));
-}
-
-function renderChecklist() {
-    const container = $('dl-checklist-items');
-    if (!container) return;
-    const branch = $('dl-checklist-branch')?.value || '';
-    const query = normalizar($('dl-checklist-search')?.value);
-    const rows = state.rows.filter(row =>
-        (!branch || row.sucursal === branch) &&
-        (!query || [row.numero_contenedor, row.numero_entrega, row.sucursal, row.despacho].some(value => normalizar(value).includes(query)))
-    );
-    if (!rows.length) {
-        container.innerHTML = '<p class="dl-manifest-status">No hay contenedores que coincidan con el filtro.</p>';
-        $('dl-signature-panel').hidden = true;
-        return;
-    }
-
-    container.innerHTML = rows.map(row => {
-        const delivered = row.estado === 'Entregado';
-        const closed = Boolean(state.firma?.[row.sucursal]?.cerrado);
-        return `<div class="dl-manifest-row ${delivered ? 'is-delivered' : ''}">
-            <div class="dl-manifest-main">
-                <strong>${delivered ? '✅' : '⬜'} ${escapar(row.numero_contenedor)} · ${escapar(row.sucursal)}</strong>
-                <small>${escapar(row.carril)} · Entrega ${escapar(row.numero_entrega)} · ${escapar(row.despacho || 'Insumos varios')}${row.metodo_validacion ? ` · ${escapar(row.metodo_validacion)}` : ''}</small>
-                ${row.es_extra ? '<small>Contenedor extra</small>' : ''}
-            </div>
-            <button type="button" class="btn ${delivered ? 'btn-volver' : 'btn-success'} btn-sm"
-                data-manifest-action="toggle-status" data-id="${escapar(row.id ?? '')}"
-                data-number="${escapar(row.numero_contenedor)}" ${closed ? 'disabled title="La sucursal ya fue cerrada"' : ''}>
-                ${closed ? '🔒 Sucursal cerrada' : delivered ? '↩️ Revertir' : 'Marcar entregado'}
-            </button>
-        </div>`;
-    }).join('');
-
-    const selectedBranch = $('dl-checklist-branch').value;
-    const signPanel = $('dl-signature-panel');
-    if (selectedBranch && signPanel && !state.firma?.[selectedBranch]?.cerrado) {
-        $('dl-signature-branch').textContent = `· ${selectedBranch}`;
-        signPanel.hidden = false;
-        prepararCanvasFirma();
-    } else if (signPanel) {
-        signPanel.hidden = true;
+        const result = await supabaseClient
+            .from(TABLE_MANIFIESTOS)
+            .delete()
+            .eq('fecha', fecha);
+        if (result.error) throw result.error;
+        estadoCarga(`Planilla del ${fecha} eliminada en Supabase. Se sincronizará con la aplicación móvil.`, 'success');
+        await Promise.all([cargarPlanillas(), cargarRegistros()]);
+    } catch (error) {
+        console.error('Error eliminando la planilla sincronizada:', error);
+        estadoCarga(`No se pudo eliminar la planilla: ${error.message || error}`, 'error');
     }
 }
 
-async function cambiarEstado(button) {
-    const id = button.dataset.id;
-    const number = button.dataset.number;
-    const row = state.rows.find(item => (id && String(item.id) === id) || item.numero_contenedor === number);
-    if (!row) return;
-    const next = row.estado === 'Entregado' ? 'Pendiente' : 'Entregado';
-    const payload = {
-        estado: next,
-        metodo_validacion: next === 'Entregado' ? 'Check manual' : null,
-        validado_por: next === 'Entregado' ? nombreUsuario() : null
-    };
-    button.disabled = true;
-    const query = supabaseClient.from(TABLE_MANIFIESTOS).update(payload);
-    const { error } = id ? await query.eq('id', id) : await query
-        .eq('carril', row.carril)
-        .eq('fecha', row.fecha)
-        .eq('numero_contenedor', number);
-    if (error) {
-        console.error('Error actualizando contenedor:', error);
-        mensaje('dl-checklist-status', `No se pudo actualizar el contenedor: ${error.message}`, 'error');
-        button.disabled = false;
+async function publicarPlanilla() {
+    if (!esUsuarioAdmin()) {
+        estadoCarga('Solo un administrador puede publicar la planilla.', 'error');
         return;
     }
-    Object.assign(row, payload);
-    guardarCache(carrilActual(), fechaChecklist(), state.rows);
-    mensaje('dl-checklist-status', `${number}: ${next === 'Entregado' ? 'entregado' : 'pendiente'}.`, 'success');
-    renderChecklist();
-}
-
-async function agregarContenedorExtra() {
-    const branch = $('dl-checklist-branch').value;
-    if (!branch) {
-        mensaje('dl-checklist-status', 'Selecciona la sucursal antes de agregar un contenedor extra.', 'error');
-        return;
-    }
-    const number = window.prompt('Número o código del contenedor extra:')?.trim().toUpperCase();
-    if (!number) return;
-    const entrega = window.prompt('Número de entrega (opcional):')?.trim() || 'S/N';
-    const row = {
-        carril: state.rows.find(item => item.sucursal === branch)?.carril || carrilActual().toUpperCase(),
-        sucursal: branch,
-        numero_entrega: entrega.replaceAll('#', ''),
-        numero_contenedor: number,
-        despacho: 'EXTRA-FISICO',
-        fecha: fechaChecklist(),
-        estado: 'Entregado',
-        metodo_validacion: 'Extra / Físico',
-        es_extra: true,
-        validado_por: nombreUsuario()
-    };
-    const { data, error } = await supabaseClient.from(TABLE_MANIFIESTOS).insert(row).select().single();
-    if (error) {
-        console.error('Error agregando contenedor extra:', error);
-        mensaje('dl-checklist-status', `No se pudo agregar el contenedor extra: ${error.message}`, 'error');
-        return;
-    }
-    state.rows.push(data);
-    guardarCache(carrilActual(), fechaChecklist(), state.rows);
-    mensaje('dl-checklist-status', `Contenedor ${number} agregado y marcado como entregado.`, 'success');
-    renderChecklist();
-}
-
-function prepararCanvasFirma() {
-    const canvas = $('dl-signature-canvas');
-    if (!canvas || canvas.dataset.ready === 'true') return;
-    const context = canvas.getContext('2d');
-    const resize = () => {
-        const ratio = window.devicePixelRatio || 1;
-        const rect = canvas.getBoundingClientRect();
-        const image = canvas.width ? canvas.toDataURL() : '';
-        canvas.width = Math.max(1, Math.floor(rect.width * ratio));
-        canvas.height = Math.max(1, Math.floor(rect.height * ratio));
-        context.setTransform(ratio, 0, 0, ratio, 0, 0);
-        context.strokeStyle = '#00E5FF';
-        context.lineWidth = 3;
-        context.lineCap = 'round';
-        context.lineJoin = 'round';
-        if (image) {
-            const img = new Image();
-            img.onload = () => context.drawImage(img, 0, 0, rect.width, rect.height);
-            img.src = image;
-        }
-    };
-    const point = event => {
-        const rect = canvas.getBoundingClientRect();
-        return { x: event.clientX - rect.left, y: event.clientY - rect.top };
-    };
-    canvas.addEventListener('pointerdown', event => {
-        state.drawing = true;
-        state.firmaPuntos++;
-        canvas.setPointerCapture(event.pointerId);
-        const p = point(event);
-        context.beginPath();
-        context.moveTo(p.x, p.y);
-    });
-    canvas.addEventListener('pointermove', event => {
-        if (!state.drawing) return;
-        const p = point(event);
-        context.lineTo(p.x, p.y);
-        context.stroke();
-        state.firmaPuntos++;
-    });
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type =>
-        canvas.addEventListener(type, () => { state.drawing = false; })
-    );
-    window.addEventListener('resize', resize);
-    resize();
-    canvas.dataset.ready = 'true';
-}
-
-function limpiarFirma() {
-    const canvas = $('dl-signature-canvas');
-    if (!canvas) return;
-    const context = canvas.getContext('2d');
-    context.save();
-    context.setTransform(1, 0, 0, 1, 0, 0);
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    context.restore();
-    state.firmaPuntos = 0;
-}
-
-async function guardarFirma() {
-    const branch = $('dl-checklist-branch').value;
-    const canvas = $('dl-signature-canvas');
-    const recipient = $('dl-signature-recipient').value.trim();
-    const role = $('dl-signature-role').value.trim();
-    if (!branch) {
-        mensaje('dl-checklist-status', 'Selecciona una sucursal antes de registrar la firma.', 'error');
-        return;
-    }
-    if (!recipient) {
-        mensaje('dl-checklist-status', 'Ingresa el nombre de la persona que recibe.', 'error');
-        $('dl-signature-recipient').focus();
-        return;
-    }
-    if (state.firmaPuntos < 5) {
-        mensaje('dl-checklist-status', 'Dibuja la firma en el recuadro antes de confirmar.', 'error');
+    if (!state.uploadRows?.length) {
+        estadoCarga('Selecciona y valida una planilla antes de publicarla.', 'error');
         return;
     }
 
-    const rows = state.rows.filter(row => row.sucursal === branch);
-    const date = fechaChecklist();
-    const firma = {
-        carril: rows[0]?.carril || carrilActual().toUpperCase(),
-        sucursal: branch,
-        numero_entrega: rows[0]?.numero_entrega || '',
-        fecha: date,
-        receptor_nombre: recipient,
-        receptor_ci_cargo: role,
-        firma_url: canvas.toDataURL('image/png'),
-        total_contenedores: rows.length,
-        contenedores_entregados: rows.filter(row => row.estado === 'Entregado').length,
-        cerrado: true,
-        cerrado_por: nombreUsuario(),
-        fecha_hora_cierre: new Date().toISOString()
-    };
-    const button = document.querySelector('[data-manifest-action="save-signature"]');
-    button.disabled = true;
-    mensaje('dl-checklist-status', 'Guardando recepción firmada…');
+    state.uploading = true;
+    $('dl-manifest-file').disabled = true;
+    $('dl-manifest-upload').disabled = true;
+    estadoCarga('Publicando manifiesto en Supabase…');
     try {
-        const { error } = await supabaseClient.from(TABLE_FIRMAS).upsert(firma, {
-            onConflict: 'carril,sucursal,fecha'
+        const sourceRows = state.uploadRows;
+        const rowsByDate = new Map();
+        sourceRows.forEach(row => {
+            if (!rowsByDate.has(row.fecha)) rowsByDate.set(row.fecha, []);
+            rowsByDate.get(row.fecha).push(row);
         });
+        const plans = await cargarPlanillas({ throwOnError: true });
+        rowsByDate.forEach((rows, date) => {
+            const existing = plans.find(plan => plan.fecha === date);
+            if (existing && bloqueoPlanilla(existing).bloqueada) {
+                throw new Error(`La planilla ${date} ya está cerrada o fuera de su ventana de 4 horas.`);
+            }
+        });
+        const loadedAt = new Date().toISOString();
+        const sourceGroups = new Map();
+        sourceRows.forEach(row => {
+            const key = JSON.stringify([claveCarril(row.carril), row.fecha, row.numero_contenedor]);
+            if (!sourceGroups.has(key)) sourceGroups.set(key, []);
+            sourceGroups.get(key).push(row);
+        });
+
+        const routeGroups = new Map();
+        [...sourceGroups.values()].forEach(rows => {
+            const row = rows[0];
+            const key = JSON.stringify([claveCarril(row.carril), row.fecha]);
+            if (!routeGroups.has(key)) routeGroups.set(key, { carril: row.carril, fecha: row.fecha });
+        });
+
+        const previousRows = new Map();
+        await Promise.all([...routeGroups.values()].map(async route => {
+            const result = await supabaseClient
+                .from(TABLE_MANIFIESTOS)
+                .select('carril,fecha,numero_contenedor,estado,metodo_validacion,es_extra,validado_por,fecha_hora_entrega,datos_planilla')
+                .in('carril', variantesCarril(route.carril))
+                .eq('fecha', route.fecha);
+            if (result.error) throw result.error;
+            (result.data || []).forEach(row => {
+                const key = JSON.stringify([claveCarril(row.carril), row.fecha, row.numero_contenedor]);
+                previousRows.set(key, row);
+            });
+        }));
+
+        const payload = [...sourceGroups.entries()].map(([key, rows]) => {
+            const row = rows[0];
+            const previous = previousRows.get(key);
+            return {
+                ...row,
+                carril: previous?.carril || row.carril,
+                numero_contenedor: previous?.numero_contenedor || row.numero_contenedor,
+                datos_planilla: rows.map(sourceRow => sourceRow.datos_planilla),
+                estado: previous?.estado || 'Pendiente',
+                metodo_validacion: previous?.metodo_validacion || null,
+                es_extra: previous?.es_extra === true,
+                validado_por: previous?.validado_por || null,
+                fecha_hora_entrega: previous?.fecha_hora_entrega || null,
+                planilla_cargada_at: loadedAt
+            };
+        });
+        const { error } = await supabaseClient
+            .from(TABLE_MANIFIESTOS)
+            .upsert(payload, { onConflict: 'carril,fecha,numero_contenedor' });
         if (error) throw error;
-        state.firma = { ...(state.firma || {}), [branch]: firma };
-        mensaje('dl-checklist-status', `Recepción de ${branch} cerrada y firmada.`, 'success');
-        renderChecklist();
+
+        for (const [date, rows] of rowsByDate) {
+            await eliminarFilasObsoletas(date, rows);
+        }
+
+        const sourceCount = sourceRows.length;
+        const recordCount = payload.length;
+        const fileName = state.uploadFileName;
+        limpiarPlanilla();
+        estadoCarga(`${cantidad(sourceCount, 'fila importada', 'filas importadas')} en ${cantidad(recordCount, 'registro de manifiesto', 'registros de manifiesto')} desde ${fileName || 'la planilla'}.`, 'success');
+        alinearFiltrosConPlanilla(sourceRows);
+        await Promise.all([cargarRegistros(), cargarPlanillas()]);
     } catch (error) {
-        console.error('Error guardando firma de recepción:', error);
-        mensaje('dl-checklist-status', `No se pudo guardar la firma: ${error.message || error}`, 'error');
+        console.error('Error publicando el manifiesto de distribución local:', error);
+        estadoCarga(errorPublicacion(error), 'error');
     } finally {
-        button.disabled = false;
+        state.uploading = false;
+        $('dl-manifest-file').disabled = false;
+        $('dl-manifest-upload').disabled = !state.uploadRows?.length;
     }
 }
 
-async function iniciarEscaner() {
-    await detenerEscaner();
-    const shell = $('dl-scanner-shell');
-    const video = $('dl-scanner-video');
-    const message = $('dl-scanner-message');
-    shell.hidden = false;
-    message.textContent = '';
-    if (!navigator.mediaDevices?.getUserMedia) {
-        message.textContent = 'La cámara requiere HTTPS o un navegador compatible. Ingresa el código en el buscador.';
-        return;
+function consultaTabla(table, carril, fecha) {
+    return supabaseClient
+        .from(table)
+        .select('*')
+        .in('carril', variantesCarril(carril))
+        .eq('fecha', fecha);
+}
+
+function mensaje(text, kind = '') {
+    const target = $('dl-manifest-status');
+    if (!target) return;
+    target.className = `dl-manifest-status${kind ? ` ${kind}` : ''}`;
+    target.textContent = text;
+}
+
+function dibujarIndicadoresCarriles(conteos, sucursales, total, carrilSeleccionado) {
+    const root = $('dl-container-counts');
+    if (!root) return;
+    root.hidden = !esUsuarioAdmin();
+    if (root.hidden) return;
+
+    const selectedNumber = claveCarril(carrilSeleccionado).match(/^CARRIL([1-4])$/)?.[1];
+    $('dl-count-total').textContent = total.toLocaleString('es-BO');
+    $('dl-count-selected-name').textContent = selectedNumber ? `CARRIL ${selectedNumber}` : 'CARRIL';
+    $('dl-count-selected-value').textContent = selectedNumber
+        ? conteos.get(Number(selectedNumber)).size.toLocaleString('es-BO')
+        : '—';
+
+    LANES_FOR_DAILY_COUNT.forEach(number => {
+        const count = conteos.get(number).size;
+        const card = $(`dl-count-lane-${number}`);
+        const value = $(`dl-count-value-${number}`);
+        const branchValue = $(`dl-branch-count-${number}`);
+        const select = $('dl-select-carril');
+        const option = Array.from(select?.options || []).find(item => claveCarril(item.value) === `CARRIL${number}`);
+        if (value) value.textContent = count.toLocaleString('es-BO');
+        if (branchValue) branchValue.textContent = cantidad(sucursales.get(number).size, 'sucursal', 'sucursales');
+        if (card) {
+            card.classList.toggle('is-selected', selectedNumber === String(number));
+            card.setAttribute('aria-pressed', String(selectedNumber === String(number)));
+            card.disabled = !option;
+        }
+    });
+}
+
+function limpiarIndicadoresCarriles(carrilSeleccionado, marcador = '—') {
+    const root = $('dl-container-counts');
+    if (!root) return;
+    root.hidden = !esUsuarioAdmin();
+    if (root.hidden) return;
+    const selectedNumber = claveCarril(carrilSeleccionado).match(/^CARRIL([1-4])$/)?.[1];
+    $('dl-count-total').textContent = marcador;
+    $('dl-count-selected-name').textContent = selectedNumber ? `CARRIL ${selectedNumber}` : 'CARRIL';
+    $('dl-count-selected-value').textContent = marcador;
+    LANES_FOR_DAILY_COUNT.forEach(number => {
+        const card = $(`dl-count-lane-${number}`);
+        const value = $(`dl-count-value-${number}`);
+        const branchValue = $(`dl-branch-count-${number}`);
+        const select = $('dl-select-carril');
+        const option = Array.from(select?.options || []).find(item => claveCarril(item.value) === `CARRIL${number}`);
+        if (value) value.textContent = marcador;
+        if (branchValue) branchValue.textContent = marcador;
+        if (card) {
+            card.classList.toggle('is-selected', selectedNumber === String(number));
+            card.setAttribute('aria-pressed', String(selectedNumber === String(number)));
+            card.disabled = !option;
+        }
+    });
+}
+
+async function cargarIndicadoresCarriles(fecha, carrilSeleccionado) {
+    const root = $('dl-container-counts');
+    const status = $('dl-count-status');
+    if (!root) return;
+    root.hidden = !esUsuarioAdmin();
+    if (root.hidden) return;
+
+    const requestId = ++state.countRequestId;
+    limpiarIndicadoresCarriles(carrilSeleccionado, '…');
+    if (status) {
+        status.className = 'dl-count-status';
+        status.textContent = 'Calculando contenedores y sucursales del día…';
     }
-    if (typeof window.jsQR !== 'function') {
-        message.textContent = 'El lector de códigos no está disponible. Ingresa el código en el buscador.';
-        return;
-    }
+
     try {
-        state.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
-        video.srcObject = state.stream;
-        await video.play();
-        const scan = () => {
-            if (!state.stream || video.readyState < 2) {
-                state.scanFrame = requestAnimationFrame(scan);
-                return;
-            }
-            const canvas = document.createElement('canvas');
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-            const context = canvas.getContext('2d', { willReadFrequently: true });
-            context.drawImage(video, 0, 0, canvas.width, canvas.height);
-            const image = context.getImageData(0, 0, canvas.width, canvas.height);
-            const result = window.jsQR?.(image.data, image.width, image.height);
-            if (result?.data) {
-                $('dl-checklist-search').value = result.data;
-                renderChecklist();
-                message.textContent = `Código leído: ${result.data}`;
-                detenerEscaner();
-                return;
-            }
-            state.scanFrame = requestAnimationFrame(scan);
-        };
-        state.scanFrame = requestAnimationFrame(scan);
+        if (!fecha) throw new Error('Selecciona una fecha para calcular los contenedores.');
+        if (!supabaseClient) throw new Error('Supabase no está disponible.');
+
+        const rows = [];
+        for (let from = 0; ; from += 1000) {
+            const { data, error } = await supabaseClient
+                .from(TABLE_MANIFIESTOS)
+                .select('carril, numero_contenedor, sucursal, datos_planilla')
+                .eq('fecha', fecha)
+                .order('id', { ascending: true })
+                .range(from, from + 999);
+            if (error) throw new Error(error.message || String(error));
+            const page = data || [];
+            rows.push(...page);
+            if (page.length < 1000) break;
+        }
+        if (requestId !== state.countRequestId) return;
+
+        const contenedores = new Map(LANES_FOR_DAILY_COUNT.map(number => [number, new Set()]));
+        const sucursales = new Map(LANES_FOR_DAILY_COUNT.map(number => [number, new Set()]));
+        rows.forEach(row => {
+            const number = claveCarril(row.carril).match(/^CARRIL([1-4])$/)?.[1];
+            const container = String(row.numero_contenedor ?? '').trim().toUpperCase();
+            if (!number) return;
+            if (container) contenedores.get(Number(number)).add(container);
+            sucursalesManifiesto(row).forEach(name => {
+                if (name) sucursales.get(Number(number)).add(name);
+            });
+        });
+        const total = [...contenedores.values()].reduce((sum, items) => sum + items.size, 0);
+        dibujarIndicadoresCarriles(contenedores, sucursales, total, carrilSeleccionado);
+        if (status) status.textContent = total ? '' : 'No hay contenedores cargados para esta fecha.';
     } catch (error) {
-        console.error('No se pudo iniciar la cámara:', error);
-        message.textContent = `No se pudo iniciar la cámara: ${error.message || error}`;
-        await detenerEscaner();
+        if (requestId !== state.countRequestId) return;
+        limpiarIndicadoresCarriles(carrilSeleccionado);
+        if (status) {
+            status.className = 'dl-count-status error';
+            status.textContent = `No se pudieron calcular los conteos diarios: ${error.message || error}`;
+        }
     }
 }
 
-async function detenerEscaner() {
-    if (state.scanFrame) cancelAnimationFrame(state.scanFrame);
-    state.scanFrame = 0;
-    state.stream?.getTracks().forEach(track => track.stop());
-    state.stream = null;
-    const video = $('dl-scanner-video');
-    if (video) video.srcObject = null;
+function filasOrigen(row) {
+    if (Array.isArray(row?.datos_planilla)) return row.datos_planilla;
+    return row?.datos_planilla && typeof row.datos_planilla === 'object'
+        ? [row.datos_planilla]
+        : [];
 }
 
-function mostrarPanel(id) {
-    const panel = $(id);
-    if (panel) panel.hidden = false;
+function sucursalOrigen(source) {
+    const entry = Object.entries(source || {}).find(([header]) =>
+        COLUMNAS_PLANILLA.sucursal.includes(normalizarEncabezado(header.replace(/\s+\(\d+\)$/, '')))
+    );
+    return entry ? String(entry[1] ?? '') : '';
+}
+
+function sucursalesManifiesto(row) {
+    const names = filasOrigen(row).map(sucursalOrigen).map(name => name.trim()).filter(Boolean);
+    return names.length ? [...new Set(names)] : [nombreSucursal(row).trim()].filter(Boolean);
+}
+
+function datosParaSucursal(branch) {
+    const branchName = String(branch ?? '');
+    if (!branchName) return { manifiestos: [], firmas: [], visitas: [] };
+
+    return {
+        manifiestos: state.manifiestos.flatMap(row => {
+            const sourceRows = filasOrigen(row);
+            const exactRows = sourceRows.filter(source => sucursalOrigen(source) === branchName);
+            const matchingRows = exactRows.length
+                ? exactRows
+                : sourceRows.filter(source => coincideSucursal(sucursalOrigen(source), branchName));
+            if (matchingRows.length) {
+                return [{ ...row, sucursal: branchName, datos_planilla: matchingRows }];
+            }
+            const rowBranch = nombreSucursal(row);
+            return rowBranch === branchName || coincideSucursal(rowBranch, branchName) ? [row] : [];
+        }),
+        firmas: state.firmas.filter(row => coincideSucursal(nombreSucursal(row), branchName)),
+        visitas: state.visitas.filter(row => coincideSucursal(nombreSucursal(row), branchName))
+    };
+}
+
+export function obtenerSucursalesConRegistros() {
+    const nombres = new Set();
+    state.manifiestos.forEach(row => {
+        sucursalesManifiesto(row).forEach(name => {
+            if (name) nombres.add(name);
+        });
+    });
+    [...state.firmas, ...state.visitas].forEach(row => {
+        const name = nombreSucursal(row).trim();
+        if (name && ![...nombres].some(existing => coincideSucursal(existing, name))) nombres.add(name);
+    });
+    return [...nombres];
+}
+
+export function obtenerResumenSucursal(branch) {
+    const records = datosParaSucursal(branch);
+    const firma = records.firmas.find(row =>
+        Boolean(urlImagen(row.firma_url ?? row.firma_digital_url)) || row.cerrado !== false
+    );
+    const visitas = [...records.visitas].sort((a, b) =>
+        ordenarTexto(b.hora_llegada || b.hora_salida, a.hora_llegada || a.hora_salida)
+    );
+    const cargo = firma?.receptor_ci_cargo ?? firma?.receptor_cargo_ci ?? '';
+    return {
+        total: records.manifiestos.length,
+        entregados: records.manifiestos.filter(esEntregado).length,
+        visita: visitas[0] || null,
+        tieneFoto: records.visitas.some(row => Boolean(urlImagen(row.foto_fachada_url))),
+        firmado: Boolean(firma),
+        cargo: String(cargo).trim()
+    };
+}
+
+function renderContenedores(rows) {
+    if (!rows.length) return '';
+    return `
+        <section class="dl-readonly-section">
+            <h4>Manifiesto <span>${rows.length}</span></h4>
+            <div class="dl-readonly-container-list">
+                ${[...rows].sort((a, b) => ordenarTexto(a.numero_contenedor, b.numero_contenedor)).map(row => {
+                    const delivered = esEntregado(row);
+                    const number = row.numero_contenedor || row.numero_entrega || 'Sin número';
+                    const details = [
+                        row.numero_entrega ? `Entrega ${escapar(row.numero_entrega)}` : '',
+                        row.despacho ? `Despacho ${escapar(row.despacho)}` : '',
+                        row.metodo_validacion ? `Validación: ${escapar(row.metodo_validacion)}` : ''
+                    ].filter(Boolean).join(' · ');
+                    return `
+                        <article class="dl-readonly-container">
+                            <div class="dl-readonly-container-main">
+                                <strong>${escapar(number)}</strong>
+                                <span class="dl-readonly-badge ${delivered ? 'is-complete' : 'is-pending'}">${escapar(estadoContenedor(row))}</span>
+                                ${row.es_extra ? '<span class="dl-readonly-badge is-extra">Extra</span>' : ''}
+                            </div>
+                            ${details ? `<small>${details}</small>` : ''}
+                            ${row.validado_por ? `<small>Registrado por ${escapar(row.validado_por)}</small>` : ''}
+                            ${renderDatosPlanilla(row)}
+                        </article>
+                    `;
+                }).join('')}
+            </div>
+        </section>
+    `;
+}
+
+function renderDatosPlanilla(row) {
+    const sourceRows = Array.isArray(row.datos_planilla)
+        ? row.datos_planilla
+        : row.datos_planilla && typeof row.datos_planilla === 'object'
+            ? [row.datos_planilla]
+            : [];
+    if (!sourceRows.length) return '';
+
+    return `
+        <details class="dl-plan-source-details">
+            <summary>Datos originales de planilla · ${cantidad(sourceRows.length, 'fila', 'filas')}</summary>
+            ${sourceRows.map((source, index) => `
+                <div class="dl-plan-source-row">
+                    ${sourceRows.length > 1 ? `<strong>Fila importada ${index + 1}</strong>` : ''}
+                    <dl>
+                        ${Object.entries(source).map(([field, value]) => `
+                            <div><dt>${escapar(field)}</dt><dd>${escapar(value)}</dd></div>
+                        `).join('')}
+                    </dl>
+                </div>
+            `).join('')}
+        </details>
+    `;
+}
+
+function renderRecepcionYEvidencia(firmas, visitas) {
+    if (!firmas.length && !visitas.length) return '';
+    return `
+        <section class="dl-readonly-section">
+            <h4>Recepción y evidencia móvil <span>${firmas.length + visitas.length}</span></h4>
+            <div class="dl-evidence-card">
+                ${firmas.length ? `
+                    <div class="dl-evidence-column">
+                        <h5>Firmas de recepción <span>${firmas.length}</span></h5>
+                        <div class="dl-evidence-list">
+                            ${[...firmas].sort((a, b) => ordenarTexto(a.numero_entrega, b.numero_entrega)).map(row => {
+                                const signature = urlImagen(row.firma_url ?? row.firma_digital_url);
+                                const total = Number(row.total_contenedores) || 0;
+                                const delivered = Number(row.contenedores_entregados) || 0;
+                                const role = row.receptor_ci_cargo ?? row.receptor_cargo_ci;
+                                const closedAt = textoFechaHora(row.fecha_hora_cierre ?? row.cerrado_at);
+                                return `
+                                    <div class="dl-evidence-item">
+                                        <div class="dl-evidence-copy">
+                                            <div class="dl-readonly-receipt-heading">
+                                                <strong>${escapar(row.receptor_nombre || 'Recepción registrada')}</strong>
+                                                <span class="dl-readonly-badge ${row.cerrado === false ? 'is-pending' : 'is-complete'}">${row.cerrado === false ? 'Abierta' : 'Cerrada'}</span>
+                                            </div>
+                                            ${role ? `<small>${escapar(role)}</small>` : ''}
+                                            <small>Entrega ${escapar(row.numero_entrega || '—')} · ${delivered} de ${total} contenedores recibidos</small>
+                                            ${closedAt ? `<small>Cierre: ${closedAt}${row.cerrado_por ? ` · ${escapar(row.cerrado_por)}` : ''}</small>` : ''}
+                                        </div>
+                                        ${signature ? `<a class="dl-readonly-image-link" href="${escapar(signature)}" target="_blank" rel="noopener noreferrer"><img src="${escapar(signature)}" alt="Firma registrada desde la aplicación móvil"><span>Ver firma registrada</span></a>` : ''}
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                ` : ''}
+                ${visitas.length ? `
+                    <div class="dl-evidence-column">
+                        <h5>Visitas y fotografías <span>${visitas.length}</span></h5>
+                        <div class="dl-evidence-list">
+                            ${[...visitas].sort((a, b) => ordenarTexto(a.hora_llegada, b.hora_llegada)).map(row => {
+                                const photo = urlImagen(row.foto_fachada_url);
+                                const duration = Number(row.permanencia_segundos);
+                                const minutes = Number.isFinite(duration) && duration > 0 ? `${Math.round(duration / 60)} min en sucursal` : '';
+                                const arrival = fechaHoraVisita(row, row.hora_llegada || row.hora_salida);
+                                const departure = fechaHoraVisita(row, row.hora_salida);
+                                return `
+                                    <div class="dl-evidence-item">
+                                        <div class="dl-evidence-copy">
+                                            <strong>Visita ${arrival}</strong>
+                                            ${departure ? `<small>Salida: ${departure}</small>` : ''}
+                                            ${minutes ? `<small>${minutes}</small>` : ''}
+                                        </div>
+                                        ${photo ? `<a class="dl-readonly-image-link" href="${escapar(photo)}" target="_blank" rel="noopener noreferrer"><img src="${escapar(photo)}" alt="Evidencia de fachada registrada desde la aplicación móvil"><span>Ver evidencia móvil</span></a>` : ''}
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                ` : ''}
+            </div>
+        </section>
+    `;
+}
+
+function renderSeccionVacia(title, text) {
+    return `
+        <section class="dl-readonly-section dl-readonly-section-empty">
+            <h4>${title}</h4>
+            <p>${text}</p>
+        </section>
+    `;
+}
+
+export function renderDetalleSucursal(branch) {
+    const records = datosParaSucursal(branch);
+    return `
+        <div class="dl-suc-detail-grid">
+            ${renderContenedores(records.manifiestos) || renderSeccionVacia('Manifiesto', 'No hay contenedores cargados para esta sucursal.')}
+            ${renderRecepcionYEvidencia(records.firmas, records.visitas) || renderSeccionVacia('Recepción y evidencia', 'No hay firmas, visitas ni fotografías móviles registradas.')}
+        </div>
+    `;
+}
+
+function notificarActualizacion() {
+    document.dispatchEvent(new CustomEvent('dl-manifiestos-actualizados'));
+}
+
+async function cargarRegistros(carril = obtenerCarril(), fecha = obtenerFecha()) {
+    cargarIndicadoresCarriles(fecha, carril);
+    const requestId = ++state.requestId;
+    state.manifiestos = [];
+    state.firmas = [];
+    state.visitas = [];
+    state.errors = {};
+    const routeSummary = $('dl-manifest-route-summary');
+    if (routeSummary) {
+        routeSummary.textContent = carril && fecha
+            ? `${carril} · ${fecha}`
+            : 'Selecciona un carril y una fecha para consultar los registros.';
+    }
+
+    if (!carril || !fecha) {
+        mensaje('Selecciona un carril y una fecha para consultar los registros.', 'error');
+        notificarActualizacion();
+        return true;
+    }
+    if (!supabaseClient) {
+        mensaje('No se pudo consultar la base de datos: Supabase no está disponible.', 'error');
+        notificarActualizacion();
+        return true;
+    }
+
+    mensaje('Consultando información de la aplicación móvil…');
+    try {
+        const [manifiestos, firmas, visitas] = await Promise.all([
+            consultaTabla(TABLE_MANIFIESTOS, carril, fecha),
+            consultaTabla(TABLE_FIRMAS, carril, fecha),
+            consultaTabla(TABLE_VISITAS, carril, fecha)
+        ]);
+        if (requestId !== state.requestId) return false;
+
+        state.manifiestos = manifiestos.data || [];
+        state.firmas = firmas.data || [];
+        state.visitas = visitas.data || [];
+        state.errors = {
+            [TABLE_MANIFIESTOS]: manifiestos.error,
+            [TABLE_FIRMAS]: firmas.error,
+            [TABLE_VISITAS]: visitas.error
+        };
+        const failures = Object.entries(state.errors)
+            .filter(([, error]) => error)
+            .map(([table, error]) => `${table}: ${error.message || error}`);
+        mensaje(
+            failures.length
+                ? `Algunos datos no están disponibles. ${failures.join(' · ')}`
+                : `Consulta completada: ${cantidad(state.manifiestos.length, 'contenedor', 'contenedores')}, ${cantidad(state.firmas.length, 'recepción', 'recepciones')} y ${cantidad(state.visitas.length, 'visita móvil', 'visitas móviles')}.`,
+            failures.length ? 'error' : 'success'
+        );
+        notificarActualizacion();
+        return true;
+    } catch (error) {
+        if (requestId !== state.requestId) return false;
+        console.error('Error consultando los registros móviles de distribución local:', error);
+        mensaje(`No se pudieron consultar los registros: ${error.message || error}`, 'error');
+        notificarActualizacion();
+        return true;
+    }
+}
+
+export function cargarManifiestosRuta(carril, fecha) {
+    return cargarRegistros(carril, fecha);
+}
+
+export async function cargarHistorialVisitas(carril, fecha) {
+    if (!carril || !fecha) throw new Error('Selecciona un carril y una fecha para consultar el historial.');
+    if (!supabaseClient) throw new Error('Supabase no está disponible para consultar el historial móvil.');
+
+    const variantes = variantesCarril(carril);
+    const [visitas, firmas, manifiestos] = await Promise.all([
+        consultaTabla(TABLE_VISITAS, carril, fecha).order('id', { ascending: true }),
+        consultaTabla(TABLE_FIRMAS, carril, fecha),
+        supabaseClient.from(TABLE_MANIFIESTOS).select('sucursal').in('carril', variantes).eq('fecha', fecha)
+    ]);
+    const errores = [
+        [TABLE_VISITAS, visitas.error],
+        [TABLE_FIRMAS, firmas.error],
+        [TABLE_MANIFIESTOS, manifiestos.error]
+    ].filter(([, error]) => error);
+
+    if (errores.length) {
+        throw new Error(`No se pudo consultar el historial móvil: ${errores.map(([table, error]) => `${table}: ${error.message || error}`).join(' · ')}`);
+    }
+
+    const sucursales = [...new Set((manifiestos.data || [])
+        .map(row => String(row.sucursal || '').trim())
+        .filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' }));
+
+    return {
+        visitas: visitas.data || [],
+        firmas: firmas.data || [],
+        sucursales
+    };
 }
 
 export async function inicializarManifiestos() {
     if (state.initialized) return;
     state.initialized = true;
-    $('dl-manifest-date').value = hoy();
-    $('dl-checklist-date').value = hoy();
-    $('dl-btn-manifest-admin').style.display = esUsuarioAdmin() ? '' : 'none';
 
-    $('dl-manifest-file').addEventListener('change', event => importarArchivo(event.target.files?.[0]));
-    $('dl-manifest-date').addEventListener('change', event => {
-        state.rows = state.rows.map(row => ({ ...row, fecha: event.target.value || hoy() }));
-        renderPreview(state.rows);
-    });
-    $('dl-manifest-publish').addEventListener('click', publicarManifiesto);
-    $('dl-btn-manifest-admin').addEventListener('click', async () => {
-        if (!esUsuarioAdmin()) return;
-        mostrarPanel('dl-manifest-admin-panel');
-        await cargarResumenManifiestos();
-    });
-    $('dl-btn-checklist').addEventListener('click', async () => {
-        mostrarPanel('dl-manifest-checklist-panel');
-        await cargarChecklist();
-    });
-    $('dl-checklist-date').addEventListener('change', cargarChecklist);
-    $('dl-select-carril').addEventListener('change', () => {
-        if (!$('dl-manifest-checklist-panel').hidden) cargarChecklist();
-    });
-    $('dl-checklist-branch').addEventListener('change', renderChecklist);
-    $('dl-checklist-search').addEventListener('input', renderChecklist);
-    $('dl-checklist-items').addEventListener('click', event => {
-        const button = event.target.closest('[data-manifest-action="toggle-status"]');
-        if (button) cambiarEstado(button);
-    });
-    $('dl-manifest-admin-panel').addEventListener('click', event => {
-        const button = event.target.closest('[data-manifest-action]');
-        const action = button?.dataset.manifestAction;
-        if (action === 'close-admin') $('dl-manifest-admin-panel').hidden = true;
-        if (action === 'refresh-admin') cargarResumenManifiestos();
-        if (action === 'delete-manifest') eliminarManifiesto(button.dataset.date);
-    });
-    $('dl-manifest-checklist-panel').addEventListener('click', event => {
-        const action = event.target.closest('[data-manifest-action]')?.dataset.manifestAction;
-        if (action === 'close-checklist') {
-            $('dl-manifest-checklist-panel').hidden = true;
-            detenerEscaner();
+    const admin = esUsuarioAdmin();
+    $('dl-manifest-import').hidden = !admin;
+    $('dl-btn-upload-manifest').hidden = !admin;
+    actualizarContextoCarga();
+
+    $('dl-btn-upload-manifest')?.addEventListener('click', () => {
+        const panel = $('dl-manifest-panel');
+        panel.hidden = !panel.hidden;
+        $('dl-btn-upload-manifest').setAttribute('aria-expanded', String(!panel.hidden));
+        actualizarContextoCarga();
+        if (!panel.hidden) {
+            cargarRegistros();
+            cargarPlanillas();
         }
-        if (action === 'refresh-checklist') cargarChecklist();
-        if (action === 'scan') iniciarEscaner();
-        if (action === 'stop-scan') detenerEscaner();
-        if (action === 'add-extra') agregarContenedorExtra();
-        if (action === 'clear-signature') limpiarFirma();
-        if (action === 'save-signature') guardarFirma();
     });
+
+    $('dl-manifest-file')?.addEventListener('change', event => {
+        prepararPlanilla(event.target.files?.[0]);
+    });
+    $('dl-manifest-upload')?.addEventListener('click', publicarPlanilla);
+
+    $('dl-manifest-panel')?.addEventListener('click', event => {
+        const target = event.target instanceof Element ? event.target : null;
+        const deleteDate = target?.closest('[data-manifest-delete-date]')?.dataset.manifestDeleteDate;
+        const action = target?.closest('[data-manifest-action]')?.dataset.manifestAction;
+        if (deleteDate) {
+            eliminarPlanilla(deleteDate);
+            return;
+        }
+        if (action === 'close') {
+            $('dl-manifest-panel').hidden = true;
+            $('dl-btn-upload-manifest')?.setAttribute('aria-expanded', 'false');
+        } else if (action === 'refresh') {
+            Promise.all([cargarRegistros(), cargarPlanillas()]);
+        } else if (action === 'refresh-plans') {
+            cargarPlanillas();
+        }
+    });
+
+    $('dl-select-carril')?.addEventListener('change', actualizarContextoCarga);
+    $('dl-fecha')?.addEventListener('change', actualizarContextoCarga);
+
+    document.addEventListener('click', event => {
+        const target = event.target instanceof Element ? event.target : null;
+        const number = target?.closest('[data-dl-count-lane]')?.dataset.dlCountLane;
+        if (!number) return;
+        const select = $('dl-select-carril');
+        const option = Array.from(select?.options || []).find(item => claveCarril(item.value) === `CARRIL${number}`);
+        if (!select || !option || select.disabled) return;
+        select.value = option.value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    state.planillasRealtimeChannel = supabaseClient?.channel('manifiestos-web-sync')
+        .on('postgres_changes', {
+            event: '*',
+            schema: 'public',
+            table: TABLE_MANIFIESTOS
+        }, () => {
+            clearTimeout(state.planillasRefreshTimer);
+            state.planillasRefreshTimer = setTimeout(() => {
+                cargarIndicadoresCarriles(obtenerFecha(), obtenerCarril());
+                if ($('dl-manifest-panel') && !$('dl-manifest-panel').hidden) {
+                    Promise.all([cargarPlanillas(), cargarRegistros()]);
+                }
+            }, 500);
+        })
+        .subscribe((status, error) => {
+            if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+                console.warn('Sincronización en tiempo real no disponible; puedes actualizar manualmente.', error);
+            }
+        });
 }
 
 export async function abrirManifiestos() {
-    if (!state.initialized || $('dl-manifest-checklist-panel')?.hidden) return;
-    await cargarChecklist();
+    if (!state.initialized || $('dl-manifest-panel')?.hidden) return;
+    await cargarRegistros();
 }

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chavez-guias-v56-gps-unico-monitor';
+const CACHE_NAME = 'chavez-guias-v62-progreso-sucursales-por-fecha-carril';
 const urlsToCache = [
   './',
   './index.html',
@@ -24,6 +24,7 @@ const urlsToCache = [
   './scripts/dashboard.js',
   './scripts/gps-tracking.js',
   './scripts/distribucion-local.js',
+  './scripts/manifiestos.js',
   './scripts/distribucion-local-monitor.js',
   './scripts/dl-mapa.js',
   './logo chavez 3.png',

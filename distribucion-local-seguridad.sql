@@ -91,7 +91,15 @@ as $$
         join public.permisos_carriles_usuarios u
           on u.carril = a.carril
          and lower(u.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
-        where a.carril = p_carril
+        where (
+            (
+              regexp_replace(upper(trim(a.carril)), '^(CARRIL|PUERTA|C)[[:space:]]*', '') ~ '^[0-9]+$'
+              and regexp_replace(upper(trim(a.carril)), '^(CARRIL|PUERTA|C)[[:space:]]*', '')
+                = regexp_replace(upper(trim(p_carril)), '^(CARRIL|PUERTA|C)[[:space:]]*', '')
+            )
+            or regexp_replace(lower(a.carril), '[^a-z0-9]', '', 'g')
+              = regexp_replace(lower(p_carril), '[^a-z0-9]', '', 'g')
+          )
           and lower(trim(pt.dominio_autorizado))
             = lower(split_part(coalesce(auth.jwt() ->> 'email', ''), '@', 2))
       )

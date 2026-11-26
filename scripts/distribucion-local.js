@@ -1,6 +1,7 @@
 import { appState, esUsuarioAdmin, esUsuarioDistribucionLocal, esUsuarioDistribucionRegional, esUsuarioTransportista, getDominioUsuario, EMPRESA_POR_DOMINIO_LOCAL, resetInactivityTimer, supabaseClient } from './app-state.js';
 import { getTransporteNameByEmail } from './transports.js';
 import { calcularRumbo, colocarCamion, crearCapaTiles, crearIconoSucursal, crearRastro } from './dl-mapa.js';
+import { cargarManifiestosRuta, coincideSucursal, obtenerResumenSucursal, obtenerSucursalesConRegistros, renderDetalleSucursal } from './manifiestos.js';
 
 // =========================================================================
 // DISTRIBUCIÓN LOCAL: carriles, sucursales y rastreo GPS de la ruta diaria
@@ -61,7 +62,8 @@ const dl = {
     vistaAjustada: false,
     editandoId: null,
     seleccionandoEnMapa: false,
-    marcadorSeleccion: null
+    marcadorSeleccion: null,
+    sucursalesExpandidas: new Set()
 };
 
 // ---------- Utilidades ----------
@@ -624,6 +626,7 @@ function seleccionarCarril(carril, ajustarVista = false) {
         dl.markerCamion = null;
     }
 
+    cargarManifiestosRuta(dl.carril, dl.fecha);
     renderMarcadoresSucursales(ajustarVista);
     renderRastroYCamion();
     renderListaSucursales();
@@ -669,7 +672,10 @@ function renderTelemetria() {
     const historico = !esHoy();
     const pos = historico ? null : dl.ultimaPos[carril];
     const activos = sucursalesDelCarril(carril).filter(s => normalizar(s.estado) === 'activo');
-    const visitadas = activos.filter(s => visitadasActuales().has(s.id)).length;
+    const visitadasGps = visitadasActuales();
+    const visitadas = activos.filter(s =>
+        visitadasGps.has(s.id) || Boolean(obtenerResumenSucursal(s.nombre).visita)
+    ).length;
     const enVivo = !historico && carrilEnVivo(carril);
     const empresa = dl.asignaciones[carril]?.empresa_transporte;
 
@@ -698,54 +704,151 @@ function renderTelemetria() {
     set('dl-bar-empresa', empresa || 'SIN ASIGNAR');
 }
 
+function renderResumenTarjetaSucursal(summary) {
+    const progreso = summary.total ? Math.round((summary.entregados / summary.total) * 100) : 0;
+    return `
+        <div class="dl-suc-card-summary">
+            <span class="dl-suc-summary-chip ${summary.total && summary.entregados === summary.total ? 'is-complete' : ''}">📦 ${summary.entregados}/${summary.total} contenedores</span>
+            <span class="dl-suc-summary-chip ${summary.tieneFoto ? 'is-complete' : ''}">${summary.tieneFoto ? '📷 Foto registrada' : '📷 Sin foto'}</span>
+            <span class="dl-suc-summary-chip ${summary.firmado ? 'is-complete' : ''}">${summary.firmado ? `✍ Firmado${summary.cargo ? ` (${esc(summary.cargo)})` : ''}` : '✍ Sin firma'}</span>
+            <span class="dl-suc-progress" aria-label="${progreso}% de contenedores entregados"><span style="width: ${progreso}%"></span></span>
+        </div>
+    `;
+}
+
+function renderSucursalMovilSinPunto(nombre) {
+    const summary = obtenerResumenSucursal(nombre);
+    const id = `movil-${Array.from(nombre, character => character.codePointAt(0).toString(16)).join('-') || 'sin-nombre'}`;
+    const expandida = dl.sucursalesExpandidas.has(id);
+    const fechaVisita = summary.visita ? formatearFechaVisita(summary.visita) : '';
+    const estado = summary.visita
+        ? `✅ COMPLETADA${fechaVisita ? ` · ${esc(fechaVisita)}` : ''}`
+        : '📱 Datos móviles · sin visita registrada';
+    return `
+        <article class="dl-suc-card dl-suc-card-mobile-only ${summary.visita ? 'is-visited' : ''}">
+            <div class="dl-suc-card-heading">
+                <button type="button" class="dl-suc-card-toggle" data-dl-action="expand-sucursal" data-id="${id}" aria-controls="dl-suc-detail-${id}" aria-expanded="${expandida}" title="Ver detalle de ${esc(nombre)}">
+                    <span class="dl-suc-num" aria-hidden="true">📋</span>
+                    <span class="dl-suc-card-main">
+                        <strong>${esc(nombre)}</strong>
+                        <small class="dl-suc-visit-status">${estado}</small>
+                        <span class="dl-suc-card-meta">Sin punto GPS configurado en este carril</span>
+                    </span>
+                    <span class="dl-suc-card-chevron" aria-hidden="true">${expandida ? '▲' : '▼'}</span>
+                </button>
+            </div>
+            ${renderResumenTarjetaSucursal(summary)}
+            <div class="dl-suc-card-detail" id="dl-suc-detail-${id}" ${expandida ? '' : 'hidden'}>
+                ${renderDetalleSucursal(nombre)}
+            </div>
+        </article>
+    `;
+}
+
 function renderListaSucursales() {
     const cont = $('dl-lista-sucursales');
     if (!cont) return;
-    const lista = sucursalesDelCarril(dl.carril);
+    const query = normalizar($('dl-suc-buscar')?.value);
+    const sucursalesCarril = sucursalesDelCarril(dl.carril);
+    const sucursalesDelDia = obtenerSucursalesConRegistros();
+    const sucursalesUsadas = new Set();
+    const registrosDia = sucursalesDelDia.map((nombre, index) => {
+        const sucursal = sucursalesCarril.find(item =>
+            !sucursalesUsadas.has(String(item.id)) && coincideSucursal(item.nombre, nombre)
+        );
+        if (sucursal) sucursalesUsadas.add(String(sucursal.id));
+        return { nombre, sucursal, index };
+    }).sort((a, b) => {
+        if (a.sucursal && b.sucursal) return sucursalesCarril.indexOf(a.sucursal) - sucursalesCarril.indexOf(b.sucursal);
+        if (a.sucursal) return -1;
+        if (b.sucursal) return 1;
+        return a.index - b.index;
+    });
+    const listaCompleta = registrosDia.filter(item => item.sucursal).map(item => item.sucursal);
+    const indicesRuta = new Map(listaCompleta.map((s, index) => [String(s.id), index]));
+    const lista = registrosDia.filter(item => !query
+        || normalizar(item.nombre).includes(query)
+        || normalizar(item.sucursal?.nombre).includes(query));
+    const nombresMovilesExtra = lista.filter(item => !item.sucursal).map(item => item.nombre);
     const visitadas = visitadasActuales();
     const pos = esHoy() ? dl.ultimaPos[dl.carril] : null;
     const gestor = esGestor();
 
-    if (lista.length === 0) {
-        cont.innerHTML = '<p style="color: var(--text-muted); font-size: 13px;">Este carril no tiene sucursales registradas.</p>';
+    if (lista.length === 0 && nombresMovilesExtra.length === 0) {
+        cont.innerHTML = `<div class="dl-readonly-empty"><span aria-hidden="true">📍</span><strong>${query ? 'No hay sucursales que coincidan' : 'No hay sucursales con datos para este carril y fecha'}</strong></div>`;
         return;
     }
 
-    let anterior = CENTRO_DISTRIBUCION;
-    cont.innerHTML = `
-        <div class="dl-suc-row">
+    cont.innerHTML = (lista.some(item => item.sucursal) ? `
+        <div class="dl-suc-origin">
             <div class="dl-suc-num">🏭</div>
             <div class="dl-suc-info"><strong>CEDIS · Centro de Distribución</strong><small>Punto de partida de la ruta</small></div>
-        </div>` + lista.map((s, i) => {
+        </div>` : '') + lista.filter(item => item.sucursal).map(({ sucursal: s, nombre }) => {
+        const indiceRuta = indicesRuta.get(String(s.id)) ?? 0;
+        const anterior = [...listaCompleta.slice(0, indiceRuta)].reverse()
+            .find(branch => normalizar(branch.estado) === 'activo');
+        const puntoAnterior = anterior
+            ? [Number(anterior.latitud), Number(anterior.longitud)]
+            : CENTRO_DISTRIBUCION;
         const inactiva = normalizar(s.estado) !== 'activo';
-        const visitada = visitadas.has(s.id);
+        const summary = obtenerResumenSucursal(nombre);
+        const visitaMovil = summary.visita;
+        const visitadaGps = visitadas.has(s.id);
+        const visitada = visitadaGps || Boolean(visitaMovil);
+        const expandida = dl.sucursalesExpandidas.has(String(s.id));
+        const fechaVisita = visitaMovil ? formatearFechaVisita(visitaMovil) : '';
         const distancia = pos?.lat != null && !inactiva
             ? formatearDistancia(distanciaMetros(pos.lat, pos.lng, Number(s.latitud), Number(s.longitud)))
             : '';
         let tramo = '';
         if (!inactiva) {
             const punto = [Number(s.latitud), Number(s.longitud)];
-            tramo = ` · ↳ ${formatearDistancia(distanciaMetros(anterior[0], anterior[1], punto[0], punto[1]))} desde el punto anterior`;
-            anterior = punto;
+            tramo = ` · ↳ ${formatearDistancia(distanciaMetros(puntoAnterior[0], puntoAnterior[1], punto[0], punto[1]))} desde el punto anterior`;
         }
-        const estadoIcono = inactiva ? '⛔' : visitada ? '✅' : '⏳';
+        const estadoVisita = inactiva
+            ? '⛔ Inactiva'
+            : visitaMovil
+                ? `✅ COMPLETADA${fechaVisita ? ` · ${esc(fechaVisita)}` : ''}`
+                : visitadaGps ? '✅ COMPLETADA · visita GPS' : '⏳ Pendiente de visita';
         return `
-            <div class="dl-suc-row ${inactiva ? 'inactiva' : ''}">
-                <div class="dl-suc-num">${i + 1}</div>
-                <div class="dl-suc-info" data-dl-action="enfocar" data-id="${s.id}" title="Ver en el mapa">
-                    <strong>${esc(s.nombre)}</strong>
-                    <small>${estadoIcono} ${inactiva ? 'Inactiva' : visitada ? 'Visitada' : 'Pendiente'}${distancia ? ` · 📏 ${distancia} de tu camión` : ''}${tramo}</small>
+            <article class="dl-suc-card ${inactiva ? 'inactiva' : ''} ${visitada ? 'is-visited' : ''}">
+                <div class="dl-suc-card-heading">
+                    <button type="button" class="dl-suc-card-toggle" data-dl-action="expand-sucursal" data-id="${s.id}" aria-controls="dl-suc-detail-${s.id}" aria-expanded="${expandida}" title="Ver detalle de ${esc(nombre)}">
+                        <span class="dl-suc-num">${indiceRuta + 1}</span>
+                        <span class="dl-suc-card-main">
+                            <strong>${esc(nombre)}</strong>
+                            <small class="dl-suc-visit-status">${estadoVisita}</small>
+                            <span class="dl-suc-card-meta">${distancia ? `📏 ${distancia} de tu camión` : ''}${distancia && tramo ? ' · ' : ''}${tramo.replace(/^ · /, '')}</span>
+                        </span>
+                        <span class="dl-suc-card-chevron" aria-hidden="true">${expandida ? '▲' : '▼'}</span>
+                    </button>
+                    <div class="dl-suc-actions">
+                        <button type="button" class="btn btn-volver btn-sm" data-dl-action="enfocar" data-id="${s.id}" title="Ver en el mapa">🗺️</button>
+                        ${gestor ? `
+                            <button type="button" class="btn btn-volver btn-sm" data-dl-action="subir" data-id="${s.id}" title="Subir en el orden" ${indiceRuta === 0 ? 'disabled' : ''}>⬆️</button>
+                            <button type="button" class="btn btn-volver btn-sm" data-dl-action="bajar" data-id="${s.id}" title="Bajar en el orden" ${indiceRuta === listaCompleta.length - 1 ? 'disabled' : ''}>⬇️</button>
+                            <button type="button" class="btn btn-volver btn-sm" data-dl-action="editar" data-id="${s.id}" title="Editar">✏️</button>
+                            <button type="button" class="btn btn-volver btn-sm" data-dl-action="alternar-estado" data-id="${s.id}" title="${inactiva ? 'Activar' : 'Desactivar'}">${inactiva ? '▶️' : '⏸️'}</button>
+                            <button type="button" class="btn btn-danger btn-sm" data-dl-action="eliminar" data-id="${s.id}" title="Eliminar">🗑️</button>
+                        ` : ''}
+                    </div>
                 </div>
-                ${gestor ? `<div class="dl-suc-actions">
-                    <button type="button" class="btn btn-volver btn-sm" data-dl-action="subir" data-id="${s.id}" title="Subir en el orden" ${i === 0 ? 'disabled' : ''}>⬆️</button>
-                    <button type="button" class="btn btn-volver btn-sm" data-dl-action="bajar" data-id="${s.id}" title="Bajar en el orden" ${i === lista.length - 1 ? 'disabled' : ''}>⬇️</button>
-                    <button type="button" class="btn btn-volver btn-sm" data-dl-action="editar" data-id="${s.id}" title="Editar">✏️</button>
-                    <button type="button" class="btn btn-volver btn-sm" data-dl-action="alternar-estado" data-id="${s.id}" title="${inactiva ? 'Activar' : 'Desactivar'}">${inactiva ? '▶️' : '⏸️'}</button>
-                    <button type="button" class="btn btn-danger btn-sm" data-dl-action="eliminar" data-id="${s.id}" title="Eliminar">🗑️</button>
-                </div>` : ''}
+                ${renderResumenTarjetaSucursal(summary)}
+                <div class="dl-suc-card-detail" id="dl-suc-detail-${s.id}" ${expandida ? '' : 'hidden'}>
+                    ${renderDetalleSucursal(nombre)}
                 </div>
-            </div>`;
-    }).join('');
+            </article>
+            `;
+    }).join('') + nombresMovilesExtra.map(renderSucursalMovilSinPunto).join('');
+}
+
+function formatearFechaVisita(visita) {
+    const value = String(visita.hora_llegada || visita.hora_salida || '');
+    const dateTime = visita.fecha && /^\d{1,2}:\d{2}/.test(value) ? `${visita.fecha}T${value}` : value;
+    const date = new Date(dateTime);
+    return Number.isNaN(date.getTime())
+        ? esc(dateTime)
+        : new Intl.DateTimeFormat('es-BO', { dateStyle: 'short', timeStyle: 'short' }).format(date);
 }
 
 function opcionesEmpresa(seleccionada) {
@@ -1276,6 +1379,13 @@ document.addEventListener('click', event => {
         case 'ordenar-cercania': ordenarCarrilPorCercania(); break;
         case 'bajar': moverSucursal(id, 1); break;
         case 'enfocar': enfocarSucursal(id); break;
+        case 'expand-sucursal': {
+            const key = el.dataset.id;
+            if (dl.sucursalesExpandidas.has(key)) dl.sucursalesExpandidas.delete(key);
+            else dl.sucursalesExpandidas.add(key);
+            renderListaSucursales();
+            break;
+        }
         case 'guardar-sucursal': guardarSucursal(); break;
         case 'cancelar-sucursal': ocultarFormulario(); break;
         case 'elegir-en-mapa': alternarSeleccionEnMapa(); break;
@@ -1299,9 +1409,15 @@ document.addEventListener('change', event => {
 
 document.addEventListener('input', event => {
     if (event.target.id === 'dl-permiso-buscar') return renderPanelPermisos();
+    if (event.target.id === 'dl-suc-buscar') return renderListaSucursales();
     if (event.target.id !== 'dl-suc-enlace') return;
     const coords = parsearCoordenadas(event.target.value);
     if (coords) asignarCoordenadasFormulario(coords[0], coords[1]);
+});
+
+document.addEventListener('dl-manifiestos-actualizados', () => {
+    renderListaSucursales();
+    renderTelemetria();
 });
 
 window.addEventListener('beforeunload', () => {
