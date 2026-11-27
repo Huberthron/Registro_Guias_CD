@@ -91,6 +91,25 @@ export function colocarCamion(mapa, marcador, { lat, lng, enVivo, etiqueta, rumb
         const rotor = marcador.getElement()?.querySelector('.topdown-truck-rotator');
         if (rotor) rotor.style.transform = `rotate(${Math.round(rumbo)}deg)`;
     }
+    if (marcador._animacionGps) cancelAnimationFrame(marcador._animacionGps);
+    const inicio = marcador.getLatLng();
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        marcador.setLatLng([lat, lng]);
+        return marcador;
+    }
+    const comienzo = performance.now();
+    const duracion = 900;
+    const mover = ahora => {
+        const avance = Math.min(1, (ahora - comienzo) / duracion);
+        const suave = 1 - (1 - avance) ** 3;
+        marcador.setLatLng([
+            inicio.lat + (lat - inicio.lat) * suave,
+            inicio.lng + (lng - inicio.lng) * suave
+        ]);
+        if (avance < 1) marcador._animacionGps = requestAnimationFrame(mover);
+        else marcador._animacionGps = null;
+    };
+    marcador._animacionGps = requestAnimationFrame(mover);
     return marcador;
 }
 

@@ -51,20 +51,23 @@ function claveFilaPlanilla(row) {
 }
 
 function fechaLocalActual() {
-    return new Date().toLocaleDateString('en-CA');
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
 function bloqueoPlanilla(plan) {
     const hoy = fechaLocalActual();
     const fechaCarga = plan.fecha_carga ? Date.parse(plan.fecha_carga) : Date.now();
     const fechaPasada = plan.fecha < hoy;
+    const fechaFutura = plan.fecha > hoy;
     const horas = Number.isFinite(fechaCarga)
         ? Math.max(0, (Date.now() - fechaCarga) / 3600000)
         : 0;
     return {
-        bloqueada: fechaPasada || horas >= 4,
+        bloqueada: fechaPasada || fechaFutura || horas >= 4,
         horasRestantes: Math.max(0, 4 - horas),
-        fechaPasada
+        fechaPasada,
+        fechaFutura
     };
 }
 
@@ -186,16 +189,34 @@ const COLUMNAS_PLANILLA = {
     entrega: ['ID ENTREGA', 'ID DE ENTREGA', 'ENTREGA', 'NUM ENTREGA', 'NUMERO ENTREGA', 'NUMERO DE ENTREGA', 'NRO ENTREGA', 'NRO DE ENTREGA', 'NO ENTREGA', 'NO DE ENTREGA', 'N ENTREGA', 'N DE ENTREGA', 'ORDEN DE ENTREGA', 'NUMERO GUIA', 'NUMERO DE GUIA', 'NRO GUIA', 'GUIA'],
     despacho: ['DESPACHO', 'DETALLE', 'DETALLE MATERIAL', 'MATERIAL', 'PRODUCTO', 'OBSERVACION', 'OBSERVACIONES'],
     carril: ['CARRIL', 'CARRIL DE DISTRIBUCION', 'RUTA', 'PUERTA'],
-    fecha: ['FECHA', 'FECHA DE ENTREGA', 'FECHA DE DESPACHO']
+    fecha: ['FECHA', 'FECHA DE ENTREGA', 'FECHA DE DESPACHO', 'FECHA DE DISTRIBUCION']
 };
 
 function indiceColumna(headers, aliases) {
     return headers.findIndex(header => aliases.includes(normalizarEncabezado(header)));
 }
 
-function fechaPlanillaISO(value) {
+function fechaPlanillaISO(value, date1904 = false) {
+    if (value instanceof Date) {
+        if (Number.isNaN(value.getTime())) return null;
+        return `${String(value.getUTCFullYear()).padStart(4, '0')}-${String(value.getUTCMonth() + 1).padStart(2, '0')}-${String(value.getUTCDate()).padStart(2, '0')}`;
+    }
+
     const raw = String(value ?? '').trim();
     if (!raw) return '';
+
+    const serial = typeof value === 'number'
+        ? value
+        : /^\d+(?:\.\d+)?$/.test(raw) ? Number(raw) : null;
+    if (serial != null) {
+        if (!Number.isFinite(serial) || serial < (date1904 ? 0 : 1)) return null;
+        const wholeDays = Math.floor(serial);
+        if (!date1904 && wholeDays === 60) return null;
+        const epoch = date1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 30);
+        const date = new Date(epoch + wholeDays * 86400000);
+        if (Number.isNaN(date.getTime()) || date.getUTCFullYear() > 9999) return null;
+        return `${String(date.getUTCFullYear()).padStart(4, '0')}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
+    }
 
     let year;
     let month;
@@ -221,6 +242,12 @@ function fechaPlanillaISO(value) {
     return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
+function validarFechaDeCarga(fecha) {
+    const hoy = fechaLocalActual();
+    if (fecha < hoy) throw new Error(`Carga rechazada: La columna Fecha del archivo (${fecha}) debe corresponder al día actual (${hoy}). No se permiten fechas pasadas.`);
+    if (fecha > hoy) throw new Error(`Carga rechazada: La columna Fecha del archivo (${fecha}) debe corresponder al día actual (${hoy}). No se permiten fechas futuras.`);
+}
+
 function textoCeldaPlanilla(worksheet, xlsx, rowIndex, columnIndex) {
     const cell = worksheet[xlsx.utils.encode_cell({ r: rowIndex, c: columnIndex })];
     if (!cell || cell.v == null) return '';
@@ -238,6 +265,11 @@ function textoCeldaPlanilla(worksheet, xlsx, rowIndex, columnIndex) {
         return String(cell.w || cell.v.toISOString());
     }
     return String(cell.v).replace(/^(-?\d+)\.0+$/, '$1');
+}
+
+function valorCeldaPlanilla(worksheet, xlsx, rowIndex, columnIndex) {
+    const cell = worksheet[xlsx.utils.encode_cell({ r: rowIndex, c: columnIndex })];
+    return cell?.v ?? '';
 }
 
 async function leerPlanilla(file, context) {
@@ -285,6 +317,10 @@ async function leerPlanilla(file, context) {
     const columns = Object.fromEntries(
         Object.entries(COLUMNAS_PLANILLA).map(([name, aliases]) => [name, indiceColumna(headers, aliases)])
     );
+    if (columns.fecha < 0) {
+        throw new Error(`Carga rechazada: El archivo no contiene la columna obligatoria "Fecha". Debe corresponder al día actual (${fechaLocalActual()}).`);
+    }
+    const date1904 = Boolean(workbook.Workbook?.WBProps?.date1904);
     const headerKeys = sourceHeaders.map((header, index) => {
         const base = header || `Columna ${index + 1}`;
         const occurrences = sourceHeaders.slice(0, index + 1).filter(value => value === header).length;
@@ -302,17 +338,19 @@ async function leerPlanilla(file, context) {
         const rawContainer = readCell(values, columns.contenedor);
         const rawSucursal = readCell(values, columns.sucursal);
         const rawCarril = readCell(values, columns.carril) || context.carril;
-        const rawFecha = readCell(values, columns.fecha);
-        const fecha = rawFecha ? fechaPlanillaISO(rawFecha) : context.fecha;
+        const rawFecha = valorCeldaPlanilla(worksheet, xlsx, matrixIndex, columns.fecha);
+        const fecha = rawFecha === '' ? '' : fechaPlanillaISO(rawFecha, date1904);
         if (!fecha) {
-            throw new Error(`Fila ${rowNumber}: no pude convertir la Fecha "${rawFecha}" a una fecha válida.`);
+            throw new Error(`Carga rechazada (Fila ${rowNumber}): la columna Fecha está vacía o tiene un formato inválido. Debe corresponder al día actual (${fechaLocalActual()}).`);
         }
+        validarFechaDeCarga(fecha);
 
         const carril = carrilCanonico(rawCarril);
         if (!carril) {
             throw new Error(`Fila ${rowNumber}: falta Puerta/Carril en el archivo y no hay un carril seleccionado para usar como respaldo.`);
         }
 
+        source[headerKeys[columns.fecha]] = fecha;
         rows.push({
             sucursal: rawSucursal || `SUCURSAL SIN NOMBRE (FILA ${rowNumber})`,
             numero_entrega: readCell(values, columns.entrega),
@@ -329,9 +367,13 @@ async function leerPlanilla(file, context) {
 }
 
 async function prepararPlanilla(file) {
-    if (!file) return;
+    if (!file) {
+        limpiarPlanilla();
+        estadoCarga('');
+        return;
+    }
     const requestId = ++state.fileRequestId;
-    const context = { carril: obtenerCarril(), fecha: obtenerFecha() };
+    const context = { carril: obtenerCarril() };
     state.uploadRows = null;
     state.uploadFileName = '';
     $('dl-manifest-upload').disabled = true;
@@ -343,6 +385,16 @@ async function prepararPlanilla(file) {
         if (requestId !== state.fileRequestId) return;
         state.uploadRows = rows;
         state.uploadFileName = file.name;
+
+        // Sincronización automática de FECHA DE DISTRIBUCIÓN con la fecha validada del archivo
+        if (rows.length && rows[0].fecha) {
+            const fechaInput = $('dl-fecha');
+            if (fechaInput) {
+                fechaInput.value = rows[0].fecha;
+                actualizarContextoCarga();
+            }
+        }
+
         renderVistaPrevia(rows, file.name);
         $('dl-manifest-upload').disabled = false;
         estadoCarga('Planilla validada. Revisa el resumen y publícala cuando estés listo.', 'success');
@@ -356,6 +408,10 @@ async function prepararPlanilla(file) {
 
 function errorPublicacion(error) {
     const message = String(error?.message || error || '');
+    if (message === 'Esa planilla ya se subió y pertenece a una fecha anterior'
+        || message === 'Aún no se puede subir una planilla de fechas futuras') {
+        return message;
+    }
     if (error?.code === '42P10' || /no unique or exclusion constraint matching/i.test(message)) {
         return 'La planilla pasó la validación, pero Supabase no puede actualizarla porque falta el índice único (carril, fecha, numero_contenedor). Verifica que distribucion-local-manifiestos.sql se haya aplicado correctamente.';
     }
@@ -391,19 +447,23 @@ function alinearFiltrosConPlanilla(rows) {
 function renderPlanillas() {
     const target = $('dl-manifest-planillas');
     if (!target) return;
-    if (!state.planillas.length) {
-        target.innerHTML = '<p class="dl-manifest-planilla-empty">No hay planillas guardadas en Supabase.</p>';
+    const filtroFecha = $('dl-manifest-planillas-fecha')?.value || '';
+    const planesVisibles = state.planillas.filter(plan => !filtroFecha || plan.fecha === filtroFecha);
+    if (!planesVisibles.length) {
+        target.innerHTML = `<p class="dl-manifest-planilla-empty">${filtroFecha
+            ? `No hay planillas guardadas para ${escapar(filtroFecha)}.`
+            : 'No hay planillas guardadas en Supabase.'}</p>`;
         return;
     }
 
-    target.innerHTML = state.planillas.slice(0, 20).map(plan => {
+    target.innerHTML = planesVisibles.slice(0, 20).map(plan => {
         const bloqueo = bloqueoPlanilla(plan);
         const lanes = Object.entries(plan.carriles)
             .sort(([a], [b]) => ordenarTexto(a, b))
             .map(([lane, count]) => `${escapar(lane)}: ${count}`)
             .join(' · ');
         const status = bloqueo.bloqueada
-            ? `<span class="is-locked">${bloqueo.fechaPasada ? 'Histórica · solo lectura' : 'Ventana de edición cerrada'}</span>`
+            ? `<span class="is-locked">${bloqueo.fechaPasada ? 'Histórica · solo lectura' : bloqueo.fechaFutura ? 'Fecha futura · solo lectura' : 'Ventana de edición cerrada'}</span>`
             : `<span>Ventana activa · ${bloqueo.horasRestantes.toFixed(1)} h restantes</span>`;
         return `
             <article class="dl-manifest-planilla">
@@ -412,13 +472,77 @@ function renderPlanillas() {
                     <span>${lanes || 'Carriles sin especificar'}</span>
                     ${status}
                 </div>
-                <button type="button" class="btn btn-danger btn-sm dl-manifest-planilla-delete"
-                    data-manifest-delete-date="${escapar(plan.fecha)}" ${bloqueo.bloqueada ? 'disabled' : ''}>
-                    🗑️ Eliminar
-                </button>
+                <div class="dl-manifest-planilla-actions">
+                    <button type="button" class="btn btn-volver btn-sm"
+                        data-manifest-download-date="${escapar(plan.fecha)}" data-manifest-download-format="xlsx">
+                        Descargar (.xlsx)
+                    </button>
+                    <button type="button" class="btn btn-volver btn-sm"
+                        data-manifest-download-date="${escapar(plan.fecha)}" data-manifest-download-format="csv">
+                        CSV
+                    </button>
+                    ${!bloqueo.bloqueada ? `<button type="button" class="btn btn-danger btn-sm"
+                        data-manifest-delete-date="${escapar(plan.fecha)}">Eliminar</button>` : ''}
+                </div>
             </article>
         `;
     }).join('');
+}
+
+function filasParaDescarga(rows) {
+    return rows.flatMap(row => {
+        const stored = Array.isArray(row.datos_planilla) ? row.datos_planilla : [];
+        const sourceRows = stored.length
+            ? stored
+            : [{ Sucursal: row.sucursal, Contenedor: row.numero_contenedor, Carril: row.carril }];
+        return sourceRows.map(source => {
+            const values = source && typeof source === 'object' && !Array.isArray(source) ? { ...source } : {};
+            const dateKey = Object.keys(values).find(key =>
+                COLUMNAS_PLANILLA.fecha.includes(normalizarEncabezado(key))
+            ) || 'Fecha';
+            values[dateKey] = row.fecha;
+            return values;
+        });
+    });
+}
+
+async function descargarPlanilla(fecha, formato) {
+    const status = $('dl-manifest-planillas-status');
+    try {
+        const xlsx = window.XLSX;
+        if (!xlsx?.utils?.json_to_sheet || !xlsx?.writeFile) {
+            throw new Error('No está disponible la exportación de planillas. Recarga la página y vuelve a intentarlo.');
+        }
+        const rows = [];
+        for (let from = 0; ; from += 1000) {
+            const result = await supabaseClient
+                .from(TABLE_MANIFIESTOS)
+                .select('fecha,carril,sucursal,numero_contenedor,datos_planilla')
+                .eq('fecha', fecha)
+                .range(from, from + 999);
+            if (result.error) throw result.error;
+            rows.push(...(result.data || []));
+            if ((result.data || []).length < 1000) break;
+        }
+        const exportRows = filasParaDescarga(rows);
+        if (!exportRows.length) throw new Error(`No hay datos para descargar de la planilla ${fecha}.`);
+
+        const sheet = xlsx.utils.json_to_sheet(exportRows);
+        const workbook = xlsx.utils.book_new();
+        xlsx.utils.book_append_sheet(workbook, sheet, 'Planilla');
+        const bookType = formato === 'csv' ? 'csv' : 'xlsx';
+        xlsx.writeFile(workbook, `Planilla_${fecha}.${bookType}`, { bookType });
+        if (status) {
+            status.className = 'dl-manifest-active-status';
+            status.textContent = `Descarga de la planilla ${fecha} iniciada.`;
+        }
+    } catch (error) {
+        console.error('Error descargando la planilla sincronizada:', error);
+        if (status) {
+            status.className = 'dl-manifest-active-status error';
+            status.textContent = `No se pudo descargar la planilla: ${error.message || error}`;
+        }
+    }
 }
 
 async function cargarPlanillas({ throwOnError = false } = {}) {
@@ -524,19 +648,75 @@ async function eliminarPlanilla(fecha) {
             estadoCarga('No se puede eliminar una planilla histórica o fuera de la ventana de 4 horas.', 'error');
             return;
         }
-        if (!window.confirm(`¿Eliminar la planilla del ${fecha} y sus contenedores compartidos con la app móvil? Esta acción no se puede deshacer.`)) return;
+        if (!window.confirm(`¿Eliminar la jornada del ${fecha}, incluidos contenedores, visitas, GPS, firmas y evidencias? Esta acción no se puede deshacer.`)) return;
 
-        const result = await supabaseClient
-            .from(TABLE_MANIFIESTOS)
-            .delete()
-            .eq('fecha', fecha);
+        const result = await supabaseClient.rpc('eliminar_jornada_manifiesto', { p_fecha: fecha });
         if (result.error) throw result.error;
-        estadoCarga(`Planilla del ${fecha} eliminada en Supabase. Se sincronizará con la aplicación móvil.`, 'success');
+        if (!result.data || result.data.fecha !== fecha || !result.data.eliminados) {
+            throw new Error('La base de datos no confirmó la eliminación completa de la jornada.');
+        }
+
+        window.dispatchEvent(new CustomEvent('dl-jornada-eliminada', { detail: { fecha } }));
+        let storageErrors = [];
+        try {
+            storageErrors = await eliminarArchivosDeStorage(result.data.archivos || []);
+        } catch (error) {
+            storageErrors = [error.message || String(error)];
+        }
+
         await Promise.all([cargarPlanillas(), cargarRegistros()]);
+        estadoCarga(
+            storageErrors.length
+                ? `La jornada ${fecha} y sus registros se eliminaron de la base de datos, pero no se pudieron borrar todos los archivos: ${storageErrors.join(' · ')}`
+                : `Jornada ${fecha} eliminada con sus datos operativos y archivos asociados. La nueva carga iniciará desde cero.`,
+            storageErrors.length ? 'error' : 'success'
+        );
     } catch (error) {
         console.error('Error eliminando la planilla sincronizada:', error);
         estadoCarga(`No se pudo eliminar la planilla: ${error.message || error}`, 'error');
     }
+}
+
+function ubicacionArchivoStorage(value, storageBaseUrl) {
+    try {
+        const url = new URL(value);
+        const base = new URL(storageBaseUrl);
+        if (url.origin !== base.origin) return null;
+        const match = url.pathname.match(/\/storage\/v1\/(?:object|render\/image)\/(?:public|sign|authenticated)\/([^/]+)\/(.+)$/);
+        if (!match) return null;
+        return {
+            bucket: decodeURIComponent(match[1]),
+            path: decodeURIComponent(match[2])
+        };
+    } catch {
+        return null;
+    }
+}
+
+async function eliminarArchivosDeStorage(urls) {
+    const storage = supabaseClient?.storage;
+    const storageBaseUrl = storage?.url || supabaseClient?.supabaseUrl;
+    if (!storage?.from || !storageBaseUrl) {
+        return urls.length ? ['El cliente no pudo acceder al almacenamiento de Supabase.'] : [];
+    }
+
+    const buckets = new Map();
+    urls.forEach(url => {
+        const file = ubicacionArchivoStorage(String(url), storageBaseUrl);
+        if (!file) return;
+        if (!buckets.has(file.bucket)) buckets.set(file.bucket, new Set());
+        buckets.get(file.bucket).add(file.path);
+    });
+
+    const errors = [];
+    for (const [bucket, paths] of buckets) {
+        const files = [...paths];
+        for (let offset = 0; offset < files.length; offset += 100) {
+            const result = await storage.from(bucket).remove(files.slice(offset, offset + 100));
+            if (result.error) errors.push(`${bucket}: ${result.error.message || result.error}`);
+        }
+    }
+    return errors;
 }
 
 async function publicarPlanilla() {
@@ -555,6 +735,7 @@ async function publicarPlanilla() {
     estadoCarga('Publicando manifiesto en Supabase…');
     try {
         const sourceRows = state.uploadRows;
+        sourceRows.forEach(row => validarFechaDeCarga(row.fecha));
         const rowsByDate = new Map();
         sourceRows.forEach(row => {
             if (!rowsByDate.has(row.fecha)) rowsByDate.set(row.fecha, []);
@@ -978,8 +1159,8 @@ export function renderDetalleSucursal(branch) {
     `;
 }
 
-function notificarActualizacion() {
-    document.dispatchEvent(new CustomEvent('dl-manifiestos-actualizados'));
+function notificarActualizacion(detail = {}) {
+    document.dispatchEvent(new CustomEvent('dl-manifiestos-actualizados', { detail }));
 }
 
 async function cargarRegistros(carril = obtenerCarril(), fecha = obtenerFecha()) {
@@ -1033,7 +1214,10 @@ async function cargarRegistros(carril = obtenerCarril(), fecha = obtenerFecha())
                 : `Consulta completada: ${cantidad(state.manifiestos.length, 'contenedor', 'contenedores')}, ${cantidad(state.firmas.length, 'recepción', 'recepciones')} y ${cantidad(state.visitas.length, 'visita móvil', 'visitas móviles')}.`,
             failures.length ? 'error' : 'success'
         );
-        notificarActualizacion();
+        notificarActualizacion({
+            fecha,
+            manifiestos: manifiestos.error ? null : state.manifiestos.length
+        });
         return true;
     } catch (error) {
         if (requestId !== state.requestId) return false;
@@ -1108,9 +1292,16 @@ export async function inicializarManifiestos() {
     $('dl-manifest-panel')?.addEventListener('click', event => {
         const target = event.target instanceof Element ? event.target : null;
         const deleteDate = target?.closest('[data-manifest-delete-date]')?.dataset.manifestDeleteDate;
+        const downloadButton = target?.closest('[data-manifest-download-date]');
+        const downloadDate = downloadButton?.dataset.manifestDownloadDate;
+        const downloadFormat = downloadButton?.dataset.manifestDownloadFormat;
         const action = target?.closest('[data-manifest-action]')?.dataset.manifestAction;
         if (deleteDate) {
             eliminarPlanilla(deleteDate);
+            return;
+        }
+        if (downloadDate) {
+            descargarPlanilla(downloadDate, downloadFormat);
             return;
         }
         if (action === 'close') {
@@ -1125,6 +1316,7 @@ export async function inicializarManifiestos() {
 
     $('dl-select-carril')?.addEventListener('change', actualizarContextoCarga);
     $('dl-fecha')?.addEventListener('change', actualizarContextoCarga);
+    $('dl-manifest-planillas-fecha')?.addEventListener('change', renderPlanillas);
 
     document.addEventListener('click', event => {
         const target = event.target instanceof Element ? event.target : null;

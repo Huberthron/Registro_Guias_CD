@@ -24,7 +24,7 @@
                             <span class="dl-container-total-icon" aria-hidden="true">▣</span>
                             <div>
                                 <small>TOTAL DÍA · SUMA DE 4 CARRILES</small>
-                                <div><strong id="dl-count-total">—</strong><b>Contenedores únicos</b></div>
+                                <div><strong id="dl-count-total">—</strong><b>Contenedores</b></div>
                             </div>
                         </div>
                         <div class="dl-container-selected">
@@ -73,7 +73,7 @@
                             <div class="dl-manifest-import-heading">
                                 <div>
                                     <h4>Planilla diaria</h4>
-                                    <p>Se conservan como texto todas las columnas, incluidas las futuras. PUERTA1 equivale a CARRIL 1, PUERTA2 a CARRIL 2, etc.; cuando faltan Puerta o Fecha se usa la selección superior.</p>
+                                    <p>Se conservan todas las columnas, incluidas las futuras. La columna Fecha es obligatoria y debe coincidir con el día actual. PUERTA1 equivale a CARRIL 1, PUERTA2 a CARRIL 2, etc.; si falta Puerta/Carril se usa la selección superior.</p>
                                 </div>
                             </div>
                             <div class="dl-manifest-upload-controls">
@@ -88,10 +88,14 @@
                             <div class="dl-manifest-active-heading">
                                 <div>
                                     <h4>Planillas sincronizadas</h4>
-                                    <p>Los cambios se comparten con la aplicación móvil.</p>
+                                    <p>Consulta planillas por fecha y descarga el historial.</p>
                                 </div>
                                 <button type="button" class="btn btn-volver btn-sm" data-manifest-action="refresh-plans" title="Actualizar planillas">🔄</button>
                             </div>
+                            <label class="dl-manifest-planilla-filter" for="dl-manifest-planillas-fecha">
+                                Filtrar por fecha
+                                <input type="date" class="form-control" id="dl-manifest-planillas-fecha">
+                            </label>
                             <p class="dl-manifest-active-status" id="dl-manifest-planillas-status" role="status" aria-live="polite"></p>
                             <div id="dl-manifest-planillas" class="dl-manifest-planillas"></div>
                         </section>

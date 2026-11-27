@@ -48,12 +48,6 @@ function fechaLocalISO(fecha = new Date()) {
     return `${year}-${month}-${day}`;
 }
 
-function desplazarFecha(fecha, dias) {
-    const date = new Date(`${fecha}T12:00:00`);
-    date.setDate(date.getDate() + dias);
-    return fechaLocalISO(date);
-}
-
 function formatoFechaRuta(fecha) {
     const date = new Date(`${fecha}T12:00:00`);
     return Number.isNaN(date.getTime())
@@ -380,8 +374,8 @@ async function abrirHistorial(carril) {
     const fecha = fechaLocalISO();
     const fechaInput = $('ml-history-date');
     if (fechaInput) {
-        fechaInput.min = desplazarFecha(fecha, -60);
-        fechaInput.max = desplazarFecha(fecha, 7);
+        fechaInput.removeAttribute('min');
+        fechaInput.max = fecha;
     }
     Object.assign(mon.historial, {
         abierto: true,

@@ -10,15 +10,19 @@ import { cargarManifiestosRuta, coincideSucursal, obtenerResumenSucursal, obtene
 const CANAL_GPS = 'gps-local-broadcast';
 const EVENTO_GPS = 'ubicacion-local';
 const RADIO_VISITA_M = 80;
-const INTERVALO_ENVIO_MS = 2500;
-const SENAL_VIGENTE_MS = 60 * 1000;
+const INTERVALO_ENVIO_MS = 5000;
+const SENAL_VIVA_MS = 20 * 1000;
+const SENAL_RETRASADA_MS = 60 * 1000;
 const MAX_PUNTOS_RASTRO = 4000;
 const INTERVALO_DB_MS = 10 * 1000;
-const INTERVALO_LATIDO_MS = 8 * 1000;
+const INTERVALO_HISTORIAL_MS = 30 * 1000;
+const INTERVALO_FLUSH_MS = 5 * 1000;
+const INTERVALO_LATIDO_MS = 30 * 1000;
 const SESION_VIGENTE_MS = 90 * 1000;
+const MAX_PUNTOS_PENDIENTES = 5000;
+const CLAVE_BUFFER_GPS = 'dl_gps_buffer_v1';
 // Centro de Distribución (CEDIS Santa Cruz): mismo punto de origen del panel de Distribución Regional
 const CENTRO_DISTRIBUCION = [-17.535563, -63.121063];
-const PUNTOS_POR_LOTE_DB = 3;
 const EMPRESAS_BASE = ['Thunuppa Xpress', 'BC Plus', 'Moxbor (Osyuaa)', 'Kolla Plus'];
 
 const dl = {
@@ -45,19 +49,26 @@ const dl = {
     hist: { rastro: [], visitadas: new Set() },
     bufferDb: [],
     ultimoDb: 0,
+    ultimoHistorial: 0,
     guardandoDb: false,
     avisoDbMostrado: false,
+    avisoBufferMostrado: false,
     lineaPlan: null,
     ultimaPos: {},
     watchId: null,
+    nativeWatchId: null,
+    nativeGpsPlugin: null,
     iniciando: false,
     latidoId: null,
     wakeLock: null,
     carrilTransmitiendo: null,
     ultimoEnvio: 0,
     ultimoGuardado: 0,
-    canal: null,
-    canalListo: false,
+    gpsSyncStatus: '',
+    canalesGps: new Map(),
+    canalesGpsListos: new Map(),
+    ultimosBroadcast: {},
+    canalDatos: null,
     inicializado: false,
     vistaAjustada: false,
     editandoId: null,
@@ -218,9 +229,81 @@ async function cargarRastroHoy(carril) {
     const puntos = await descargarPuntos(carril, hoy());
     if (!puntos) return;
     cargarEstadoDelDia(carril);
-    if (puntos.length >= dl.rastros[carril].length) dl.rastros[carril] = puntos.slice(-MAX_PUNTOS_RASTRO);
-    calcularVisitadas(carril, puntos).forEach(id => dl.visitadas[carril].add(id));
+    const puntosPendientes = dl.bufferDb
+        .filter(punto => punto.carril === carril && punto.fecha === hoy())
+        .map(punto => [Number(punto.latitud), Number(punto.longitud)]);
+    const puntosActuales = [...puntos, ...puntosPendientes].slice(-MAX_PUNTOS_RASTRO);
+    dl.rastros[carril] = puntosActuales;
+    dl.visitadas[carril] = calcularVisitadas(carril, puntosActuales);
+    guardarEstadoDelDia(carril, true);
     notificarCambios();
+}
+
+function nuevoIdPuntoGps() {
+    if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+    });
+}
+
+function cargarBufferGps() {
+    try {
+        const pendiente = JSON.parse(localStorage.getItem(CLAVE_BUFFER_GPS) || '[]');
+        dl.bufferDb = Array.isArray(pendiente)
+            ? pendiente.filter(p => p?.punto_id && p.carril && p.sesion_id && p.usuario && p.registrado_at).slice(-MAX_PUNTOS_PENDIENTES)
+            : [];
+    } catch (error) {
+        console.warn('No se pudo recuperar el buffer local de GPS:', error);
+        dl.bufferDb = [];
+    }
+}
+
+function persistirBufferGps() {
+    try {
+        localStorage.setItem(CLAVE_BUFFER_GPS, JSON.stringify(dl.bufferDb));
+        return true;
+    } catch (error) {
+        console.warn('No se pudo persistir el buffer local de GPS:', error);
+        dl.gpsSyncStatus = 'No se pudo guardar la cola GPS localmente.';
+        if (!dl.avisoBufferMostrado) {
+            dl.avisoBufferMostrado = true;
+            alert('No hay espacio disponible para guardar más ubicaciones sin conexión. Restablece Internet para sincronizar la ruta.');
+        }
+        return false;
+    }
+}
+
+async function rpcGps(nombre, argumentos) {
+    if (!window.Capacitor?.isNativePlatform?.() || document.visibilityState !== 'hidden') {
+        return supabaseClient.rpc(nombre, argumentos);
+    }
+
+    const [{ CapacitorHttp }, { data, error }] = await Promise.all([
+        import('@capacitor/core'),
+        supabaseClient.auth.getSession()
+    ]);
+    if (error) throw new Error(`No se pudo validar la sesión para enviar GPS: ${error.message}`);
+    if (!data.session?.access_token) throw new Error('La sesión expiró; inicia sesión nuevamente para sincronizar el GPS.');
+
+    const respuesta = await CapacitorHttp.post({
+        url: `${supabaseClient.supabaseUrl}/rest/v1/rpc/${encodeURIComponent(nombre)}`,
+        headers: {
+            apikey: supabaseClient.supabaseKey,
+            Authorization: `Bearer ${data.session.access_token}`,
+            'Content-Type': 'application/json'
+        },
+        data: argumentos,
+        connectTimeout: 10000,
+        readTimeout: 20000
+    });
+    if (respuesta.status < 200 || respuesta.status >= 300) {
+        const detalle = typeof respuesta.data === 'object'
+            ? respuesta.data?.message || respuesta.data?.error || ''
+            : String(respuesta.data || '');
+        return { data: null, error: { message: `HTTP ${respuesta.status}: ${detalle || 'falló la solicitud GPS'}` } };
+    }
+    return { data: respuesta.data, error: null };
 }
 
 async function cargarHistorial() {
@@ -244,19 +327,44 @@ async function cargarHistorial() {
 }
 
 async function guardarLoteHistorial() {
-    if (dl.guardandoDb || dl.bufferDb.length === 0) return;
+    if (dl.guardandoDb || dl.bufferDb.length === 0 || !navigator.onLine) return;
     dl.guardandoDb = true;
-    const lote = dl.bufferDb.splice(0);
-    const { error } = await supabaseClient.from('rastreo_local_puntos').insert(lote);
-    if (error) {
-        dl.bufferDb = [...lote, ...dl.bufferDb].slice(-500);
-        console.warn('No se pudo guardar el historial GPS:', error.message);
-        if (!dl.avisoDbMostrado) {
-            dl.avisoDbMostrado = true;
-            alert('⚠️ El historial de la ruta no se está guardando: ' + error.message + '\nEl GPS en vivo sigue funcionando. Verifica que se ejecutó el script SQL del historial.');
+    try {
+        const primero = dl.bufferDb[0];
+        const lote = dl.bufferDb
+            .filter(p => p.carril === primero.carril && p.sesion_id === primero.sesion_id && p.usuario === primero.usuario)
+            .slice(0, 50);
+        const { data, error } = await rpcGps('registrar_ubicacion_gps_local', {
+            p_carril: primero.carril,
+            p_sesion: primero.sesion_id,
+            p_puntos: lote
+        });
+        if (error) {
+            dl.gpsSyncStatus = 'Sincronización GPS pendiente: ' + error.message;
+            console.warn('No se pudo sincronizar el buffer GPS:', error.message);
+            return;
         }
+        if (!data?.ok) {
+            dl.gpsSyncStatus = `Sincronización GPS rechazada: ${data?.motivo || 'respuesta inválida'}`;
+            console.warn(dl.gpsSyncStatus);
+            if (!dl.avisoDbMostrado) {
+                dl.avisoDbMostrado = true;
+                alert(`${dl.gpsSyncStatus}. Las ubicaciones permanecen guardadas en este dispositivo.`);
+            }
+            return;
+        }
+        const ids = new Set(lote.map(p => p.punto_id));
+        dl.bufferDb = dl.bufferDb.filter(p => !ids.has(p.punto_id));
+        persistirBufferGps();
+        dl.gpsSyncStatus = dl.bufferDb.length ? `${dl.bufferDb.length} ubicaciones pendientes de sincronizar` : '';
+        renderTelemetria();
+        if (dl.bufferDb.length) setTimeout(guardarLoteHistorial, 500);
+    } catch (error) {
+        dl.gpsSyncStatus = 'Sincronización GPS pendiente: ' + (error.message || error);
+        console.warn('Error sincronizando el buffer GPS:', error);
+    } finally {
+        dl.guardandoDb = false;
     }
-    dl.guardandoDb = false;
 }
 
 // ---------- Datos ----------
@@ -286,6 +394,8 @@ async function cargarDatos() {
     dl.asignaciones = Object.fromEntries((asig.data || []).map(a => [a.carril, a]));
     dl.permisos = perm.data || [];
     dl.sesiones = Object.fromEntries((ses.data || []).map(s => [s.carril, s]));
+    Object.values(dl.sesiones).forEach(hidratarPosicionSesion);
+    sincronizarCanalesGps();
     const activas = (prov.data || []).filter(p => normalizar(p.estado) === 'activo').map(p => p.nombre_empresa);
     dl.empresas = [...new Set([...EMPRESAS_BASE, ...activas])];
 
@@ -336,6 +446,25 @@ function guardarEstadoDelDia(carril, forzar = false) {
     } catch (e) {}
 }
 
+function limpiarEstadoJornada(fecha) {
+    if (!fecha) return;
+    const prefijos = [`dl_rastro_${fecha}_`, `dl_visitas_${fecha}_`];
+    Object.keys(localStorage)
+        .filter(key => prefijos.some(prefijo => key.startsWith(prefijo)))
+        .forEach(key => localStorage.removeItem(key));
+
+    if (fecha !== hoy()) return;
+    dl.rastros = {};
+    dl.visitadas = {};
+    dl.hist = { rastro: [], visitadas: new Set() };
+    dl.bufferDb = dl.bufferDb.filter(punto => punto.fecha !== fecha);
+    persistirBufferGps();
+    if (dl.carril) cargarEstadoDelDia(dl.carril);
+    renderListaSucursales();
+    renderTelemetria();
+    notificarCambios();
+}
+
 // ---------- Canal en tiempo real ----------
 const escuchas = new Set();
 let notificacionPendiente = false;
@@ -351,26 +480,59 @@ function notificarCambios() {
 }
 
 function asegurarCanales() {
-    if (dl.canal) return;
-    try {
-        dl.canal = supabaseClient.channel(CANAL_GPS);
-        dl.canal.on('broadcast', { event: EVENTO_GPS }, ({ payload }) => procesarPunto(payload))
-            .subscribe(status => { dl.canalListo = status === 'SUBSCRIBED'; });
-    } catch (e) {
-        console.warn('Aviso canal GPS distribución local:', e);
-    }
-
-    supabaseClient.channel('cambios-distribucion-local')
+    if (dl.canalDatos) return;
+    dl.canalDatos = supabaseClient.channel('cambios-distribucion-local');
+    dl.canalDatos
         .on('postgres_changes', { event: '*', schema: 'public', table: 'sucursales_locales' }, () => cargarDatos())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'asignacion_carriles' }, () => cargarDatos())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'permisos_carriles_usuarios' }, () => cargarDatos())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'gps_local_sesiones' }, payload => actualizarSesion(payload))
-        .subscribe();
+        .subscribe((status, error) => {
+            if (error || !['SUBSCRIBED', 'CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) {
+                console.warn('Estado del canal de distribución local:', status, error?.message || '');
+            }
+        });
+}
+
+function sincronizarCanalesGps() {
+    const puedeVerGps = esUsuarioAdmin() || esUsuarioDistribucionLocal() || esUsuarioTransportista();
+    const permitidos = new Set(puedeVerGps ? carrilesVisibles() : []);
+
+    dl.canalesGps.forEach((canal, carril) => {
+        if (permitidos.has(carril)) return;
+        dl.canalesGps.delete(carril);
+        dl.canalesGpsListos.delete(carril);
+        supabaseClient.removeChannel(canal);
+    });
+
+    permitidos.forEach(carril => {
+        if (dl.canalesGps.has(carril)) return;
+        const canal = supabaseClient.channel(`${CANAL_GPS}:${carril}`, { config: { private: true } });
+        canal.on('broadcast', { event: EVENTO_GPS }, ({ payload }) => {
+            if (payload?.carril === carril) procesarPunto(payload);
+        }).subscribe((status, error) => {
+            const listo = status === 'SUBSCRIBED';
+            dl.canalesGpsListos.set(carril, listo);
+            if (error || (!listo && status !== 'CLOSED')) {
+                console.warn(`Canal GPS ${carril}:`, status, error?.message || '');
+            }
+            const ultimo = dl.ultimosBroadcast[carril];
+            if (listo && ultimo && Date.now() - Number(ultimo.ts) <= SENAL_RETRASADA_MS) enviarPunto(ultimo);
+        });
+        dl.canalesGps.set(carril, canal);
+    });
 }
 
 function enviarPunto(datos) {
-    if (!dl.canal || !dl.canalListo) return;
-    dl.canal.send({ type: 'broadcast', event: EVENTO_GPS, payload: datos });
+    if (!datos?.carril) return;
+    dl.ultimosBroadcast[datos.carril] = datos;
+    const canal = dl.canalesGps.get(datos.carril);
+    if (!canal || !dl.canalesGpsListos.get(datos.carril)) return;
+    canal.send({ type: 'broadcast', event: EVENTO_GPS, payload: datos })
+        .then(status => {
+            if (status !== 'ok') console.warn(`Broadcast GPS ${datos.carril} no confirmado:`, status);
+        })
+        .catch(error => console.warn(`No se pudo transmitir GPS ${datos.carril}:`, error));
 }
 
 // ---------- Sesión GPS única por carril ----------
@@ -395,16 +557,50 @@ function sesionVigente(carril) {
     return Date.now() - latido < SESION_VIGENTE_MS ? s : null;
 }
 
+function gpsTransmisorActivo() {
+    return dl.watchId !== null || dl.nativeWatchId !== null;
+}
+
+function hidratarPosicionSesion(sesion) {
+    if (sesion.latitud == null || sesion.longitud == null || !sesion.ubicacion_at) return false;
+    const ts = Date.parse(sesion.ubicacion_at);
+    if (!Number.isFinite(ts) || ts < Number(dl.ultimaPos[sesion.carril]?.ts || 0)) return false;
+    const mismaSesion = sesion.ubicacion_sesion_id === sesion.sesion_id;
+    dl.ultimaPos[sesion.carril] = {
+        ...dl.ultimaPos[sesion.carril],
+        carril: sesion.carril,
+        lat: Number(sesion.latitud),
+        lng: Number(sesion.longitud),
+        speed: Number(sesion.velocidad_kmh || 0),
+        heading: Number(sesion.rumbo || 0),
+        accuracy: sesion.precision_m == null ? null : Number(sesion.precision_m),
+        ts,
+        activo: Boolean(sesion.activo && mismaSesion),
+        sesion_id: sesion.ubicacion_sesion_id,
+        usuario: sesion.usuario,
+        chofer: sesion.chofer,
+        ayudante: sesion.ayudante,
+        empresa: sesion.empresa
+    };
+    return true;
+}
+
 function carrilOcupadoPorOtro(carril) {
     const s = sesionVigente(carril);
     return Boolean(s) && !esMiSesion(s);
 }
 
-// En vivo = el carril avisó que transmite y llegó un punto reciente, o su sesión mantiene el latido (camión detenido)
-function carrilEnVivo(carril) {
+function estadoSenal(carril) {
     const pos = dl.ultimaPos[carril];
-    if (!pos?.activo) return false;
-    return Date.now() - pos.ts < SENAL_VIGENTE_MS || Boolean(sesionVigente(carril));
+    if (!pos || !Number.isFinite(Number(pos.ts))) return 'waiting';
+    const age = Math.max(0, Date.now() - Number(pos.ts));
+    if (pos.activo && age <= SENAL_VIVA_MS) return 'live';
+    if (age <= SENAL_RETRASADA_MS) return 'delayed';
+    return 'stale';
+}
+
+function carrilEnVivo(carril) {
+    return estadoSenal(carril) === 'live';
 }
 
 function actualizarSesion(payload) {
@@ -415,13 +611,14 @@ function actualizarSesion(payload) {
     else dl.sesiones[fila.carril] = fila;
 
     // El Admin detuvo mi GPS o el carril pasó a otra sesión: dejo de transmitir
-    if (dl.carrilTransmitiendo === fila.carril && dl.watchId !== null && (!fila.activo || !esMiSesion(fila))) {
+    if (dl.carrilTransmitiendo === fila.carril && gpsTransmisorActivo() && (!fila.activo || !esMiSesion(fila))) {
         const quien = fila.detenido_por ? `el administrador (${fila.detenido_por})` : 'otra sesión';
         finalizarPorServidor(fila.carril, `fue detenida por ${quien}`);
     }
 
+    const nuevaUbicacion = payload.eventType !== 'DELETE' && hidratarPosicionSesion(fila);
     const cambioEstado = !antes || antes.activo !== fila.activo || antes.sesion_id !== fila.sesion_id || antes.chofer !== fila.chofer;
-    if (cambioEstado) {
+    if (cambioEstado || nuevaUbicacion) {
         if (!fila.activo && dl.ultimaPos[fila.carril]) dl.ultimaPos[fila.carril] = { ...dl.ultimaPos[fila.carril], activo: false, speed: 0 };
         renderSelectorCarril();
         renderControles();
@@ -432,15 +629,16 @@ function actualizarSesion(payload) {
 }
 
 async function finalizarPorServidor(carril, motivo) {
-    if (dl.watchId === null) return;
+    if (!gpsTransmisorActivo()) return;
     await detenerRutaLocal({ avisarServidor: false });
     alert(`⏹️ Tu transmisión GPS del carril ${carril} ${motivo}.`);
 }
 
 async function enviarLatido() {
     const carril = dl.carrilTransmitiendo;
-    if (!carril || dl.watchId === null) return;
-    const { data, error } = await supabaseClient.rpc('latido_gps_local', { p_carril: carril, p_sesion: idSesionDispositivo() });
+    if (!carril || !gpsTransmisorActivo()) return;
+    if (Date.now() - dl.ultimoDb < INTERVALO_LATIDO_MS) return;
+    const { data, error } = await rpcGps('latido_gps_local', { p_carril: carril, p_sesion: idSesionDispositivo() });
     if (error) return console.warn('Latido GPS no enviado:', error.message);
     if (data === false && dl.carrilTransmitiendo === carril) {
         finalizarPorServidor(carril, 'se detuvo: un administrador la finalizó o ya no tienes el carril habilitado');
@@ -457,7 +655,7 @@ async function detenerGpsRemoto(carril) {
     const { error } = await supabaseClient.rpc('detener_gps_local', { p_carril: carril, p_sesion: null });
     if (error) return alert('No se pudo detener el GPS: ' + error.message + '\nVerifica que se ejecutó el script distribucion-local-gps-sesiones.sql.');
 
-    const datos = { ...(dl.ultimaPos[carril] || {}), carril, activo: false, speed: 0, ts: Date.now() };
+    const datos = { ...(dl.ultimaPos[carril] || {}), carril, activo: false, speed: 0 };
     if (dl.sesiones[carril]) dl.sesiones[carril] = { ...dl.sesiones[carril], activo: false, detenido_por: emailActual() };
     procesarPunto(datos);
     enviarPunto(datos);
@@ -474,8 +672,12 @@ function procesarPunto(datos) {
     const carril = datos.carril;
     cargarEstadoDelDia(carril);
 
+    const anterior = dl.ultimaPos[carril];
+    const timestamp = Number(datos.ts || Date.now());
+    if (anterior?.ts && timestamp < Number(anterior.ts)) return;
     const estabaActivo = Boolean(dl.ultimaPos[carril]?.activo);
-    dl.ultimaPos[carril] = { ...dl.ultimaPos[carril], ...datos };
+    dl.ultimaPos[carril] = { ...anterior, ...datos, ts: timestamp };
+    let nuevasVisitas = false;
 
     if (datos.lat != null && datos.lng != null) {
         const rastro = dl.rastros[carril];
@@ -488,7 +690,10 @@ function procesarPunto(datos) {
             .filter(s => s.carril === carril && normalizar(s.estado) === 'activo')
             .forEach(s => {
                 if (distanciaMetros(datos.lat, datos.lng, Number(s.latitud), Number(s.longitud)) <= RADIO_VISITA_M) {
-                    dl.visitadas[carril].add(s.id);
+                    if (!dl.visitadas[carril].has(s.id)) {
+                        dl.visitadas[carril].add(s.id);
+                        nuevasVisitas = true;
+                    }
                 }
             });
         guardarEstadoDelDia(carril, datos.activo === false);
@@ -496,7 +701,7 @@ function procesarPunto(datos) {
 
     if (estabaActivo !== Boolean(datos.activo)) renderSelectorCarril();
     if (carril === dl.carril && esHoy()) {
-        renderMarcadoresSucursales();
+        if (nuevasVisitas) renderMarcadoresSucursales();
         renderRastroYCamion();
         renderListaSucursales();
         renderTelemetria();
@@ -601,13 +806,14 @@ function renderSelectorCarril() {
 
     select.innerHTML = carriles.length
         ? carriles.map(c => {
-            const enVivo = carrilEnVivo(c);
+            const estado = estadoSenal(c);
             const empresa = dl.asignaciones[c]?.empresa_transporte || 'Sin asignar';
-            return `<option value="${esc(c)}">${enVivo ? '🟢 ' : ''}${esc(c)} — ${esc(empresa)}</option>`;
+            const indicador = estado === 'live' ? '🟢 ' : estado === 'delayed' ? '🟠 ' : estado === 'stale' ? '🔴 ' : '⚪ ';
+            return `<option value="${esc(c)}">${indicador}${esc(c)} — ${esc(empresa)}</option>`;
         }).join('')
         : '<option value="">Sin carriles disponibles</option>';
     select.value = dl.carril;
-    select.disabled = dl.watchId !== null;
+    select.disabled = gpsTransmisorActivo();
 }
 
 function seleccionarCarril(carril, ajustarVista = false) {
@@ -636,7 +842,7 @@ function seleccionarCarril(carril, ajustarVista = false) {
 }
 
 function renderControles() {
-    const transmitiendo = dl.watchId !== null;
+    const transmitiendo = gpsTransmisorActivo();
     const puede = puedeTransmitir(dl.carril);
     const ocupado = !transmitiendo && carrilOcupadoPorOtro(dl.carril);
     const btnIniciar = $('dl-btn-iniciar');
@@ -676,19 +882,29 @@ function renderTelemetria() {
     const visitadas = activos.filter(s =>
         visitadasGps.has(s.id) || Boolean(obtenerResumenSucursal(s.nombre).visita)
     ).length;
-    const enVivo = !historico && carrilEnVivo(carril);
+    const estado = historico ? 'history' : estadoSenal(carril);
+    const enVivo = estado === 'live';
     const empresa = dl.asignaciones[carril]?.empresa_transporte;
+    const edad = tiempoRelativo(pos?.ts);
+    const sesion = sesionVigente(carril);
 
     const badge = $('dl-badge-estado');
     if (badge) {
-        badge.className = enVivo ? 'gps-pill live' : 'gps-pill';
-        badge.textContent = historico ? `📅 Historial del ${dl.fecha}` : enVivo ? '🟢 En ruta (GPS en vivo)' : (pos ? '🟠 Señal perdida / ruta detenida' : '⚪ GPS en espera');
+        badge.className = `gps-pill${enVivo ? ' live' : estado === 'delayed' ? ' delayed' : estado === 'stale' ? ' stale' : ''}`;
+        badge.textContent = historico ? `📅 Historial del ${dl.fecha}`
+            : enVivo ? '🟢 Ubicación en vivo'
+            : estado === 'delayed' ? `🟠 Ubicación retrasada · ${edad}`
+            : estado === 'stale' ? `🔴 Ubicación desactualizada · ${edad}`
+            : sesion ? '🟠 Sesión conectada, esperando ubicación'
+            : '⚪ GPS en espera';
     }
     const set = (id, texto) => { const el = $(id); if (el) el.textContent = texto; };
     set('dl-pill-empresa', `🚚 ${empresa || 'Sin transporte asignado'}`);
     set('dl-pill-progreso', `✅ ${visitadas}/${activos.length} sucursales visitadas`);
     set('dl-pill-velocidad', `🚀 ${enVivo ? Number(pos.speed || 0).toFixed(1) : '0.0'} km/h`);
-    set('dl-pill-actualizado', `⏱️ ${tiempoRelativo(pos?.ts)}`);
+    const pendientes = dl.bufferDb.length ? ` · ${dl.bufferDb.length} pendientes` : '';
+    const sinInternet = navigator.onLine ? '' : ' · Sin Internet';
+    set('dl-pill-actualizado', `⏱️ ${edad}${pendientes}${sinInternet}`);
     const pillAyudante = $('dl-pill-ayudante');
     if (pillAyudante) {
         pillAyudante.style.display = pos?.chofer ? '' : 'none';
@@ -701,6 +917,7 @@ function renderTelemetria() {
         : historico ? `Recorrido registrado el ${dl.fecha}`
         : pos?.chofer ? `Chofer: ${pos.chofer}${pos.ayudante ? ` · Ayudante: ${pos.ayudante}` : ''}`
         : pos?.usuario ? `Reportado por ${pos.usuario}` : 'Esperando señal GPS del transportista...');
+    if (dl.gpsSyncStatus) set('dl-bar-sub', dl.gpsSyncStatus);
     set('dl-bar-empresa', empresa || 'SIN ASIGNAR');
 }
 
@@ -1164,11 +1381,27 @@ function enfocarSucursal(id) {
 }
 
 // ---------- Transmisión GPS de la ruta ----------
+async function obtenerPluginGpsNativo() {
+    if (!window.Capacitor?.isNativePlatform?.()) return null;
+    const { BackgroundGeolocation } = await import('@capacitor-community/background-geolocation');
+    return BackgroundGeolocation;
+}
+
+async function solicitarPermisoNotificacionNativa() {
+    if (!window.Capacitor?.isNativePlatform?.() || window.Capacitor.getPlatform?.() !== 'android') return;
+    const { LocalNotifications } = await import('@capacitor/local-notifications');
+    const permiso = await LocalNotifications.requestPermissions();
+    if (permiso.display !== 'granted') {
+        throw new Error('Activa las notificaciones para mantener visible el seguimiento GPS en segundo plano.');
+    }
+}
+
 async function iniciarRuta() {
     const carril = dl.carril;
     if (!puedeTransmitir(carril)) return alert('🔒 Este carril no está asignado a tu empresa de transporte.');
-    if (!('geolocation' in navigator)) return alert('❌ Tu navegador o dispositivo no cuenta con soporte de Geolocalización GPS.');
-    if (dl.watchId !== null || dl.iniciando) return;
+    const esNativo = Boolean(window.Capacitor?.isNativePlatform?.());
+    if (!esNativo && !('geolocation' in navigator)) return alert('❌ Tu navegador o dispositivo no cuenta con soporte de Geolocalización GPS.');
+    if (gpsTransmisorActivo() || dl.iniciando) return;
 
     dl.iniciando = true;
     const usuario = appState.userSession?.user?.email || '';
@@ -1176,100 +1409,166 @@ async function iniciarRuta() {
     const chofer = (appState.perfilUsuario?.nombre_completo || meta.nombre_completo || usuario.split('@')[0]).trim();
     const ayudante = String(meta.nombre_ayudante || '').trim();
     const empresa = dl.asignaciones[carril]?.empresa_transporte || miEmpresa();
+    const sesionId = idSesionDispositivo();
+    let reservado = false;
 
-    // El servidor reserva el carril: solo una transmisión activa a la vez
-    const reserva = await supabaseClient.rpc('iniciar_gps_local', {
-        p_carril: carril,
-        p_sesion: idSesionDispositivo(),
-        p_chofer: chofer,
-        p_ayudante: ayudante,
-        p_empresa: empresa
-    });
-    dl.iniciando = false;
+    try {
+        if (esNativo) await solicitarPermisoNotificacionNativa();
+        // El servidor reserva el carril: solo una transmisión activa a la vez.
+        const reserva = await supabaseClient.rpc('iniciar_gps_local', {
+            p_carril: carril,
+            p_sesion: sesionId,
+            p_chofer: chofer,
+            p_ayudante: ayudante,
+            p_empresa: empresa
+        });
+        if (reserva.error) {
+            alert('No se pudo reservar el carril para transmitir: ' + reserva.error.message + '\n\nVerifica que se ejecutó el script distribucion-local-gps-sesiones.sql en Supabase.');
+            return;
+        }
+        if (!reserva.data?.ok) {
+            await cargarDatos();
+            alert(reserva.data?.motivo === 'ocupado'
+                ? `🔒 El carril ${carril} ya está siendo transmitido por ${reserva.data.chofer || reserva.data.usuario || 'otro usuario'}.\n\nSolo puede haber una transmisión GPS activa por carril. Un administrador puede detenerla si es necesario.`
+                : '🔒 No tienes permiso para transmitir en este carril.');
+            return;
+        }
+        reservado = true;
+        dl.carrilTransmitiendo = carril;
+        dl.ultimoEnvio = 0;
+        dl.ultimoDb = 0;
+        let primeraLectura = true;
 
-    if (reserva.error) {
-        return alert('No se pudo reservar el carril para transmitir: ' + reserva.error.message + '\n\nVerifica que se ejecutó el script distribucion-local-gps-sesiones.sql en Supabase.');
-    }
-    if (!reserva.data?.ok) {
-        await cargarDatos();
-        return alert(reserva.data?.motivo === 'ocupado'
-            ? `🔒 El carril ${carril} ya está siendo transmitido por ${reserva.data.chofer || reserva.data.usuario || 'otro usuario'}.\n\nSolo puede haber una transmisión GPS activa por carril. Un administrador puede detenerla si es necesario.`
-            : '🔒 No tienes permiso para transmitir en este carril.');
-    }
-
-    if ('wakeLock' in navigator) {
-        try { dl.wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
-    }
-
-    dl.carrilTransmitiendo = carril;
-    let primeraLectura = true;
-
-    dl.watchId = navigator.geolocation.watchPosition(
-        pos => {
-            const ahora = Date.now();
-            if (ahora - dl.ultimoEnvio < INTERVALO_ENVIO_MS) return;
+        const registrarLectura = (coords, timestamp) => {
+            const ahora = Number(timestamp) || Date.now();
+            if (ahora < Date.now() - SENAL_RETRASADA_MS || ahora - dl.ultimoEnvio < INTERVALO_ENVIO_MS) return;
             dl.ultimoEnvio = ahora;
             resetInactivityTimer();
 
+            const speedMps = Number(coords.speed);
             const datos = {
                 carril,
-                lat: pos.coords.latitude,
-                lng: pos.coords.longitude,
-                speed: pos.coords.speed ? parseFloat((pos.coords.speed * 3.6).toFixed(1)) : 0,
-                heading: pos.coords.heading || 0,
+                lat: Number(coords.latitude),
+                lng: Number(coords.longitude),
+                speed: Number.isFinite(speedMps) && speedMps > 0 ? Number((speedMps * 3.6).toFixed(1)) : 0,
+                heading: Number(coords.heading ?? coords.bearing) || 0,
+                accuracy: Number.isFinite(Number(coords.accuracy)) ? Number(coords.accuracy) : null,
                 ts: ahora,
                 activo: true,
                 usuario,
                 chofer,
                 ayudante,
-                empresa
+                empresa,
+                sesion_id: sesionId
             };
+            if (!Number.isFinite(datos.lat) || !Number.isFinite(datos.lng)) return;
             procesarPunto(datos);
             enviarPunto(datos);
 
             if (ahora - dl.ultimoDb >= INTERVALO_DB_MS) {
                 dl.ultimoDb = ahora;
-                dl.bufferDb.push({
-                    carril,
-                    fecha: hoy(),
-                    latitud: Number(datos.lat.toFixed(6)),
-                    longitud: Number(datos.lng.toFixed(6)),
-                    velocidad_kmh: datos.speed,
-                    usuario,
-                    registrado_at: new Date(ahora).toISOString()
-                });
-                if (dl.bufferDb.length >= PUNTOS_POR_LOTE_DB) guardarLoteHistorial();
+                if (dl.bufferDb.length >= MAX_PUNTOS_PENDIENTES) {
+                    dl.gpsSyncStatus = 'La cola GPS local está llena; sincroniza para continuar guardando historial.';
+                    if (!dl.avisoBufferMostrado) {
+                        dl.avisoBufferMostrado = true;
+                        alert(dl.gpsSyncStatus);
+                    }
+                } else {
+                    const guardarHistorial = ahora - dl.ultimoHistorial >= INTERVALO_HISTORIAL_MS;
+                    if (guardarHistorial) dl.ultimoHistorial = ahora;
+                    dl.bufferDb.push({
+                        punto_id: nuevoIdPuntoGps(),
+                        carril,
+                        fecha: hoy(),
+                        latitud: Number(datos.lat.toFixed(6)),
+                        longitud: Number(datos.lng.toFixed(6)),
+                        velocidad_kmh: datos.speed,
+                        rumbo: Math.round(datos.heading) % 360,
+                        precision_m: datos.accuracy,
+                        usuario,
+                        sesion_id: sesionId,
+                        registrado_at: new Date(ahora).toISOString(),
+                        guardar_historial: guardarHistorial
+                    });
+                    persistirBufferGps();
+                    dl.gpsSyncStatus = navigator.onLine
+                        ? `${dl.bufferDb.length} ubicaciones pendientes de sincronizar`
+                        : 'Sin Internet: la ruta se guardará en este dispositivo';
+                    guardarLoteHistorial();
+                }
             }
 
             if (primeraLectura && dl.mapa) {
                 primeraLectura = false;
                 dl.mapa.setView([datos.lat, datos.lng], 15, { animate: true });
             }
-        },
-        err => {
+        };
+
+        const errorUbicacion = error => {
+            console.error('Error de geolocalización:', error);
             const mensajes = {
-                1: '🔒 Permiso de ubicación denegado. Permite la ubicación en el navegador e inténtalo de nuevo.',
+                1: '🔒 Permiso de ubicación denegado. Permite la ubicación en los ajustes de la aplicación.',
                 2: '📡 Ubicación no disponible. Activa los servicios de ubicación del dispositivo.',
-                3: '⏱️ Tiempo de espera agotado al buscar señal GPS. Intenta nuevamente.'
+                3: '⏱️ Tiempo de espera agotado al buscar señal GPS. Intenta nuevamente.',
+                NOT_AUTHORIZED: '🔒 Permiso de ubicación denegado. Habilita ubicación siempre activa en los ajustes del dispositivo.'
             };
-            alert(mensajes[err.code] || '⚠️ No se pudo obtener la ubicación GPS del dispositivo.');
+            alert(mensajes[error?.code] || `⚠️ No se pudo obtener la ubicación GPS: ${error?.message || error}`);
             detenerRutaLocal();
-        },
-        { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }
-    );
+        };
 
-    // El latido mantiene el carril reservado aunque el camión esté detenido (sin lecturas nuevas)
-    dl.latidoId = setInterval(enviarLatido, INTERVALO_LATIDO_MS);
+        if (esNativo) {
+            const plugin = await obtenerPluginGpsNativo();
+            if (!plugin) throw new Error('No se pudo inicializar el plugin GPS nativo.');
+            dl.nativeGpsPlugin = plugin;
+            dl.nativeWatchId = await plugin.addWatcher({
+                backgroundMessage: 'La ubicación se comparte mientras la ruta está activa.',
+                backgroundTitle: 'Seguimiento GPS activo',
+                requestPermissions: true,
+                stale: false,
+                distanceFilter: 0
+            }, (location, error) => {
+                if (error) return errorUbicacion(error);
+                if (location) registrarLectura(location, location.time);
+            });
+        } else {
+            dl.watchId = navigator.geolocation.watchPosition(
+                pos => registrarLectura(pos.coords, pos.timestamp),
+                errorUbicacion,
+                { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }
+            );
+        }
 
-    renderSelectorCarril();
-    renderControles();
-    renderTelemetria();
+        dl.latidoId = setInterval(enviarLatido, INTERVALO_LATIDO_MS);
+        renderSelectorCarril();
+        renderControles();
+        renderTelemetria();
+    } catch (error) {
+        console.error('No se pudo iniciar el seguimiento GPS:', error);
+        if (reservado) {
+            const { error: detenerError } = await supabaseClient.rpc('detener_gps_local', { p_carril: carril, p_sesion: sesionId });
+            if (detenerError) console.warn('No se pudo liberar la sesión GPS tras el error:', detenerError.message);
+        }
+        dl.carrilTransmitiendo = null;
+        dl.nativeGpsPlugin = null;
+        dl.nativeWatchId = null;
+        dl.watchId = null;
+        alert(`No se pudo iniciar el GPS: ${error.message || error}`);
+    } finally {
+        dl.iniciando = false;
+    }
 }
 
 export async function detenerRutaLocal({ avisarServidor = true } = {}) {
-    if (dl.watchId === null) return;
-    navigator.geolocation.clearWatch(dl.watchId);
-    dl.watchId = null;
+    if (!gpsTransmisorActivo() && !dl.carrilTransmitiendo) return;
+    if (dl.watchId !== null) {
+        navigator.geolocation.clearWatch(dl.watchId);
+        dl.watchId = null;
+    }
+    if (dl.nativeWatchId !== null && dl.nativeGpsPlugin) {
+        await dl.nativeGpsPlugin.removeWatcher({ id: dl.nativeWatchId });
+        dl.nativeWatchId = null;
+        dl.nativeGpsPlugin = null;
+    }
     if (dl.latidoId) {
         clearInterval(dl.latidoId);
         dl.latidoId = null;
@@ -1283,7 +1582,7 @@ export async function detenerRutaLocal({ avisarServidor = true } = {}) {
     dl.carrilTransmitiendo = null;
     if (carril) {
         const ultima = dl.ultimaPos[carril] || {};
-        const datos = { ...ultima, carril, activo: false, speed: 0, ts: Date.now() };
+        const datos = { ...ultima, carril, activo: false, speed: 0 };
         procesarPunto(datos);
         enviarPunto(datos);
         guardarEstadoDelDia(carril, true);
@@ -1303,10 +1602,15 @@ export async function detenerRutaLocal({ avisarServidor = true } = {}) {
 function iniciarServicios() {
     if (dl.inicializado) return;
     dl.inicializado = true;
+    cargarBufferGps();
     limpiarDatosAntiguos();
     asegurarCanales();
     setInterval(() => {
+        if (dl.bufferDb.length) guardarLoteHistorial();
+    }, INTERVALO_FLUSH_MS);
+    setInterval(() => {
         if ($('view-distribucion-local')?.classList.contains('active')) {
+            renderSelectorCarril();
             renderTelemetria();
             renderRastroYCamion();
             renderControles();
@@ -1415,11 +1719,29 @@ document.addEventListener('input', event => {
     if (coords) asignarCoordenadasFormulario(coords[0], coords[1]);
 });
 
-document.addEventListener('dl-manifiestos-actualizados', () => {
+document.addEventListener('dl-manifiestos-actualizados', event => {
     renderListaSucursales();
     renderTelemetria();
+    if (event.detail?.fecha === hoy() && event.detail.manifiestos === 0) {
+        cargarRastroHoy(dl.carril);
+    }
+});
+
+window.addEventListener('dl-jornada-eliminada', event => {
+    limpiarEstadoJornada(event.detail?.fecha);
 });
 
 window.addEventListener('beforeunload', () => {
-    if (dl.carrilTransmitiendo) enviarPunto({ ...(dl.ultimaPos[dl.carrilTransmitiendo] || {}), carril: dl.carrilTransmitiendo, activo: false, speed: 0, ts: Date.now() });
+    persistirBufferGps();
+});
+
+window.addEventListener('online', () => {
+    dl.gpsSyncStatus = '';
+    guardarLoteHistorial();
+    renderTelemetria();
+});
+
+window.addEventListener('offline', () => {
+    dl.gpsSyncStatus = 'Sin Internet: las ubicaciones nuevas se guardarán localmente.';
+    renderTelemetria();
 });

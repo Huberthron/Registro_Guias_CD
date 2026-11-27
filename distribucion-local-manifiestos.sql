@@ -99,6 +99,98 @@ alter table public.recepcion_firmas_sucursal
 create unique index if not exists recepcion_firmas_sucursal_unq
   on public.recepcion_firmas_sucursal (carril, sucursal, fecha);
 
+create or replace function public.eliminar_jornada_manifiesto(p_fecha date)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public, pg_temp
+as $$
+declare
+  v_now timestamptz := clock_timestamp();
+  v_fecha_carga timestamptz;
+  v_tabla text;
+  v_fila jsonb;
+  v_campo text;
+  v_valor text;
+  v_archivos text[] := '{}'::text[];
+  v_archivos_json jsonb;
+  v_eliminados integer;
+  v_conteos jsonb := '{}'::jsonb;
+begin
+  if auth.uid() is null or not public.es_admin() then
+    raise exception 'Solo un administrador puede eliminar una jornada'
+      using errcode = '42501';
+  end if;
+  if p_fecha is null then
+    raise exception 'La fecha de la jornada no es válida';
+  end if;
+  if p_fecha <> (v_now at time zone 'America/La_Paz')::date then
+    raise exception 'Solo se puede eliminar la planilla del día actual dentro de su ventana de 4 horas';
+  end if;
+
+  perform 1
+  from public.manifiesto_contenedores_local
+  where fecha = p_fecha
+  for update;
+
+  select coalesce(max(planilla_cargada_at), min(created_at))
+  into v_fecha_carga
+  from public.manifiesto_contenedores_local
+  where fecha = p_fecha;
+
+  if v_fecha_carga is null then
+    raise exception 'No existe una planilla para la fecha %', p_fecha;
+  end if;
+  if v_fecha_carga > v_now or v_now - v_fecha_carga >= interval '4 hours' then
+    raise exception 'No se puede eliminar la planilla: venció la ventana de 4 horas';
+  end if;
+
+  foreach v_tabla in array array[
+    'visitas_locales',
+    'recepcion_firmas_sucursal',
+    'rastreo_local_puntos',
+    'manifiesto_contenedores_local'
+  ]
+  loop
+    if to_regclass(format('public.%I', v_tabla)) is null then
+      continue;
+    end if;
+
+    for v_fila in execute format(
+      'select to_jsonb(t) from public.%I as t where t.fecha = $1',
+      v_tabla
+    ) using p_fecha
+    loop
+      for v_campo, v_valor in
+        select key, value from jsonb_each_text(v_fila)
+      loop
+        if v_valor ~* '^https?://' then
+          v_archivos := array_append(v_archivos, v_valor);
+        end if;
+      end loop;
+    end loop;
+
+    execute format('delete from public.%I where fecha = $1', v_tabla)
+      using p_fecha;
+    get diagnostics v_eliminados = row_count;
+    v_conteos := v_conteos || jsonb_build_object(v_tabla, v_eliminados);
+  end loop;
+
+  select coalesce(jsonb_agg(distinct url), '[]'::jsonb)
+  into v_archivos_json
+  from unnest(v_archivos) as archivos(url);
+
+  return jsonb_build_object(
+    'fecha', p_fecha,
+    'eliminados', v_conteos,
+    'archivos', v_archivos_json
+  );
+end;
+$$;
+
+revoke all on function public.eliminar_jornada_manifiesto(date) from public, anon;
+grant execute on function public.eliminar_jornada_manifiesto(date) to authenticated;
+
 alter table public.manifiesto_contenedores_local enable row level security;
 alter table public.recepcion_firmas_sucursal enable row level security;
 

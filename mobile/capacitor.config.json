@@ -1,0 +1,13 @@
+{
+  "appId": "bo.com.farmaciaschavez.guias",
+  "appName": "Registro de Guías - Farmacias Chávez",
+  "webDir": "www",
+  "android": {
+    "useLegacyBridge": true
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}

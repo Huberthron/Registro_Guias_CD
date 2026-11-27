@@ -44,9 +44,13 @@ db.permisos_carriles_usuarios.push({ email: 'chofer1@deltax.com.bo', carril: 'C1
 const canalesCambios = [];
 const canalesBroadcast = [];
 export const bus = {
-    emitirPunto: payload => canalesBroadcast.forEach(c => c.cb({ payload })),
+    emitirPunto: payload => canalesBroadcast
+        .filter(c => c.topic === `gps-local-broadcast:${payload.carril}`)
+        .forEach(c => c.cb({ payload })),
     llamadas: [],
     writes: [],
+    canales: [],
+    storageRemovals: [],
     db
 };
 function emitirCambio(tabla, eventType, fila) {
@@ -99,6 +103,88 @@ function builder(tabla) {
 
 function rpc(nombre, args) {
     bus.llamadas.push({ nombre, args });
+    if (nombre === 'registrar_ubicacion_gps_local') {
+        const puedeEscribir = rol === 'admin' || rol === 'local';
+        const puntos = args.p_puntos || [];
+        if (!puedeEscribir || puntos.some(p => p.usuario !== email)) {
+            return Promise.resolve({ data: { ok: false, motivo: 'sin_permiso' }, error: null });
+        }
+        let insertados = 0;
+        puntos.forEach(punto => {
+            if (punto.guardar_historial === false) return;
+            if (db.rastreo_local_puntos.some(row => row.punto_id === punto.punto_id)) return;
+            const fecha = new Date(punto.registrado_at).toLocaleDateString('en-CA');
+            db.rastreo_local_puntos.push({
+                id: db.rastreo_local_puntos.length + 1,
+                ...punto,
+                fecha,
+                carril: args.p_carril
+            });
+            insertados += 1;
+        });
+        const sesion = db.gps_local_sesiones.find(row => row.carril === args.p_carril);
+        const newest = puntos.reduce((latest, point) =>
+            !latest || Date.parse(point.registrado_at) > Date.parse(latest.registrado_at) ? point : latest, null);
+        if (sesion?.activo && sesion.sesion_id === args.p_sesion && sesion.usuario === email && newest
+            && (!sesion.ubicacion_at || Date.parse(newest.registrado_at) > Date.parse(sesion.ubicacion_at))) {
+            Object.assign(sesion, {
+                latitud: newest.latitud,
+                longitud: newest.longitud,
+                velocidad_kmh: newest.velocidad_kmh,
+                rumbo: newest.rumbo,
+                precision_m: newest.precision_m,
+                ubicacion_at: newest.registrado_at,
+                ubicacion_sesion_id: args.p_sesion,
+                ultimo_latido: new Date().toISOString()
+            });
+            emitirCambio('gps_local_sesiones', 'UPDATE', { ...sesion });
+        }
+        return Promise.resolve({ data: { ok: true, insertados }, error: null });
+    }
+    if (nombre === 'eliminar_jornada_manifiesto') {
+        const fecha = args.p_fecha;
+        const hoy = new Date();
+        const fechaHoy = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+        const filasPlanilla = db.manifiesto_contenedores_local.filter(row => row.fecha === fecha);
+        if (rol !== 'admin') {
+            return Promise.resolve({ data: null, error: { message: 'Solo un administrador puede eliminar una jornada' } });
+        }
+        if (fecha !== fechaHoy || !filasPlanilla.length) {
+            return Promise.resolve({ data: null, error: { message: 'No existe una planilla actual para eliminar' } });
+        }
+
+        const stamps = filasPlanilla
+            .map(row => Date.parse(row.planilla_cargada_at || row.created_at || ''))
+            .filter(Number.isFinite);
+        const fechaCarga = Math.max(...stamps);
+        if (!stamps.length || Date.now() - fechaCarga >= 4 * 60 * 60 * 1000) {
+            return Promise.resolve({ data: null, error: { message: 'Venció la ventana de 4 horas' } });
+        }
+
+        const archivos = [];
+        const eliminados = {};
+        ['visitas_locales', 'recepcion_firmas_sucursal', 'rastreo_local_puntos', 'manifiesto_contenedores_local']
+            .forEach(tabla => {
+                const eliminadas = db[tabla].filter(row => row.fecha === fecha);
+                eliminadas.forEach(row => {
+                    Object.entries(row).forEach(([campo, valor]) => {
+                        if (/(foto|firma|imagen|image|archivo|respaldo|evidencia)/i.test(campo)
+                            && typeof valor === 'string'
+                            && /^https?:\/\//i.test(valor)) {
+                            archivos.push(valor);
+                        }
+                    });
+                    if (tabla === 'manifiesto_contenedores_local') emitirCambio(tabla, 'DELETE', { ...row });
+                });
+                db[tabla] = db[tabla].filter(row => row.fecha !== fecha);
+                eliminados[tabla] = eliminadas.length;
+            });
+        return Promise.resolve({
+            data: { fecha, eliminados, archivos: [...new Set(archivos)] },
+            error: null
+        });
+    }
+
     const fila = db.gps_local_sesiones.find(s => s.carril === args.p_carril);
     const vigente = fila && fila.activo && ahora() - Date.parse(fila.ultimo_latido) < 90000;
     if (nombre === 'iniciar_gps_local') {
@@ -130,16 +216,36 @@ function rpc(nombre, args) {
 export const supabaseClient = {
     from: builder,
     rpc,
-    channel() {
+    storage: {
+        url: 'https://test.supabase.co/storage/v1',
+        from(bucket) {
+            return {
+                remove(paths) {
+                    bus.storageRemovals.push({ bucket, paths: [...paths] });
+                    return Promise.resolve({ data: paths.map(name => ({ name })), error: null });
+                }
+            };
+        }
+    },
+    channel(topic, config = {}) {
+        bus.canales.push({ topic, private: Boolean(config.config?.private) });
         const ch = {
             on(tipo, filtro, cb) {
-                if (tipo === 'broadcast') canalesBroadcast.push({ cb });
+                if (tipo === 'broadcast') canalesBroadcast.push({ topic, cb });
                 else canalesCambios.push({ table: filtro.table, cb });
                 return ch;
             },
             subscribe(cb) { if (cb) setTimeout(() => cb('SUBSCRIBED'), 0); return ch; },
-            send() { return Promise.resolve('ok'); }
+            send(message) {
+                if (message?.type === 'broadcast') {
+                    canalesBroadcast
+                        .filter(channel => channel.topic === topic && channel.cb)
+                        .forEach(channel => channel.cb({ payload: message.payload }));
+                }
+                return Promise.resolve('ok');
+            }
         };
         return ch;
-    }
+    },
+    removeChannel() { return Promise.resolve('ok'); }
 };
