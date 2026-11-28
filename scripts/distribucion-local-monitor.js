@@ -2,6 +2,7 @@ import { esUsuarioAdmin } from './app-state.js';
 import { calcularRumbo, colocarCamion, colorDeCarril, crearCapaTiles, crearIconoSucursal, crearRastro } from './dl-mapa.js';
 import { dlApi, prepararDatosMonitorLocal } from './distribucion-local.js';
 import { cargarHistorialVisitas } from './manifiestos.js';
+import { etiquetaCarril } from './carriles.js';
 
 // =========================================================================
 // MONITOR EN VIVO (solo Administradores): mapa único con avance por carril
@@ -187,7 +188,7 @@ function pintarCarril(ctx, carril, color) {
             const visitada = visitadas.has(s.id);
             const clase = inactiva ? 'inactiva' : visitada ? 'visitada' : 'pendiente';
             L.marker([Number(s.latitud), Number(s.longitud)], { icon: crearIconoSucursal(i + 1, clase, color) })
-                .bindTooltip(`${esc(carril)} · ${i + 1}. ${esc(s.nombre)}${visitada ? ' ✔️' : ''}`, { direction: 'top', offset: [0, -12] })
+                .bindTooltip(`${esc(etiquetaCarril(carril))} · ${i + 1}. ${esc(s.nombre)}${visitada ? ' ✔️' : ''}`, { direction: 'top', offset: [0, -12] })
                 .addTo(ctx.grupo);
         });
     }
@@ -209,7 +210,7 @@ function pintarCarril(ctx, carril, color) {
             lat: est.pos.lat,
             lng: est.pos.lng,
             enVivo: est.enVivo,
-            etiqueta: primerNombre ? `${carril} · ${primerNombre}` : carril,
+            etiqueta: primerNombre ? `${etiquetaCarril(carril)} · ${primerNombre}` : etiquetaCarril(carril),
             rumbo: ctx.rumbo,
             color
         });
@@ -262,7 +263,7 @@ function renderHistorial() {
     const titulo = $('ml-history-title');
     const fechaLabel = $('ml-history-date-label');
     if (nombreCarril) {
-        nombreCarril.textContent = `${historia.carril} — ${empresa}`.toUpperCase();
+        nombreCarril.textContent = `${etiquetaCarril(historia.carril)} — ${empresa}`.toUpperCase();
         nombreCarril.style.color = colorDeCarril(indice);
     }
     if (titulo) titulo.style.setProperty('--ml-history-accent', colorDeCarril(indice));
@@ -335,7 +336,7 @@ function renderHistorial() {
         ` : `
             <div class="ml-history-empty">
                 <span aria-hidden="true">◷</span>
-                <strong>No hay visitas registradas para ${esc(historia.carril)} el día ${esc(formatoFechaRuta(historia.fecha))}.</strong>
+                <strong>No hay visitas registradas para ${esc(etiquetaCarril(historia.carril))} el día ${esc(formatoFechaRuta(historia.fecha))}.</strong>
                 <p>El chofer aún no ha confirmado visitas o no hubo ruta para esta fecha. Puedes cambiar la fecha arriba.</p>
             </div>
         `}
@@ -469,7 +470,7 @@ function renderUnico() {
                     <button type="button" class="ml-leyenda-toggle" data-ml-action="toggle-resumen"
                         data-carril="${esc(carril)}" aria-expanded="${abierto}" aria-controls="${resumenId}">
                         <span class="ml-punto" style="background: ${colorDeCarril(indice)};"></span>
-                        <span class="ml-leyenda-titulo"><strong>${esc(carril)}</strong>
+                        <span class="ml-leyenda-titulo"><strong>${esc(etiquetaCarril(carril))}</strong>
                             <span class="ml-leyenda-estado ${est.enVivo ? 'is-live' : ''}">${est.enVivo ? '🚚 Ubicación activa' : est.texto}</span></span>
                         <span class="ml-leyenda-chevron" aria-hidden="true">${abierto ? '▲' : '▼'}</span>
                     </button>

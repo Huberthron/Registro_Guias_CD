@@ -1,4 +1,5 @@
 import { esUsuarioAdmin, supabaseClient } from './app-state.js';
+import { normalizarCarril, variantesCarril } from './carriles.js';
 
 const TABLE_MANIFIESTOS = 'manifiesto_contenedores_local';
 const TABLE_FIRMAS = 'recepcion_firmas_sucursal';
@@ -32,11 +33,6 @@ function escapar(value) {
 
 function normalizar(value) {
     return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
-}
-
-function variantesCarril(value) {
-    const number = normalizar(value).match(/\d+/)?.[0];
-    return number ? [...new Set([value, `CARRIL ${number}`, `C${number}`, `PUERTA${number}`, `PUERTA ${number}`])] : [value];
 }
 
 function cantidad(value, singular, plural) {
@@ -139,15 +135,13 @@ function normalizarEncabezado(value) {
 }
 
 function claveCarril(value) {
-    const lane = normalizar(value);
-    const number = lane.match(/\d+/)?.[0];
-    return number ? `CARRIL${Number(number)}` : lane.replace(/[^A-Z0-9]/g, '');
+    const carril = normalizarCarril(value);
+    const number = carril.match(/^CARRIL\s*-\s*(\d+)$/i)?.[1];
+    return number ? `CARRIL${Number(number)}` : normalizar(carril).replace(/[^A-Z0-9]/g, '');
 }
 
 function carrilCanonico(value) {
-    const raw = String(value ?? '').trim();
-    const number = normalizar(raw).match(/\d+/)?.[0];
-    return number ? `C${Number(number)}` : raw;
+    return normalizarCarril(value);
 }
 
 function limpiarPlanilla() {

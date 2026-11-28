@@ -2,6 +2,7 @@ import { appState, esUsuarioAdmin, esUsuarioDistribucionLocal, esUsuarioDistribu
 import { getTransporteNameByEmail } from './transports.js';
 import { calcularRumbo, colocarCamion, crearCapaTiles, crearIconoSucursal, crearRastro } from './dl-mapa.js';
 import { cargarManifiestosRuta, coincideSucursal, obtenerResumenSucursal, obtenerSucursalesConRegistros, renderDetalleSucursal } from './manifiestos.js';
+import { etiquetaCarril, normalizarCarril, variantesCarril } from './carriles.js';
 
 // =========================================================================
 // DISTRIBUCIÓN LOCAL: carriles, sucursales y rastreo GPS de la ruta diaria
@@ -42,7 +43,7 @@ const dl = {
     perfilesError: '',
     emailsExtra: [],
     empresas: [],
-    carril: localStorage.getItem('dl_carril_sel') || '',
+    carril: normalizarCarril(localStorage.getItem('dl_carril_sel') || ''),
     fecha: hoy(),
     rastros: {},
     visitadas: {},
@@ -138,6 +139,47 @@ function claveEmpresa(texto) {
     return String(texto || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
+function agruparAsignaciones(filas) {
+    const grupos = new Map();
+    (filas || []).forEach(fila => {
+        const carril = normalizarCarril(fila.carril);
+        if (!carril) return;
+        const grupo = grupos.get(carril) || { aliases: new Set(), fila: null };
+        grupo.aliases.add(String(fila.carril).trim());
+        const anterior = grupo.fila;
+        const fechaFila = Date.parse(fila.ultima_actualizacion || '') || 0;
+        const fechaAnterior = Date.parse(anterior?.ultima_actualizacion || '') || 0;
+        const filaCanonica = String(fila.carril).trim().toUpperCase() === etiquetaCarril(carril);
+        const anteriorCanonica = String(anterior?.carril || '').trim().toUpperCase() === etiquetaCarril(carril);
+        if (!anterior || fechaFila > fechaAnterior ||
+            (fechaFila === fechaAnterior && filaCanonica && !anteriorCanonica)) {
+            grupo.fila = fila;
+        }
+        grupos.set(carril, grupo);
+    });
+
+    return Object.fromEntries([...grupos].map(([carril, grupo]) => [
+        carril,
+        { ...grupo.fila, carril, aliasCarriles: [...grupo.aliases] }
+    ]));
+}
+
+function agruparSesiones(filas) {
+    const grupos = {};
+    (filas || []).forEach(fila => {
+        const carril = normalizarCarril(fila.carril);
+        if (!carril) return;
+        const anterior = grupos[carril];
+        const fechaFila = Date.parse(fila.ultimo_latido || fila.iniciado_at || '') || 0;
+        const fechaAnterior = Date.parse(anterior?.ultimo_latido || anterior?.iniciado_at || '') || 0;
+        if (!anterior || (fila.activo && !anterior.activo) ||
+            (Boolean(fila.activo) === Boolean(anterior.activo) && fechaFila > fechaAnterior)) {
+            grupos[carril] = { ...fila, carril, carrilOriginal: fila.carril };
+        }
+    });
+    return grupos;
+}
+
 // Los transportistas y las empresas de distribución local solo operan y ven sus propios carriles
 function usuarioLimitadoAsusCarriles() {
     return !esUsuarioAdmin() && (esUsuarioTransportista() || esUsuarioDistribucionLocal());
@@ -166,7 +208,14 @@ function puedeTransmitir(carril) {
 }
 
 function carrilesVisibles() {
-    const todos = new Set([...dl.sucursales.map(s => s.carril), ...Object.keys(dl.asignaciones)]);
+    const todos = new Set([
+        ...dl.sucursales.map(s => normalizarCarril(s.carril)),
+        ...Object.keys(dl.asignaciones).map(normalizarCarril),
+        ...Object.keys(dl.sesiones).map(normalizarCarril)
+    ].filter(Boolean));
+    if (esUsuarioAdmin()) {
+        for (let numero = 1; numero <= 4; numero++) todos.add(normalizarCarril(`CARRIL ${numero}`));
+    }
     let lista = [...todos];
     if (usuarioLimitadoAsusCarriles()) lista = lista.filter(carrilEsMio);
     return lista.sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
@@ -209,7 +258,7 @@ async function descargarPuntos(carril, fecha) {
         const { data, error } = await supabaseClient
             .from('rastreo_local_puntos')
             .select('latitud, longitud')
-            .eq('carril', carril)
+            .in('carril', variantesCarril(carril))
             .eq('fecha', fecha)
             .order('registrado_at', { ascending: true })
             .range(desde, desde + 999);
@@ -230,7 +279,7 @@ async function cargarRastroHoy(carril) {
     if (!puntos) return;
     cargarEstadoDelDia(carril);
     const puntosPendientes = dl.bufferDb
-        .filter(punto => punto.carril === carril && punto.fecha === hoy())
+        .filter(punto => normalizarCarril(punto.carril) === carril && punto.fecha === hoy())
         .map(punto => [Number(punto.latitud), Number(punto.longitud)]);
     const puntosActuales = [...puntos, ...puntosPendientes].slice(-MAX_PUNTOS_RASTRO);
     dl.rastros[carril] = puntosActuales;
@@ -390,10 +439,17 @@ async function cargarDatos() {
     dl.sesionesDisponibles = !ses.error;
     if (ses.error) console.warn('Sesiones GPS no disponibles (¿falta ejecutar distribucion-local-gps-sesiones.sql?):', ses.error.message);
 
-    dl.sucursales = suc.data || [];
-    dl.asignaciones = Object.fromEntries((asig.data || []).map(a => [a.carril, a]));
-    dl.permisos = perm.data || [];
-    dl.sesiones = Object.fromEntries((ses.data || []).map(s => [s.carril, s]));
+    dl.sucursales = (suc.data || []).map(sucursal => ({
+        ...sucursal,
+        carril: normalizarCarril(sucursal.carril)
+    }));
+    dl.asignaciones = agruparAsignaciones(asig.data || []);
+    dl.permisos = (perm.data || []).map(permiso => ({
+        ...permiso,
+        carril: normalizarCarril(permiso.carril),
+        carrilOriginal: permiso.carril
+    }));
+    dl.sesiones = agruparSesiones(ses.data || []);
     Object.values(dl.sesiones).forEach(hidratarPosicionSesion);
     sincronizarCanalesGps();
     const activas = (prov.data || []).filter(p => normalizar(p.estado) === 'activo').map(p => p.nombre_empresa);
@@ -433,8 +489,11 @@ function limpiarDatosAntiguos() {
 
 function cargarEstadoDelDia(carril) {
     if (!carril || dl.rastros[carril]) return;
-    try { dl.rastros[carril] = JSON.parse(localStorage.getItem(claveRastro(carril)) || '[]'); } catch (e) { dl.rastros[carril] = []; }
-    try { dl.visitadas[carril] = new Set(JSON.parse(localStorage.getItem(claveVisitas(carril)) || '[]')); } catch (e) { dl.visitadas[carril] = new Set(); }
+    const aliasCarriles = variantesCarril(carril);
+    const rastroGuardado = aliasCarriles.map(alias => localStorage.getItem(claveRastro(alias))).find(Boolean);
+    const visitasGuardadas = aliasCarriles.map(alias => localStorage.getItem(claveVisitas(alias))).find(Boolean);
+    try { dl.rastros[carril] = JSON.parse(rastroGuardado || '[]'); } catch (e) { dl.rastros[carril] = []; }
+    try { dl.visitadas[carril] = new Set(JSON.parse(visitasGuardadas || '[]')); } catch (e) { dl.visitadas[carril] = new Set(); }
 }
 
 function guardarEstadoDelDia(carril, forzar = false) {
@@ -490,13 +549,13 @@ async function recuperarSesionesGps() {
         const { data, error } = await supabaseClient
             .from('gps_local_sesiones')
             .select('*')
-            .in('carril', carriles);
+            .in('carril', [...new Set(carriles.flatMap(variantesCarril))]);
         if (error) {
             console.warn('No se pudo recuperar el estado GPS tras reconectar:', error.message);
             return;
         }
 
-        const sesiones = Object.fromEntries((data || []).map(sesion => [sesion.carril, sesion]));
+        const sesiones = agruparSesiones(data || []);
         carriles.forEach(carril => {
             if (sesiones[carril]) dl.sesiones[carril] = sesiones[carril];
             else delete dl.sesiones[carril];
@@ -545,7 +604,7 @@ function sincronizarCanalesGps() {
         if (dl.canalesGps.has(carril)) return;
         const canal = supabaseClient.channel(`${CANAL_GPS}:${carril}`, { config: { private: true } });
         canal.on('broadcast', { event: EVENTO_GPS }, ({ payload }) => {
-            if (payload?.carril === carril) procesarPunto(payload);
+            if (normalizarCarril(payload?.carril) === carril) procesarPunto(payload);
         }).subscribe((status, error) => {
             const listo = status === 'SUBSCRIBED';
             dl.canalesGpsListos.set(carril, listo);
@@ -563,12 +622,16 @@ function enviarPunto(datos) {
     if (!datos?.carril) return;
     dl.ultimosBroadcast[datos.carril] = datos;
     const canal = dl.canalesGps.get(datos.carril);
-    if (!canal || !dl.canalesGpsListos.get(datos.carril)) return;
-    canal.send({ type: 'broadcast', event: EVENTO_GPS, payload: datos })
+    if (!canal || !dl.canalesGpsListos.get(datos.carril)) return Promise.resolve(null);
+    return canal.send({ type: 'broadcast', event: EVENTO_GPS, payload: datos })
         .then(status => {
             if (status !== 'ok') console.warn(`Broadcast GPS ${datos.carril} no confirmado:`, status);
+            return status;
         })
-        .catch(error => console.warn(`No se pudo transmitir GPS ${datos.carril}:`, error));
+        .catch(error => {
+            console.warn(`No se pudo transmitir GPS ${datos.carril}:`, error);
+            return null;
+        });
 }
 
 // ---------- Sesión GPS única por carril ----------
@@ -642,20 +705,22 @@ function carrilEnVivo(carril) {
 function actualizarSesion(payload) {
     const fila = payload.eventType === 'DELETE' ? payload.old : payload.new;
     if (!fila?.carril) return;
-    const antes = dl.sesiones[fila.carril];
-    if (payload.eventType === 'DELETE') delete dl.sesiones[fila.carril];
-    else dl.sesiones[fila.carril] = fila;
+    const carril = normalizarCarril(fila.carril);
+    const sesion = { ...fila, carril, carrilOriginal: fila.carril };
+    const antes = dl.sesiones[carril];
+    if (payload.eventType === 'DELETE') delete dl.sesiones[carril];
+    else dl.sesiones[carril] = sesion;
 
     // El Admin detuvo mi GPS o el carril pasó a otra sesión: dejo de transmitir
-    if (dl.carrilTransmitiendo === fila.carril && gpsTransmisorActivo() && (!fila.activo || !esMiSesion(fila))) {
-        const quien = fila.detenido_por ? `el administrador (${fila.detenido_por})` : 'otra sesión';
-        finalizarPorServidor(fila.carril, `fue detenida por ${quien}`);
+    if (dl.carrilTransmitiendo === carril && gpsTransmisorActivo() && (!sesion.activo || !esMiSesion(sesion))) {
+        const quien = sesion.detenido_por ? `el administrador (${sesion.detenido_por})` : 'otra sesión';
+        finalizarPorServidor(carril, `fue detenida por ${quien}`);
     }
 
-    const nuevaUbicacion = payload.eventType !== 'DELETE' && hidratarPosicionSesion(fila);
-    const cambioEstado = !antes || antes.activo !== fila.activo || antes.sesion_id !== fila.sesion_id || antes.chofer !== fila.chofer;
+    const nuevaUbicacion = payload.eventType !== 'DELETE' && hidratarPosicionSesion(sesion);
+    const cambioEstado = !antes || antes.activo !== sesion.activo || antes.sesion_id !== sesion.sesion_id || antes.chofer !== sesion.chofer;
     if (cambioEstado || nuevaUbicacion) {
-        if (!fila.activo && dl.ultimaPos[fila.carril]) dl.ultimaPos[fila.carril] = { ...dl.ultimaPos[fila.carril], activo: false, speed: 0 };
+        if (!sesion.activo && dl.ultimaPos[carril]) dl.ultimaPos[carril] = { ...dl.ultimaPos[carril], activo: false, speed: 0 };
         renderSelectorCarril();
         renderControles();
         renderTelemetria();
@@ -667,7 +732,7 @@ function actualizarSesion(payload) {
 async function finalizarPorServidor(carril, motivo) {
     if (!gpsTransmisorActivo()) return;
     await detenerRutaLocal({ avisarServidor: false });
-    alert(`⏹️ Tu transmisión GPS del carril ${carril} ${motivo}.`);
+    alert(`⏹️ Tu transmisión GPS del ${etiquetaCarril(carril)} ${motivo}.`);
 }
 
 async function enviarLatido() {
@@ -686,15 +751,24 @@ async function detenerGpsRemoto(carril) {
     if (!esUsuarioAdmin() || !carril) return;
     const sesion = dl.sesiones[carril];
     const chofer = sesion?.chofer ? ` (chofer: ${sesion.chofer})` : '';
-    if (!confirm(`¿Detener el GPS del carril ${carril}${chofer}?\n\nEl chofer dejará de compartir su ubicación.`)) return;
+    if (!confirm(`¿Detener el GPS del ${etiquetaCarril(carril)}${chofer}?\n\nEl chofer dejará de compartir su ubicación.`)) return;
 
-    const { error } = await supabaseClient.rpc('detener_gps_local', { p_carril: carril, p_sesion: null });
+    const { data, error } = await supabaseClient.rpc('detener_gps_local', { p_carril: sesion?.carrilOriginal || carril, p_sesion: null });
     if (error) return alert('No se pudo detener el GPS: ' + error.message + '\nVerifica que se ejecutó el script distribucion-local-gps-sesiones.sql.');
+    if (data !== true) return alert(`No hay una transmisión activa en ${etiquetaCarril(carril)} para detener.`);
 
-    const datos = { ...(dl.ultimaPos[carril] || {}), carril, activo: false, speed: 0 };
+    const datos = {
+        ...(dl.ultimaPos[carril] || {}),
+        carril,
+        activo: false,
+        speed: 0,
+        ts: Date.now(),
+        sesion_id: sesion?.sesion_id || dl.ultimaPos[carril]?.sesion_id
+    };
     if (dl.sesiones[carril]) dl.sesiones[carril] = { ...dl.sesiones[carril], activo: false, detenido_por: emailActual() };
     procesarPunto(datos);
-    enviarPunto(datos);
+    const broadcast = await enviarPunto(datos);
+    if (broadcast !== 'ok') console.warn(`La detención de ${carril} se guardó, pero el aviso inmediato no se confirmó.`);
     renderSelectorCarril();
     renderControles();
     renderTelemetria();
@@ -704,8 +778,9 @@ async function detenerGpsRemoto(carril) {
 // Registra un punto GPS (propio o recibido) y detecta sucursales visitadas
 function procesarPunto(datos) {
     if (!datos || !datos.carril) return;
-    if (usuarioLimitadoAsusCarriles() && !carrilEsMio(datos.carril)) return;
-    const carril = datos.carril;
+    const carril = normalizarCarril(datos.carril);
+    if (!carril || (usuarioLimitadoAsusCarriles() && !carrilEsMio(carril))) return;
+    datos = { ...datos, carril };
     cargarEstadoDelDia(carril);
 
     const anterior = dl.ultimaPos[carril];
@@ -826,7 +901,7 @@ function renderRastroYCamion() {
         const enVivo = carrilEnVivo(dl.carril);
         const rumbo = calcularRumbo(rastro, pos, dl.rumbos[dl.carril]);
         dl.rumbos[dl.carril] = rumbo;
-        dl.markerCamion = colocarCamion(dl.mapa, dl.markerCamion, { lat: pos.lat, lng: pos.lng, enVivo, etiqueta: dl.carril, rumbo, color: '#1CBCEC' });
+        dl.markerCamion = colocarCamion(dl.mapa, dl.markerCamion, { lat: pos.lat, lng: pos.lng, enVivo, etiqueta: etiquetaCarril(dl.carril), rumbo, color: '#1CBCEC' });
     } else if (dl.markerCamion) {
         dl.mapa.removeLayer(dl.markerCamion);
         dl.markerCamion = null;
@@ -837,6 +912,7 @@ function renderRastroYCamion() {
 function renderSelectorCarril() {
     const select = $('dl-select-carril');
     if (!select) return;
+    dl.carril = normalizarCarril(dl.carril);
     const carriles = carrilesVisibles();
     if (!carriles.includes(dl.carril)) dl.carril = carriles[0] || '';
 
@@ -845,7 +921,7 @@ function renderSelectorCarril() {
             const estado = estadoSenal(c);
             const empresa = dl.asignaciones[c]?.empresa_transporte || 'Sin asignar';
             const indicador = estado === 'live' ? '🟢 ' : estado === 'delayed' ? '🟠 ' : estado === 'stale' ? '🔴 ' : '⚪ ';
-            return `<option value="${esc(c)}">${indicador}${esc(c)} — ${esc(empresa)}</option>`;
+            return `<option value="${esc(c)}">${indicador}${esc(etiquetaCarril(c))} — ${esc(empresa)}</option>`;
         }).join('')
         : '<option value="">Sin carriles disponibles</option>';
     select.value = dl.carril;
@@ -853,7 +929,7 @@ function renderSelectorCarril() {
 }
 
 function seleccionarCarril(carril, ajustarVista = false) {
-    dl.carril = carril || '';
+    dl.carril = normalizarCarril(carril);
     localStorage.setItem('dl_carril_sel', dl.carril);
     cargarEstadoDelDia(dl.carril);
     const select = $('dl-select-carril');
@@ -947,7 +1023,7 @@ function renderTelemetria() {
         pillAyudante.textContent = `👷 Ayudante: ${pos?.ayudante || 'Sin ayudante'}`;
     }
 
-    set('dl-bar-title', carril ? (/^carril/i.test(carril) ? carril : `Carril ${carril}`) : 'Selecciona un carril');
+    set('dl-bar-title', carril ? etiquetaCarril(carril) : 'Selecciona un carril');
     set('dl-bar-sub', !carril ? 'No hay carriles disponibles para tu usuario.'
         : activos.length === 0 ? 'Este carril aún no tiene sucursales activas.'
         : historico ? `Recorrido registrado el ${dl.fecha}`
@@ -1128,7 +1204,7 @@ function renderPanelAsignacion() {
             return `
                 <div class="settings-row">
                     <div class="settings-info">
-                        <h4>Carril ${esc(c)} <span class="badge ${asig ? 'badge-success' : 'badge-warning'}" style="margin-left: 8px; font-size: 9px;">${cantidad} suc.</span></h4>
+                        <h4>${esc(etiquetaCarril(c))} <span class="badge ${asig ? 'badge-success' : 'badge-warning'}" style="margin-left: 8px; font-size: 9px;">${cantidad} suc.</span></h4>
                         <p>${info}</p>
                     </div>
                     <select class="form-control dl-select-asignar" data-carril="${esc(c)}" style="width: 220px;">${opcionesEmpresa(asig?.empresa_transporte)}</select>
@@ -1138,7 +1214,7 @@ function renderPanelAsignacion() {
     const nuevaEmpresa = $('dl-nuevo-carril-empresa');
     if (nuevaEmpresa) nuevaEmpresa.innerHTML = opcionesEmpresa('');
     const datalist = $('dl-lista-carriles');
-    if (datalist) datalist.innerHTML = carriles.map(c => `<option value="${esc(c)}"></option>`).join('');
+    if (datalist) datalist.innerHTML = carriles.map(c => `<option value="${esc(etiquetaCarril(c))}"></option>`).join('');
     renderPanelPermisos();
 }
 
@@ -1181,7 +1257,7 @@ function renderPanelPermisos() {
         const chips = carriles.map(c => {
             const activo = habilitados.includes(c);
             return `<label class="dl-chip ${activo ? 'on' : ''}">
-                        <input type="checkbox" class="dl-check-permiso" data-email="${esc(email)}" data-carril="${esc(c)}" ${activo ? 'checked' : ''}> ${esc(c)}
+                        <input type="checkbox" class="dl-check-permiso" data-email="${esc(email)}" data-carril="${esc(c)}" ${activo ? 'checked' : ''}> ${esc(etiquetaCarril(c))}
                     </label>`;
         }).join('') || '<small style="color: var(--text-muted);">Esta empresa aún no tiene carriles asignados.</small>';
         return `
@@ -1197,9 +1273,20 @@ function renderPanelPermisos() {
 
 async function alternarPermiso(email, carril, habilitar) {
     const usuario = appState.userSession?.user?.email || null;
-    const { error } = habilitar
-        ? await supabaseClient.from('permisos_carriles_usuarios').upsert({ email, carril, otorgado_por: usuario }, { onConflict: 'email,carril' })
-        : await supabaseClient.from('permisos_carriles_usuarios').delete().eq('email', email).eq('carril', carril);
+    const aliasCarriles = [...new Set([
+        carril,
+        ...(dl.asignaciones[carril]?.aliasCarriles || []),
+        ...dl.permisos.filter(permiso => permiso.carril === carril).map(permiso => permiso.carrilOriginal)
+    ])];
+    const resultados = habilitar
+        ? await Promise.all(aliasCarriles.map(alias => supabaseClient
+            .from('permisos_carriles_usuarios')
+            .upsert({ email, carril: alias, otorgado_por: usuario }, { onConflict: 'email,carril' })))
+        : [await supabaseClient.from('permisos_carriles_usuarios')
+            .delete()
+            .eq('email', email)
+            .in('carril', aliasCarriles)];
+    const error = resultados.find(resultado => resultado.error)?.error;
     if (error) alert('No se pudo actualizar el permiso: ' + error.message + '\nVerifica que se ejecutó el script SQL de seguridad.');
     await cargarDatos();
 }
@@ -1217,23 +1304,42 @@ function agregarUsuarioPermiso() {
 
 async function guardarAsignacion(carril, empresa) {
     const usuario = appState.userSession?.user?.email || null;
-    let error;
+    const aliasCarriles = [...new Set([
+        carril,
+        ...(dl.asignaciones[carril]?.aliasCarriles || [])
+    ])];
     if (!empresa) {
-        ({ error } = await supabaseClient.from('asignacion_carriles').delete().eq('carril', carril));
+        const aliasPermisos = [...new Set([
+            ...aliasCarriles,
+            ...dl.permisos.filter(permiso => permiso.carril === carril).map(permiso => permiso.carrilOriginal)
+        ])];
+        const { error: errorPermisos } = await supabaseClient
+            .from('permisos_carriles_usuarios')
+            .delete()
+            .in('carril', aliasPermisos);
+        if (errorPermisos) return alert('No se pudieron retirar los permisos del carril: ' + errorPermisos.message);
+        const { error } = await supabaseClient
+            .from('asignacion_carriles')
+            .delete()
+            .in('carril', aliasCarriles);
+        if (error) return alert('No se pudo quitar la asignación: ' + error.message);
     } else {
-        ({ error } = await supabaseClient.from('asignacion_carriles').upsert({
-            carril,
-            empresa_transporte: empresa,
-            actualizado_por: usuario,
-            ultima_actualizacion: new Date().toISOString()
-        }, { onConflict: 'carril' }));
+        const resultados = await Promise.all(aliasCarriles.map(alias => supabaseClient
+            .from('asignacion_carriles')
+            .upsert({
+                carril: alias,
+                empresa_transporte: empresa,
+                actualizado_por: usuario,
+                ultima_actualizacion: new Date().toISOString()
+            }, { onConflict: 'carril' })));
+        const error = resultados.find(resultado => resultado.error)?.error;
+        if (error) return alert('No se pudo guardar la asignación: ' + error.message);
     }
-    if (error) alert('No se pudo guardar la asignación: ' + error.message);
     await cargarDatos();
 }
 
 async function crearCarril() {
-    const carril = $('dl-nuevo-carril-nombre').value.trim();
+    const carril = normalizarCarril($('dl-nuevo-carril-nombre').value);
     const empresa = $('dl-nuevo-carril-empresa').value;
     if (!carril) return alert('Escribe el nombre o número del carril.');
     if (!empresa) return alert('Selecciona la empresa de transporte para el nuevo carril.');
@@ -1252,7 +1358,7 @@ function mostrarFormulario(sucursal = null) {
     form.style.display = 'block';
     $('dl-form-titulo').textContent = sucursal ? '✏️ Editar Sucursal' : '➕ Nueva Sucursal';
     $('dl-suc-nombre').value = sucursal?.nombre || '';
-    $('dl-suc-carril').value = sucursal?.carril || dl.carril || '';
+    $('dl-suc-carril').value = etiquetaCarril(sucursal?.carril || dl.carril || '');
     $('dl-suc-lat').value = sucursal?.latitud ?? '';
     $('dl-suc-lng').value = sucursal?.longitud ?? '';
     $('dl-suc-orden').value = sucursal?.orden ?? '';
@@ -1300,7 +1406,7 @@ function usarMiUbicacion() {
 
 async function guardarSucursal() {
     const nombre = $('dl-suc-nombre').value.trim();
-    const carril = $('dl-suc-carril').value.trim();
+    const carril = normalizarCarril($('dl-suc-carril').value);
     const latitud = parseFloat($('dl-suc-lat').value);
     const longitud = parseFloat($('dl-suc-lng').value);
 
@@ -1465,7 +1571,7 @@ async function iniciarRuta() {
         if (!reserva.data?.ok) {
             await cargarDatos();
             alert(reserva.data?.motivo === 'ocupado'
-                ? `🔒 El carril ${carril} ya está siendo transmitido por ${reserva.data.chofer || reserva.data.usuario || 'otro usuario'}.\n\nSolo puede haber una transmisión GPS activa por carril. Un administrador puede detenerla si es necesario.`
+                ? `🔒 El ${etiquetaCarril(carril)} ya está siendo transmitido por ${reserva.data.chofer || reserva.data.usuario || 'otro usuario'}.\n\nSolo puede haber una transmisión GPS activa por carril. Un administrador puede detenerla si es necesario.`
                 : '🔒 No tienes permiso para transmitir en este carril.');
             return;
         }
@@ -1618,7 +1724,14 @@ export async function detenerRutaLocal({ avisarServidor = true } = {}) {
     dl.carrilTransmitiendo = null;
     if (carril) {
         const ultima = dl.ultimaPos[carril] || {};
-        const datos = { ...ultima, carril, activo: false, speed: 0 };
+        const datos = {
+            ...ultima,
+            carril,
+            activo: false,
+            speed: 0,
+            ts: Date.now(),
+            sesion_id: idSesionDispositivo()
+        };
         procesarPunto(datos);
         enviarPunto(datos);
         guardarEstadoDelDia(carril, true);
@@ -1650,6 +1763,10 @@ function iniciarServicios() {
             renderTelemetria();
             renderRastroYCamion();
             renderControles();
+        }
+        if ($('view-distribucion-local')?.classList.contains('active')
+            || $('view-monitor-local')?.classList.contains('active')) {
+            recuperarSesionesGps();
         }
     }, 10000);
 }

@@ -39,6 +39,10 @@ const centro = [-17.535563, -63.121063];
         });
     }
 });
+db.asignacion_carriles.push(
+    { carril: 'CARRIL 2', empresa_transporte: 'Delta X', ultima_actualizacion: new Date().toISOString() },
+    { carril: 'Carril C3', empresa_transporte: 'JyN', ultima_actualizacion: new Date().toISOString() }
+);
 db.permisos_carriles_usuarios.push({ email: 'chofer1@deltax.com.bo', carril: 'C1' }, { email: 'chofer2@deltax.com.bo', carril: 'C1' });
 
 const canalesCambios = [];

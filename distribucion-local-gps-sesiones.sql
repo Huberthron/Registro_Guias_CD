@@ -9,6 +9,8 @@
 --     (celular apagado, sin señal), la sesión caduca y el carril queda libre.
 --   * El chofer puede finalizar su propia sesión; un Admin puede detener
 --     la de cualquier carril ("Forzar detención").
+--   * El mismo usuario puede retomar explícitamente su sesión desde otra
+--     instalación/dispositivo; la sesión anterior pierde la propiedad.
 --   * Si el Admin quita al chofer el permiso del carril, su latido falla y
 --     la transmisión se detiene sola.
 --   * La tabla no admite escrituras directas: solo las funciones de abajo.
@@ -97,7 +99,8 @@ begin
   where s.activo = false
      or s.ultimo_latido is null
      or s.ultimo_latido < now() - interval '90 seconds'
-     or (s.sesion_id = excluded.sesion_id and s.usuario = excluded.usuario);
+     or (s.sesion_id = excluded.sesion_id and s.usuario = excluded.usuario)
+     or lower(s.usuario) = lower(excluded.usuario);
 
   get diagnostics v_filas = row_count;
   if v_filas = 0 then

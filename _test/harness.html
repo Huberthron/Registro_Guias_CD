@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/gps.css">
 <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
 <script type="importmap">{"imports": {
-  "/scripts/app-state.js": "/_test/mock-app-state.js?readonly=1",
+  "/scripts/app-state.js": "/_test/mock-app-state.js?readonly=2",
   "/scripts/transports.js": "/_test/mock-transports.js"
 }}</script>
 </head><body class="" style="display:block;padding:16px;background:var(--bg-main,#0b1220);">
@@ -33,10 +33,10 @@
                         </div>
                     </div>
                     <div class="dl-container-lane-grid">
-                        <button type="button" id="dl-count-lane-1" data-dl-count-lane="1" aria-pressed="false" disabled><strong>C-1</strong><b id="dl-count-value-1">—</b><small>cont.</small><small id="dl-branch-count-1">—</small></button>
-                        <button type="button" id="dl-count-lane-2" data-dl-count-lane="2" aria-pressed="false" disabled><strong>C-2</strong><b id="dl-count-value-2">—</b><small>cont.</small><small id="dl-branch-count-2">—</small></button>
-                        <button type="button" id="dl-count-lane-3" data-dl-count-lane="3" aria-pressed="false" disabled><strong>C-3</strong><b id="dl-count-value-3">—</b><small>cont.</small><small id="dl-branch-count-3">—</small></button>
-                        <button type="button" id="dl-count-lane-4" data-dl-count-lane="4" aria-pressed="false" disabled><strong>C-4</strong><b id="dl-count-value-4">—</b><small>cont.</small><small id="dl-branch-count-4">—</small></button>
+                        <button type="button" id="dl-count-lane-1" data-dl-count-lane="1" aria-pressed="false" disabled><strong>CARRIL 1</strong><b id="dl-count-value-1">—</b><small>cont.</small><small id="dl-branch-count-1">—</small></button>
+                        <button type="button" id="dl-count-lane-2" data-dl-count-lane="2" aria-pressed="false" disabled><strong>CARRIL 2</strong><b id="dl-count-value-2">—</b><small>cont.</small><small id="dl-branch-count-2">—</small></button>
+                        <button type="button" id="dl-count-lane-3" data-dl-count-lane="3" aria-pressed="false" disabled><strong>CARRIL 3</strong><b id="dl-count-value-3">—</b><small>cont.</small><small id="dl-branch-count-3">—</small></button>
+                        <button type="button" id="dl-count-lane-4" data-dl-count-lane="4" aria-pressed="false" disabled><strong>CARRIL 4</strong><b id="dl-count-value-4">—</b><small>cont.</small><small id="dl-branch-count-4">—</small></button>
                     </div>
                     <p class="dl-count-status" id="dl-count-status" role="status" aria-live="polite"></p>
                 </section>
@@ -162,7 +162,7 @@
                         </div>
                         <div class="form-group">
                             <label>Carril</label>
-                            <input type="text" class="form-control" id="dl-suc-carril" maxlength="50" list="dl-lista-carriles" placeholder="Ej: C1">
+                            <input type="text" class="form-control" id="dl-suc-carril" maxlength="50" list="dl-lista-carriles" placeholder="Ej: CARRIL 1">
                             <datalist id="dl-lista-carriles"></datalist>
                         </div>
                         <div class="form-group">
@@ -196,7 +196,7 @@
                     <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">Cada carril solo es visible y operable (iniciar GPS) por la empresa asignada.</p>
                     <div id="dl-lista-asignaciones"></div>
                     <div class="dl-nuevo-carril">
-                        <input type="text" class="form-control" id="dl-nuevo-carril-nombre" maxlength="50" placeholder="Nuevo carril (ej: C5)">
+                        <input type="text" class="form-control" id="dl-nuevo-carril-nombre" maxlength="50" placeholder="Nuevo carril (ej: CARRIL 5)">
                         <select class="form-control" id="dl-nuevo-carril-empresa"></select>
                         <button type="button" class="btn btn-success btn-sm" data-dl-action="crear-carril">➕ Crear y Asignar</button>
                     </div>
@@ -265,7 +265,7 @@
 import * as dl from '/scripts/distribucion-local.js';
 import * as mon from '/scripts/distribucion-local-monitor.js';
 import * as man from '/scripts/manifiestos.js';
-import { bus } from '/_test/mock-app-state.js?readonly=1';
+import { bus } from '/_test/mock-app-state.js?readonly=2';
 window.dl = dl; window.mon = mon; window.man = man; window.bus = bus;
 await man.inicializarManifiestos();
 window.mostrar = async (id) => {
