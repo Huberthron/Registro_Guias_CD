@@ -83,7 +83,6 @@ export function colocarCamion(mapa, marcador, { lat, lng, enVivo, etiqueta, rumb
         nuevo._firmaCamion = firma;
         return nuevo;
     }
-    marcador.setLatLng([lat, lng]);
     if (marcador._firmaCamion !== firma) {
         marcador.setIcon(crearIconoCamionSuperior({ enVivo, etiqueta, rumbo, color }));
         marcador._firmaCamion = firma;

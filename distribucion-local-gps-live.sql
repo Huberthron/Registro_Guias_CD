@@ -78,9 +78,10 @@ create policy "rastreo_local_select"
   to authenticated
   using (public.puede_ver_gps_local(carril));
 
--- El cliente envía puntos en lotes pequeños. La función comprueba la sesión
--- y el carril; actualiza la última posición solo si el punto es más reciente
--- y conserva cada punto del historial exactamente una vez.
+-- El cliente envía puntos en lotes pequeños. La función comprueba el usuario
+-- y el carril; permite sincronizar historial offline de sesiones anteriores,
+-- pero actualiza la última posición solo si sigue siendo la sesión activa.
+-- Cada punto del historial se conserva exactamente una vez.
 create or replace function public.registrar_ubicacion_gps_local(
   p_carril text,
   p_sesion text,
@@ -123,18 +124,6 @@ begin
     return jsonb_build_object('ok', false, 'motivo', 'lote_invalido');
   end if;
 
-  if not exists (
-    select 1
-    from public.gps_local_sesiones s
-    where s.carril = p_carril
-      and s.activo
-      and s.sesion_id = p_sesion
-      and lower(s.usuario) = v_email
-      and public.carril_permitido(s.carril)
-  ) then
-    return jsonb_build_object('ok', false, 'motivo', 'sesion_no_autorizada');
-  end if;
-
   for v_item in select value from jsonb_array_elements(p_puntos)
   loop
     v_punto_id := nullif(v_item ->> 'punto_id', '')::uuid;
@@ -152,6 +141,7 @@ begin
        or v_rumbo < 0 or v_rumbo > 359
        or v_registrado_at is null
        or v_registrado_at > now() + interval '1 minute'
+       or coalesce(v_item ->> 'sesion_id', '') <> p_sesion
        or lower(coalesce(v_item ->> 'usuario', '')) <> v_email then
       raise exception 'Punto GPS inválido para el usuario autenticado'
         using errcode = '22023';

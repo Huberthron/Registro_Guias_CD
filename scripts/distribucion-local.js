@@ -479,6 +479,41 @@ function notificarCambios() {
     }, 300);
 }
 
+let recuperandoSesionesGps = false;
+
+async function recuperarSesionesGps() {
+    const carriles = carrilesVisibles();
+    if (recuperandoSesionesGps || !navigator.onLine || carriles.length === 0) return;
+
+    recuperandoSesionesGps = true;
+    try {
+        const { data, error } = await supabaseClient
+            .from('gps_local_sesiones')
+            .select('*')
+            .in('carril', carriles);
+        if (error) {
+            console.warn('No se pudo recuperar el estado GPS tras reconectar:', error.message);
+            return;
+        }
+
+        const sesiones = Object.fromEntries((data || []).map(sesion => [sesion.carril, sesion]));
+        carriles.forEach(carril => {
+            if (sesiones[carril]) dl.sesiones[carril] = sesiones[carril];
+            else delete dl.sesiones[carril];
+        });
+        Object.values(sesiones).forEach(hidratarPosicionSesion);
+        renderSelectorCarril();
+        renderControles();
+        renderTelemetria();
+        renderRastroYCamion();
+        notificarCambios();
+    } catch (error) {
+        console.warn('Error recuperando el estado GPS tras reconectar:', error);
+    } finally {
+        recuperandoSesionesGps = false;
+    }
+}
+
 function asegurarCanales() {
     if (dl.canalDatos) return;
     dl.canalDatos = supabaseClient.channel('cambios-distribucion-local');
@@ -488,6 +523,7 @@ function asegurarCanales() {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'permisos_carriles_usuarios' }, () => cargarDatos())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'gps_local_sesiones' }, payload => actualizarSesion(payload))
         .subscribe((status, error) => {
+            if (status === 'SUBSCRIBED') recuperarSesionesGps();
             if (error || !['SUBSCRIBED', 'CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) {
                 console.warn('Estado del canal de distribución local:', status, error?.message || '');
             }
@@ -1738,6 +1774,7 @@ window.addEventListener('beforeunload', () => {
 window.addEventListener('online', () => {
     dl.gpsSyncStatus = '';
     guardarLoteHistorial();
+    recuperarSesionesGps();
     renderTelemetria();
 });
 

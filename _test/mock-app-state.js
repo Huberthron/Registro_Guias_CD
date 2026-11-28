@@ -106,7 +106,7 @@ function rpc(nombre, args) {
     if (nombre === 'registrar_ubicacion_gps_local') {
         const puedeEscribir = rol === 'admin' || rol === 'local';
         const puntos = args.p_puntos || [];
-        if (!puedeEscribir || puntos.some(p => p.usuario !== email)) {
+        if (!puedeEscribir || puntos.some(p => p.usuario !== email || p.sesion_id !== args.p_sesion)) {
             return Promise.resolve({ data: { ok: false, motivo: 'sin_permiso' }, error: null });
         }
         let insertados = 0;
