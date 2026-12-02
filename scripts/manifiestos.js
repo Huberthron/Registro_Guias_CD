@@ -42,7 +42,8 @@ function cantidad(value, singular, plural) {
 function claveFilaPlanilla(row) {
     return JSON.stringify([
         claveCarril(row?.carril),
-        String(row?.numero_contenedor ?? '').trim()
+        String(row?.numero_contenedor ?? '').trim(),
+        Number(row?.numero_planilla) || 1
     ]);
 }
 
@@ -136,7 +137,7 @@ function normalizarEncabezado(value) {
 
 function claveCarril(value) {
     const carril = normalizarCarril(value);
-    const number = carril.match(/^CARRIL\s*-\s*(\d+)$/i)?.[1];
+    const number = carril.match(/^CARRIL\s+(\d+)$/i)?.[1];
     return number ? `CARRIL${Number(number)}` : normalizar(carril).replace(/[^A-Z0-9]/g, '');
 }
 
@@ -165,13 +166,35 @@ function actualizarContextoCarga() {
     $('dl-manifest-upload-context').textContent = context || 'Selecciona carril y fecha';
 }
 
-function renderVistaPrevia(rows, fileName) {
+function renderVistaPrevia(rows, fileName, planillasExistentes = []) {
     const preview = $('dl-manifest-upload-preview');
+    const tieneCol = Boolean(rows.tieneColumnaPlanilla);
+    const planillasEnArchivo = [...new Set(rows.map(r => r.numero_planilla))].sort();
+
+    const maxP = planillasExistentes.length ? Math.max(...planillasExistentes) : 0;
+    const defaultPlanilla = maxP > 0 ? maxP + 1 : 1;
+
+    const selectorHTML = tieneCol
+        ? `<div style="margin: 10px 0; padding: 10px 14px; background: rgba(0,229,255,0.08); border-radius: 10px; border: 1px solid rgba(0,229,255,0.3); font-size:12px; color:var(--text-dark);">
+            ✨ <strong>Columna "N° Planilla" detectada:</strong> ${planillasEnArchivo.map(p => `<span class="dl-readonly-badge" style="background:#00E5FF22; color:#00E5FF; margin-left:4px; font-weight:900;">PLANILLA ${p}</span>`).join('')}
+           </div>`
+        : `<div style="display:flex; align-items:center; gap:10px; margin: 10px 0; padding: 10px 14px; background: rgba(0,229,255,0.06); border-radius: 10px; border: 1px solid rgba(0,229,255,0.25);">
+            <label for="dl-select-num-planilla" style="font-weight:bold; font-size:12px; color:var(--text-dark);">Asignar como:</label>
+            <select id="dl-select-num-planilla" style="padding: 5px 10px; border-radius: 8px; border: 1px solid #1CBCEC; font-weight: bold; background: var(--bg-card); color: var(--text-dark);">
+                <option value="1" ${defaultPlanilla === 1 ? 'selected' : ''}>Planilla 1 (Turno Mañana)</option>
+                <option value="2" ${defaultPlanilla === 2 ? 'selected' : ''}>Planilla 2 (Turno Tarde / Refuerzo)</option>
+                <option value="3" ${defaultPlanilla === 3 ? 'selected' : ''}>Planilla 3 (Refuerzo Extra)</option>
+                <option value="4" ${defaultPlanilla >= 4 ? 'selected' : ''}>Planilla 4</option>
+            </select>
+        </div>`;
+
     const examples = rows.slice(0, 5).map(row =>
-        `<li>${escapar(row.sucursal)} · ${escapar(row.carril)} · ${escapar(row.fecha)} · Contenedor ${escapar(row.numero_contenedor)}${row.numero_entrega ? ` · Entrega ${escapar(row.numero_entrega)}` : ''}</li>`
+        `<li>${escapar(row.sucursal)} · ${escapar(row.carril)} · ${escapar(row.fecha)} · Planilla ${row.numero_planilla} · Contenedor ${escapar(row.numero_contenedor)}${row.numero_entrega ? ` · Entrega ${escapar(row.numero_entrega)}` : ''}</li>`
     ).join('');
+
     preview.innerHTML = `
         <strong>${escapar(fileName)} · ${cantidad(rows.length, 'fila lista', 'filas listas')} del archivo para publicar</strong>
+        ${selectorHTML}
         <ul>${examples}</ul>
         ${rows.length > 5 ? `<span>y ${rows.length - 5} más…</span>` : ''}
     `;
@@ -183,11 +206,17 @@ const COLUMNAS_PLANILLA = {
     entrega: ['ID ENTREGA', 'ID DE ENTREGA', 'ENTREGA', 'NUM ENTREGA', 'NUMERO ENTREGA', 'NUMERO DE ENTREGA', 'NRO ENTREGA', 'NRO DE ENTREGA', 'NO ENTREGA', 'NO DE ENTREGA', 'N ENTREGA', 'N DE ENTREGA', 'ORDEN DE ENTREGA', 'NUMERO GUIA', 'NUMERO DE GUIA', 'NRO GUIA', 'GUIA'],
     despacho: ['DESPACHO', 'DETALLE', 'DETALLE MATERIAL', 'MATERIAL', 'PRODUCTO', 'OBSERVACION', 'OBSERVACIONES'],
     carril: ['CARRIL', 'CARRIL DE DISTRIBUCION', 'RUTA', 'PUERTA'],
-    fecha: ['FECHA', 'FECHA DE ENTREGA', 'FECHA DE DESPACHO', 'FECHA DE DISTRIBUCION']
+    fecha: ['FECHA', 'FECHA DE ENTREGA', 'FECHA DE DESPACHO', 'FECHA DE DISTRIBUCION'],
+    planilla: ['N PLANILLA', 'N° PLANILLA', 'NO PLANILLA', 'NRO PLANILLA', 'NUMERO PLANILLA', 'NUMERO DE PLANILLA', 'PLANILLA', 'TURNO', 'LOTE', 'DESPACHO TURNO']
 };
 
 function indiceColumna(headers, aliases) {
-    return headers.findIndex(header => aliases.includes(normalizarEncabezado(header)));
+    return headers.findIndex(header => {
+        const norm = normalizarEncabezado(header);
+        if (aliases.includes(norm)) return true;
+        if (aliases.includes('PLANILLA') && norm.includes('PLANILLA')) return true;
+        return false;
+    });
 }
 
 function fechaPlanillaISO(value, date1904 = false) {
@@ -344,6 +373,10 @@ async function leerPlanilla(file, context) {
             throw new Error(`Fila ${rowNumber}: falta Puerta/Carril en el archivo y no hay un carril seleccionado para usar como respaldo.`);
         }
 
+        const rawPlanilla = readCell(values, columns.planilla);
+        let numPlanilla = parseInt(String(rawPlanilla).replace(/\D/g, '')) || 1;
+        let etqPlanilla = numPlanilla > 1 ? `PLANILLA ${numPlanilla}` : (rawPlanilla ? String(rawPlanilla).toUpperCase().trim() : 'PLANILLA 1');
+
         source[headerKeys[columns.fecha]] = fecha;
         rows.push({
             sucursal: rawSucursal || `SUCURSAL SIN NOMBRE (FILA ${rowNumber})`,
@@ -352,11 +385,14 @@ async function leerPlanilla(file, context) {
             despacho: readCell(values, columns.despacho),
             carril,
             fecha,
+            numero_planilla: numPlanilla,
+            etiqueta_planilla: etqPlanilla,
             datos_planilla: source
         });
     }
 
     if (!rows.length) throw new Error('No encontré filas con datos después de los encabezados.');
+    rows.tieneColumnaPlanilla = columns.planilla >= 0;
     return rows;
 }
 
@@ -389,7 +425,12 @@ async function prepararPlanilla(file) {
             }
         }
 
-        renderVistaPrevia(rows, file.name);
+        const fPlan = rows[0]?.fecha;
+        const planillasExistentes = state.planillas
+            .filter(p => p.fecha === fPlan)
+            .map(p => Number(p.numero_planilla) || 1);
+
+        renderVistaPrevia(rows, file.name, planillasExistentes);
         $('dl-manifest-upload').disabled = false;
         estadoCarga('Planilla validada. Revisa el resumen y publícala cuando estés listo.', 'success');
     } catch (error) {
@@ -456,13 +497,16 @@ function renderPlanillas() {
             .sort(([a], [b]) => ordenarTexto(a, b))
             .map(([lane, count]) => `${escapar(lane)}: ${count}`)
             .join(' · ');
+        const numP = Number(plan.numero_planilla) || 1;
+        const colorP = numP === 1 ? '#00E5FF' : numP === 2 ? '#A855F7' : numP === 3 ? '#F59E0B' : '#10B981';
+        const badgeP = `<span class="dl-readonly-badge" style="background:${colorP}22; color:${colorP}; border:1px solid ${colorP}88; font-weight:900; margin-right:6px;">${escapar(plan.etiqueta_planilla || `PLANILLA ${numP}`)}</span>`;
         const status = bloqueo.bloqueada
             ? `<span class="is-locked">${bloqueo.fechaPasada ? 'Histórica · solo lectura' : bloqueo.fechaFutura ? 'Fecha futura · solo lectura' : 'Ventana de edición cerrada'}</span>`
             : `<span>Ventana activa · ${bloqueo.horasRestantes.toFixed(1)} h restantes</span>`;
         return `
-            <article class="dl-manifest-planilla">
+            <article class="dl-manifest-planilla" style="border-left: 3px solid ${colorP};">
                 <div class="dl-manifest-planilla-copy">
-                    <strong>Planilla: ${escapar(plan.fecha)} · ${cantidad(plan.total, 'contenedor', 'contenedores')} · ${cantidad(plan.sucursales, 'sucursal', 'sucursales')}</strong>
+                    <strong>${badgeP}${escapar(plan.fecha)} · ${cantidad(plan.total, 'contenedor', 'contenedores')} · ${cantidad(plan.sucursales, 'sucursal', 'sucursales')}</strong>
                     <span>${lanes || 'Carriles sin especificar'}</span>
                     ${status}
                 </div>
@@ -547,7 +591,7 @@ async function cargarPlanillas({ throwOnError = false } = {}) {
         for (let from = 0; ; from += 1000) {
             const result = await supabaseClient
                 .from(TABLE_MANIFIESTOS)
-                .select('fecha,carril,numero_contenedor,sucursal,es_extra,planilla_cargada_at,created_at')
+                .select('fecha,carril,numero_contenedor,sucursal,es_extra,planilla_cargada_at,created_at,numero_planilla,etiqueta_planilla')
                 .order('fecha', { ascending: false })
                 .range(from, from + 999);
             if (result.error) throw result.error;
@@ -560,9 +604,13 @@ async function cargarPlanillas({ throwOnError = false } = {}) {
         rows.forEach(row => {
             const date = String(row.fecha || '');
             if (!date) return;
-            if (!grouped.has(date)) {
-                grouped.set(date, {
+            const numPlanilla = Number(row.numero_planilla) || 1;
+            const key = `${date}_p${numPlanilla}`;
+            if (!grouped.has(key)) {
+                grouped.set(key, {
                     fecha: date,
+                    numero_planilla: numPlanilla,
+                    etiqueta_planilla: row.etiqueta_planilla || `PLANILLA ${numPlanilla}`,
                     total: 0,
                     sucursalesSet: new Set(),
                     carriles: {},
@@ -570,7 +618,7 @@ async function cargarPlanillas({ throwOnError = false } = {}) {
                     legacyTimestamps: []
                 });
             }
-            const plan = grouped.get(date);
+            const plan = grouped.get(key);
             plan.total++;
             if (row.sucursal) plan.sucursalesSet.add(String(row.sucursal));
             const lane = String(row.carril || 'Sin carril');
@@ -584,6 +632,8 @@ async function cargarPlanillas({ throwOnError = false } = {}) {
         state.planillas = [...grouped.values()]
             .map(plan => ({
                 fecha: plan.fecha,
+                numero_planilla: plan.numero_planilla,
+                etiqueta_planilla: plan.etiqueta_planilla,
                 total: plan.total,
                 sucursales: plan.sucursalesSet.size,
                 carriles: plan.carriles,
@@ -593,7 +643,11 @@ async function cargarPlanillas({ throwOnError = false } = {}) {
                         ? new Date(Math.min(...plan.legacyTimestamps)).toISOString()
                         : ''
             }))
-            .sort((a, b) => b.fecha.localeCompare(a.fecha));
+            .sort((a, b) => {
+                const dateCmp = b.fecha.localeCompare(a.fecha);
+                if (dateCmp !== 0) return dateCmp;
+                return (a.numero_planilla || 1) - (b.numero_planilla || 1);
+            });
         if (target) {
             target.className = 'dl-manifest-active-status';
             target.textContent = '';
@@ -615,13 +669,17 @@ async function cargarPlanillas({ throwOnError = false } = {}) {
 async function eliminarFilasObsoletas(fecha, filasImportadas) {
     const result = await supabaseClient
         .from(TABLE_MANIFIESTOS)
-        .select('id,carril,numero_contenedor,es_extra')
+        .select('id,carril,numero_contenedor,es_extra,numero_planilla')
         .eq('fecha', fecha);
     if (result.error) throw result.error;
 
+    // Solo eliminar si pertenecen a la MISMA planilla que se está reemplazando en esta carga
+    const planillasImportadas = new Set(filasImportadas.map(r => Number(r.numero_planilla) || 1));
     const presentes = new Set(filasImportadas.map(claveFilaPlanilla));
     const obsoletas = (result.data || []).filter(row =>
-        row.es_extra !== true && !presentes.has(claveFilaPlanilla(row))
+        row.es_extra !== true &&
+        planillasImportadas.has(Number(row.numero_planilla) || 1) &&
+        !presentes.has(claveFilaPlanilla(row))
     );
     const ids = obsoletas.map(row => row.id).filter(value => value != null);
     if (!ids.length) return;
@@ -738,14 +796,25 @@ async function publicarPlanilla() {
         const plans = await cargarPlanillas({ throwOnError: true });
         rowsByDate.forEach((rows, date) => {
             const existing = plans.find(plan => plan.fecha === date);
-            if (existing && bloqueoPlanilla(existing).bloqueada) {
-                throw new Error(`La planilla ${date} ya está cerrada o fuera de su ventana de 4 horas.`);
+            // Mantener restricción de 4h estrictamente para fechas anteriores/históricas
+            if (existing && date < fechaLocalActual() && bloqueoPlanilla(existing).bloqueada) {
+                throw new Error(`La jornada histórica del ${date} está cerrada y protegida contra modificaciones fuera de su ventana de 4 horas.`);
             }
         });
         const loadedAt = new Date().toISOString();
+        const tieneCol = Boolean(sourceRows.tieneColumnaPlanilla);
+        const existingList = [...state.planillas.filter(p => p.fecha === sourceRows[0]?.fecha)];
+        const existingNums = new Set(existingList.map(r => Number(r.numero_planilla) || 1));
+        const tienePlanillasPrevias = existingList.length > 0;
+        const siguientePlanilla = tienePlanillasPrevias ? Math.max(...existingNums) + 1 : 1;
+        const numPlanillaDestino = parseInt($('dl-select-num-planilla')?.value) || siguientePlanilla;
+
         const sourceGroups = new Map();
         sourceRows.forEach(row => {
-            const key = JSON.stringify([claveCarril(row.carril), row.fecha, row.numero_contenedor]);
+            const numP = tieneCol ? (Number(row.numero_planilla) || 1) : numPlanillaDestino;
+            row.numero_planilla = numP;
+            row.etiqueta_planilla = `PLANILLA ${numP}`;
+            const key = JSON.stringify([claveCarril(row.carril), row.fecha, row.numero_contenedor, numP]);
             if (!sourceGroups.has(key)) sourceGroups.set(key, []);
             sourceGroups.get(key).push(row);
         });
@@ -761,12 +830,13 @@ async function publicarPlanilla() {
         await Promise.all([...routeGroups.values()].map(async route => {
             const result = await supabaseClient
                 .from(TABLE_MANIFIESTOS)
-                .select('carril,fecha,numero_contenedor,estado,metodo_validacion,es_extra,validado_por,fecha_hora_entrega,datos_planilla')
+                .select('carril,fecha,numero_contenedor,estado,metodo_validacion,es_extra,validado_por,fecha_hora_entrega,datos_planilla,numero_planilla,etiqueta_planilla')
                 .in('carril', variantesCarril(route.carril))
                 .eq('fecha', route.fecha);
             if (result.error) throw result.error;
             (result.data || []).forEach(row => {
-                const key = JSON.stringify([claveCarril(row.carril), row.fecha, row.numero_contenedor]);
+                const numP = Number(row.numero_planilla) || 1;
+                const key = JSON.stringify([claveCarril(row.carril), row.fecha, row.numero_contenedor, numP]);
                 previousRows.set(key, row);
             });
         }));
@@ -774,10 +844,13 @@ async function publicarPlanilla() {
         const payload = [...sourceGroups.entries()].map(([key, rows]) => {
             const row = rows[0];
             const previous = previousRows.get(key);
+
             return {
                 ...row,
                 carril: previous?.carril || row.carril,
                 numero_contenedor: previous?.numero_contenedor || row.numero_contenedor,
+                numero_planilla: row.numero_planilla,
+                etiqueta_planilla: row.etiqueta_planilla,
                 datos_planilla: rows.map(sourceRow => sourceRow.datos_planilla),
                 estado: previous?.estado || 'Pendiente',
                 metodo_validacion: previous?.metodo_validacion || null,
@@ -787,13 +860,19 @@ async function publicarPlanilla() {
                 planilla_cargada_at: loadedAt
             };
         });
-        const { error } = await supabaseClient
+        let upsertRes = await supabaseClient
             .from(TABLE_MANIFIESTOS)
-            .upsert(payload, { onConflict: 'carril,fecha,numero_contenedor' });
-        if (error) throw error;
-
-        for (const [date, rows] of rowsByDate) {
-            await eliminarFilasObsoletas(date, rows);
+            .upsert(payload, { onConflict: 'carril,fecha,numero_contenedor,numero_planilla' });
+        if (upsertRes.error) {
+            // Fallback 1: probar con constraint de 3 columnas
+            upsertRes = await supabaseClient
+                .from(TABLE_MANIFIESTOS)
+                .upsert(payload, { onConflict: 'carril,fecha,numero_contenedor' });
+            if (upsertRes.error) {
+                // Fallback 2: si falta la constraint en Supabase (Error 42P10), insertar directamente
+                upsertRes = await supabaseClient.from(TABLE_MANIFIESTOS).insert(payload);
+                if (upsertRes.error) throw upsertRes.error;
+            }
         }
 
         const sourceCount = sourceRows.length;
@@ -813,10 +892,17 @@ async function publicarPlanilla() {
     }
 }
 
-function consultaTabla(table, carril, fecha) {
+const COLUMNAS_TABLAS_MANIFIESTOS = {
+    [TABLE_MANIFIESTOS]: 'id, carril, fecha, sucursal, numero_contenedor, numero_entrega, despacho, metodo_validacion, validado_por, estado, es_extra, fecha_hora_entrega, datos_planilla, numero_planilla, etiqueta_planilla',
+    [TABLE_FIRMAS]: 'id, carril, fecha, sucursal, numero_entrega, receptor_nombre, receptor_ci_cargo, cerrado, cerrado_por, fecha_hora_cierre, total_contenedores, contenedores_entregados, firma_url, numero_planilla',
+    [TABLE_VISITAS]: 'id, carril, fecha, sucursal_id, sucursal_nombre, hora_llegada, hora_salida, permanencia_segundos, foto_fachada_url, latitud, longitud, estado'
+};
+
+function consultaTabla(table, carril, fecha, columnas = null) {
+    const cols = columnas || COLUMNAS_TABLAS_MANIFIESTOS[table] || '*';
     return supabaseClient
         .from(table)
-        .select('*')
+        .select(cols)
         .in('carril', variantesCarril(carril))
         .eq('fecha', fecha);
 }
@@ -982,17 +1068,22 @@ function datosParaSucursal(branch) {
 }
 
 export function obtenerSucursalesConRegistros() {
-    const nombres = new Set();
+    const nombres = [];
     state.manifiestos.forEach(row => {
-        sucursalesManifiesto(row).forEach(name => {
-            if (name) nombres.add(name);
+        sucursalesManifiesto(row).forEach(rawName => {
+            const name = String(rawName || '').trim();
+            if (!name) return;
+            const yaExiste = nombres.some(existing => coincideSucursal(existing, name));
+            if (!yaExiste) nombres.push(name);
         });
     });
     [...state.firmas, ...state.visitas].forEach(row => {
         const name = nombreSucursal(row).trim();
-        if (name && ![...nombres].some(existing => coincideSucursal(existing, name))) nombres.add(name);
+        if (name && !nombres.some(existing => coincideSucursal(existing, name))) {
+            nombres.push(name);
+        }
     });
-    return [...nombres];
+    return nombres;
 }
 
 export function obtenerResumenSucursal(branch) {
@@ -1016,32 +1107,70 @@ export function obtenerResumenSucursal(branch) {
 
 function renderContenedores(rows) {
     if (!rows.length) return '';
+
+    // Agrupar contenedores por planilla
+    const gruposPlanilla = new Map();
+    [...rows].forEach(row => {
+        const numP = Number(row.numero_planilla) || 1;
+        if (!gruposPlanilla.has(numP)) gruposPlanilla.set(numP, []);
+        gruposPlanilla.get(numP).push(row);
+    });
+
+    const planillasOrdenadas = [...gruposPlanilla.keys()].sort((a, b) => a - b);
+
     return `
         <section class="dl-readonly-section">
-            <h4>Manifiesto <span>${rows.length}</span></h4>
-            <div class="dl-readonly-container-list">
-                ${[...rows].sort((a, b) => ordenarTexto(a.numero_contenedor, b.numero_contenedor)).map(row => {
-                    const delivered = esEntregado(row);
-                    const number = row.numero_contenedor || row.numero_entrega || 'Sin número';
-                    const details = [
-                        row.numero_entrega ? `Entrega ${escapar(row.numero_entrega)}` : '',
-                        row.despacho ? `Despacho ${escapar(row.despacho)}` : '',
-                        row.metodo_validacion ? `Validación: ${escapar(row.metodo_validacion)}` : ''
-                    ].filter(Boolean).join(' · ');
-                    return `
-                        <article class="dl-readonly-container">
-                            <div class="dl-readonly-container-main">
-                                <strong>${escapar(number)}</strong>
-                                <span class="dl-readonly-badge ${delivered ? 'is-complete' : 'is-pending'}">${escapar(estadoContenedor(row))}</span>
-                                ${row.es_extra ? '<span class="dl-readonly-badge is-extra">Extra</span>' : ''}
+            <h4>Manifiesto de Contenedores <span>${rows.length} total</span></h4>
+            ${planillasOrdenadas.map(numPlanilla => {
+                const contenedoresP = gruposPlanilla.get(numPlanilla) || [];
+                const colorP = numPlanilla === 1 ? '#00E5FF' : numPlanilla === 2 ? '#A855F7' : numPlanilla === 3 ? '#F59E0B' : '#10B981';
+                const entregadosP = contenedoresP.filter(esEntregado).length;
+
+                return `
+                    <div class="dl-planilla-group" style="margin-bottom: 22px; border: 1.5px solid ${colorP}55; border-radius: 14px; padding: 14px; background: ${colorP}0A;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px; border-bottom: 1px solid ${colorP}33; padding-bottom: 8px;">
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <span class="dl-readonly-badge" style="background:${colorP}22; color:${colorP}; border:1.5px solid ${colorP}; font-size:12px; font-weight:900; padding:4px 10px;">
+                                    PLANILLA ${numPlanilla}
+                                </span>
+                                <strong style="color:var(--text-dark); font-size:14px;">(${contenedoresP.length} bultos)</strong>
                             </div>
-                            ${details ? `<small>${details}</small>` : ''}
-                            ${row.validado_por ? `<small>Registrado por ${escapar(row.validado_por)}</small>` : ''}
-                            ${renderDatosPlanilla(row)}
-                        </article>
-                    `;
-                }).join('')}
-            </div>
+                            <span class="dl-readonly-badge ${entregadosP === contenedoresP.length ? 'is-complete' : 'is-pending'}" style="font-size:11px; font-weight:800;">
+                                ${entregadosP} / ${contenedoresP.length} Entregados
+                            </span>
+                        </div>
+                        <div class="dl-readonly-container-list">
+                            ${contenedoresP.sort((a, b) => ordenarTexto(a.numero_contenedor, b.numero_contenedor)).map(row => {
+                                const delivered = esEntregado(row);
+                                const number = row.numero_contenedor || row.numero_entrega || 'Sin número';
+                                const badgePlanilla = `<span class="dl-readonly-badge" style="background:${colorP}22; color:${colorP}; border:1px solid ${colorP}66; font-size:10px; font-weight:900;">PLANILLA ${numPlanilla}</span>`;
+                                const horaExacta = row.fecha_hora_entrega ? new Date(row.fecha_hora_entrega).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+
+                                const details = [
+                                    row.numero_entrega ? `Entrega ${escapar(row.numero_entrega)}` : '',
+                                    row.despacho ? `Despacho ${escapar(row.despacho)}` : '',
+                                    row.metodo_validacion ? `Validación: ${escapar(row.metodo_validacion)}` : '',
+                                    horaExacta ? `<strong style="color:#00E676;">🕒 Escaneado: ${horaExacta}</strong>` : ''
+                                ].filter(Boolean).join(' · ');
+
+                                return `
+                                    <article class="dl-readonly-container" style="border-left: 4px solid ${colorP}; padding: 12px;">
+                                        <div class="dl-readonly-container-main" style="gap: 8px;">
+                                            <strong style="font-size: 15px; font-family: monospace; letter-spacing: 0.8px;">${escapar(number)}</strong>
+                                            ${badgePlanilla}
+                                            <span class="dl-readonly-badge ${delivered ? 'is-complete' : 'is-pending'}" style="font-size: 11px;">${escapar(estadoContenedor(row))}</span>
+                                            ${row.es_extra ? '<span class="dl-readonly-badge is-extra">Extra</span>' : ''}
+                                        </div>
+                                        ${details ? `<small style="font-size: 12px; margin-top: 5px; color:var(--text-dark);">${details}</small>` : ''}
+                                        ${row.validado_por ? `<small style="color:var(--text-muted); font-size: 11px;">Registrado por ${escapar(row.validado_por)}</small>` : ''}
+                                        ${renderDatosPlanilla(row)}
+                                    </article>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('')}
         </section>
     `;
 }
@@ -1087,18 +1216,22 @@ function renderRecepcionYEvidencia(firmas, visitas) {
                                 const delivered = Number(row.contenedores_entregados) || 0;
                                 const role = row.receptor_ci_cargo ?? row.receptor_cargo_ci;
                                 const closedAt = textoFechaHora(row.fecha_hora_cierre ?? row.cerrado_at);
+                                const numPlanilla = Number(row.numero_planilla) || 1;
+                                const colorPlanilla = numPlanilla === 1 ? '#00E5FF' : numPlanilla === 2 ? '#A855F7' : numPlanilla === 3 ? '#F59E0B' : '#10B981';
+                                const badgePlanilla = `<span class="dl-readonly-badge" style="background:${colorPlanilla}1A; color:${colorPlanilla}; border:1px solid ${colorPlanilla}66;">PLANILLA ${numPlanilla}</span>`;
                                 return `
-                                    <div class="dl-evidence-item">
+                                    <div class="dl-evidence-item" style="border-left: 3px solid ${colorPlanilla}; padding-left: 8px;">
                                         <div class="dl-evidence-copy">
                                             <div class="dl-readonly-receipt-heading">
                                                 <strong>${escapar(row.receptor_nombre || 'Recepción registrada')}</strong>
+                                                ${badgePlanilla}
                                                 <span class="dl-readonly-badge ${row.cerrado === false ? 'is-pending' : 'is-complete'}">${row.cerrado === false ? 'Abierta' : 'Cerrada'}</span>
                                             </div>
                                             ${role ? `<small>${escapar(role)}</small>` : ''}
                                             <small>Entrega ${escapar(row.numero_entrega || '—')} · ${delivered} de ${total} contenedores recibidos</small>
                                             ${closedAt ? `<small>Cierre: ${closedAt}${row.cerrado_por ? ` · ${escapar(row.cerrado_por)}` : ''}</small>` : ''}
                                         </div>
-                                        ${signature ? `<a class="dl-readonly-image-link" href="${escapar(signature)}" target="_blank" rel="noopener noreferrer"><img src="${escapar(signature)}" alt="Firma registrada desde la aplicación móvil"><span>Ver firma registrada</span></a>` : ''}
+                                        ${signature ? `<a class="dl-readonly-image-link" href="${escapar(signature)}" target="_blank" rel="noopener noreferrer" title="Ver / Descargar firma completa"><img src="${escapar(signature)}" alt="Firma registrada" loading="lazy" decoding="async"><span>Ver firma</span></a>` : ''}
                                     </div>
                                 `;
                             }).join('')}
@@ -1122,7 +1255,7 @@ function renderRecepcionYEvidencia(firmas, visitas) {
                                             ${departure ? `<small>Salida: ${departure}</small>` : ''}
                                             ${minutes ? `<small>${minutes}</small>` : ''}
                                         </div>
-                                        ${photo ? `<a class="dl-readonly-image-link" href="${escapar(photo)}" target="_blank" rel="noopener noreferrer"><img src="${escapar(photo)}" alt="Evidencia de fachada registrada desde la aplicación móvil"><span>Ver evidencia móvil</span></a>` : ''}
+                                        ${photo ? `<a class="dl-readonly-image-link" href="${escapar(photo)}" target="_blank" rel="noopener noreferrer" title="Ver / Descargar foto completa"><img src="${escapar(photo)}" alt="Evidencia de fachada" loading="lazy" decoding="async"><span>Ver foto</span></a>` : ''}
                                     </div>
                                 `;
                             }).join('')}

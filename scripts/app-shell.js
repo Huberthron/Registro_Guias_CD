@@ -120,7 +120,19 @@ export function activarTiempoReal() {
         if (payload.eventType === 'UPDATE' && window.procesarUpdateGPSRealtime) {
             window.procesarUpdateGPSRealtime(payload.new);
         }
-        cargarGuias(); 
+
+        // Si es solo una actualización de telemetría GPS (latitud, longitud, rumbo, velocidad),
+        // actualizar el estado en memoria pero NO disparar SELECT * de toda la tabla para no saturar memoria.
+        const esSoloGps = payload.eventType === 'UPDATE' &&
+            payload.old && payload.new &&
+            payload.old.estado === payload.new.estado &&
+            payload.old.numero_guia === payload.new.numero_guia &&
+            payload.old.cantidad === payload.new.cantidad &&
+            payload.old.sucursal === payload.new.sucursal;
+
+        if (!esSoloGps) {
+            cargarGuias(); 
+        }
         
         if (payload.eventType === 'INSERT') {
             const nuevaGuia = payload.new;

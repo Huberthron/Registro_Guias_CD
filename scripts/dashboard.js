@@ -52,9 +52,21 @@ import { getTransporteNameByEmail } from './transports.js';
         });
     }
 
+    function actualizarEstadoDashboard(mensaje = '', tipo = '') {
+        const estado = document.getElementById('dashboard-status');
+        if (!estado) return;
+        estado.hidden = !mensaje;
+        estado.className = `dashboard-status${tipo ? ` ${tipo}` : ''}`;
+        estado.textContent = mensaje;
+    }
+
     window.cargarDatosDashboard = async function() {
+        actualizarEstadoDashboard('Cargando datos del dashboard…');
         try {
-            const { data, error } = await supabaseClient.from('guias').select('*');
+            const { data, error } = await supabaseClient
+                .from('guias')
+                .select('*')
+                .order('fecha_registro', { ascending: false });
             if (error) throw error;
             
             let filtradosBase = (data || []).filter(g => (g.estado || '').toLowerCase() !== 'eliminado');
@@ -83,8 +95,13 @@ import { getTransporteNameByEmail } from './transports.js';
             popularListaCortina('list-tipo-envio', tiposEnvio);
 
             window.procesarDashboard();
+            actualizarEstadoDashboard(datosDashboardCrudos.length
+                ? ''
+                : 'No hay envíos disponibles para mostrar con esta cuenta.');
         } catch (err) {
-            console.error("Error en Dashboard:", err);
+            console.error('Error en Dashboard:', err);
+            const detalle = err instanceof Error ? err.message : err?.message || String(err);
+            actualizarEstadoDashboard(`No se pudieron cargar los datos del dashboard: ${detalle}`, 'error');
         }
     };
 

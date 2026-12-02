@@ -22,6 +22,7 @@ import { appState, esUsuarioAdmin, getDisplayDestino, supabaseClient } from './a
     let guiaTransmitiendoId = null;
     let wakeLockObj = null;
     let ultimoEnvioTimestamp = 0;
+    let ultimaCoordsEnviadas = null;
 
     // Canal Realtime Broadcast de Supabase para movimiento instantáneo entre dispositivos
     let gpsBroadcastChannel = null;
@@ -901,11 +902,20 @@ import { appState, esUsuarioAdmin, getDisplayDestino, supabaseClient } from './a
         watchIdActivo = navigator.geolocation.watchPosition(
             async (pos) => {
                 const ahora = Date.now();
-                if (ahora - ultimoEnvioTimestamp < 2500) return;
-                ultimoEnvioTimestamp = ahora;
-
                 const lat = pos.coords.latitude;
                 const lng = pos.coords.longitude;
+                const tiempoDesdeUltimo = ahora - ultimoEnvioTimestamp;
+                const distDesdeUltimo = ultimaCoordsEnviadas
+                    ? calcularDistanciaKm(ultimaCoordsEnviadas.lat, ultimaCoordsEnviadas.lng, lat, lng) * 1000
+                    : 999;
+
+                // Reducción de frecuencia: fluido cada 5s en movimiento (>= 15m), y latido cada 30s detenido
+                if (ultimoEnvioTimestamp > 0 && tiempoDesdeUltimo < 5000) return;
+                if (ultimoEnvioTimestamp > 0 && distDesdeUltimo < 15 && tiempoDesdeUltimo < 30000) return;
+
+                ultimoEnvioTimestamp = ahora;
+                ultimaCoordsEnviadas = { lat, lng };
+
                 const heading = pos.coords.heading || 0;
                 const speedKmh = pos.coords.speed ? parseFloat((pos.coords.speed * 3.6).toFixed(1)) : 0;
 

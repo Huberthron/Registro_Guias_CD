@@ -21,7 +21,10 @@ export function getTransporteNameByEmail(email) {
 }
 
 export async function cargarTransportes() {
-    const { data, error } = await supabaseClient.from('proveedores_transporte').select('*').order('id', { ascending: true });
+    const { data, error } = await supabaseClient
+        .from('proveedores_transporte')
+        .select('id, nombre_empresa, estado, dominio_autorizado, logo_url')
+        .order('id', { ascending: true });
     if (!error && data) {
         todosLosProveedores = data;
         transportesActivos = data.filter(t => (t.estado || '').toLowerCase() === 'activo');

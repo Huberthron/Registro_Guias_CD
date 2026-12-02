@@ -10,27 +10,26 @@ export function normalizarCarril(value) {
     const numero = compact.replace(/^(?:(?:CARRIL|PUERTA|C)+)/, '');
 
     return /^\d+$/.test(numero)
-        ? `CARRIL - ${Number(numero)}`
+        ? `CARRIL ${Number(numero)}`
         : raw;
 }
 
 export function etiquetaCarril(value) {
-    const carril = normalizarCarril(value);
-    const match = carril.match(/^CARRIL\s*-\s*(\d+)$/i);
-    return match ? `CARRIL ${Number(match[1])}` : carril;
+    return normalizarCarril(value);
 }
 
 export function variantesCarril(value) {
     const carril = normalizarCarril(value);
-    const match = carril.match(/^CARRIL\s*-\s*(\d+)$/i);
+    const match = carril.match(/^CARRIL\s+(\d+)$/i);
     if (!match) return [...new Set([String(value ?? '').trim(), carril].filter(Boolean))];
 
     const numero = Number(match[1]);
     return [...new Set([
         String(value ?? '').trim(),
         carril,
-        `CARRIL ${numero}`,
+        `CARRIL - ${numero}`,
         `CARRIL-${numero}`,
+        `CARRIL${numero}`,
         `C${numero}`,
         `C ${numero}`,
         `CARRIL C${numero}`,

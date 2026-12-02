@@ -3,7 +3,7 @@ import { actualizarUIUsuarioTopbar } from './auth.js';
 import { obtenerGuiasPermitidasPorRol } from './guides-list.js';
 import { aplicarTema } from './theme.js';
 import { cargarTransportes } from './transports.js';
-import { getInitials } from './utils.js';
+import { getInitials, comprimirImagenSiAplica } from './utils.js';
 import { obtenerEstadoGpsLocal } from './gps-tracking.js';
 
 // ==========================================
@@ -74,9 +74,13 @@ export function initPerfilYConfiguracionListeners() {
             try {
                 let fotoUrlFinal = appState.perfilUsuario?.foto_url || null;
                 if (appState.nuevoAvatarFile && appState.userSession) {
-                    const ext = appState.nuevoAvatarFile.name.split('.').pop();
+                    const fileAvatar = await comprimirImagenSiAplica(appState.nuevoAvatarFile, 200);
+                    const ext = fileAvatar.name.split('.').pop();
                     const fileName = `avatares/${appState.userSession.user.id}_${Date.now()}.${ext}`;
-                    const { error: upErr } = await supabaseClient.storage.from('archivos_guias').upload(fileName, appState.nuevoAvatarFile);
+                    const { error: upErr } = await supabaseClient.storage.from('archivos_guias').upload(fileName, fileAvatar, {
+                        cacheControl: '86400',
+                        upsert: false
+                    });
                     if (upErr) throw upErr;
                     fotoUrlFinal = supabaseClient.storage.from('archivos_guias').getPublicUrl(fileName).data.publicUrl;
                 }

@@ -9,7 +9,7 @@ export async function cargarAuditoria() {
         
         const { data, error } = await supabaseClient
             .from('historial_guias')
-            .select('*')
+            .select('id, fecha_cambio, numero_guia, guia_id, usuario, accion, campo_modificado, valor_anterior, valor_nuevo')
             .order('fecha_cambio', { ascending: false })
             .limit(200); 
 

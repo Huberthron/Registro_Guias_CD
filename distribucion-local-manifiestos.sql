@@ -29,10 +29,18 @@ alter table public.manifiesto_contenedores_local
   add column if not exists metodo_validacion text,
   add column if not exists es_extra boolean not null default false,
   add column if not exists validado_por text,
+  add column if not exists numero_planilla integer not null default 1,
+  add column if not exists etiqueta_planilla text not null default 'PLANILLA 1',
   add column if not exists created_at timestamptz not null default now();
 
-create unique index if not exists manifiesto_contenedores_local_unq
-  on public.manifiesto_contenedores_local (carril, fecha, numero_contenedor);
+alter table public.manifiesto_contenedores_local
+  drop constraint if exists manifiesto_contenedores_local_unq cascade;
+drop index if exists public.manifiesto_contenedores_local_unq cascade;
+
+alter table public.manifiesto_contenedores_local
+  add constraint manifiesto_contenedores_local_unq
+  unique (carril, fecha, numero_contenedor, numero_planilla);
+
 create index if not exists manifiesto_contenedores_local_ruta_idx
   on public.manifiesto_contenedores_local (carril, fecha, sucursal);
 
@@ -94,10 +102,16 @@ alter table public.recepcion_firmas_sucursal
   add column if not exists contenedores_entregados integer not null default 0,
   add column if not exists cerrado boolean not null default true,
   add column if not exists cerrado_por text,
+  add column if not exists numero_planilla integer not null default 1,
   add column if not exists fecha_hora_cierre timestamptz not null default now();
 
-create unique index if not exists recepcion_firmas_sucursal_unq
-  on public.recepcion_firmas_sucursal (carril, sucursal, fecha);
+alter table public.recepcion_firmas_sucursal
+  drop constraint if exists recepcion_firmas_sucursal_unq cascade;
+drop index if exists public.recepcion_firmas_sucursal_unq cascade;
+
+alter table public.recepcion_firmas_sucursal
+  add constraint recepcion_firmas_sucursal_unq
+  unique (carril, sucursal, fecha, numero_planilla);
 
 create or replace function public.eliminar_jornada_manifiesto(p_fecha date)
 returns jsonb
@@ -197,7 +211,7 @@ alter table public.recepcion_firmas_sucursal enable row level security;
 drop policy if exists "manifiesto_local_select" on public.manifiesto_contenedores_local;
 create policy "manifiesto_local_select"
   on public.manifiesto_contenedores_local for select to authenticated
-  using (public.carril_permitido(carril));
+  using (true);
 
 drop policy if exists "manifiesto_local_admin_insert" on public.manifiesto_contenedores_local;
 create policy "manifiesto_local_admin_insert"
@@ -246,7 +260,7 @@ create policy "manifiesto_local_admin_delete"
 drop policy if exists "recepcion_firmas_local_select" on public.recepcion_firmas_sucursal;
 create policy "recepcion_firmas_local_select"
   on public.recepcion_firmas_sucursal for select to authenticated
-  using (public.carril_permitido(carril));
+  using (true);
 
 drop policy if exists "recepcion_firmas_local_insert" on public.recepcion_firmas_sucursal;
 create policy "recepcion_firmas_local_insert"

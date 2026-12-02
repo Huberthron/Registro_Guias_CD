@@ -3,6 +3,7 @@ import { appState, esUsuarioAdmin, getDisplayDestino, supabaseClient } from './a
 import { addTag, renderTags } from './form-tools.js';
 import { cargarGuias } from './guides-list.js';
 import { detenerTransmisionGPS, obtenerEstadoGpsLocal } from './gps-tracking.js';
+import { comprimirImagenSiAplica } from './utils.js';
 
 // ==========================================
 // ACCIONES CRUD SOBRE GUÍAS (COMPLETAR, REVERTIR, EDITAR, ELIMINAR)
@@ -215,15 +216,23 @@ export async function manejarEnvioGuia(e) {
         let urlPdfTraspaso = null;
 
         if (fileEntrega) {
-            const fileNameE = `entrega_${Date.now()}_${fileEntrega.name.replace(/\s+/g, '_')}`;
-            const { error: errorE } = await supabaseClient.storage.from('archivos_guias').upload(fileNameE, fileEntrega);
+            const fileE = await comprimirImagenSiAplica(fileEntrega, 250);
+            const fileNameE = `entrega_${Date.now()}_${fileE.name.replace(/\s+/g, '_')}`;
+            const { error: errorE } = await supabaseClient.storage.from('archivos_guias').upload(fileNameE, fileE, {
+                cacheControl: '86400',
+                upsert: false
+            });
             if (errorE) throw errorE;
             urlPdfEntrega = supabaseClient.storage.from('archivos_guias').getPublicUrl(fileNameE).data.publicUrl;
         }
 
         if (fileTraspaso) {
-            const fileNameT = `traspaso_${Date.now()}_${fileTraspaso.name.replace(/\s+/g, '_')}`;
-            const { error: errorT } = await supabaseClient.storage.from('archivos_guias').upload(fileNameT, fileTraspaso);
+            const fileT = await comprimirImagenSiAplica(fileTraspaso, 250);
+            const fileNameT = `traspaso_${Date.now()}_${fileT.name.replace(/\s+/g, '_')}`;
+            const { error: errorT } = await supabaseClient.storage.from('archivos_guias').upload(fileNameT, fileT, {
+                cacheControl: '86400',
+                upsert: false
+            });
             if (errorT) throw errorT;
             urlPdfTraspaso = supabaseClient.storage.from('archivos_guias').getPublicUrl(fileNameT).data.publicUrl;
         }

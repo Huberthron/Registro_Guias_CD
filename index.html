@@ -454,6 +454,14 @@
                     <p class="dl-count-status" id="dl-count-status" role="status" aria-live="polite"></p>
                 </section>
 
+                <nav class="dl-section-tabs" role="tablist" aria-label="Secciones de distribución local">
+                    <button type="button" class="dl-section-tab" id="dl-tab-ruta" role="tab" data-dl-section-tab="ruta" aria-controls="dl-panel-ruta" aria-selected="false" tabindex="-1">🛰️ Ruta diaria</button>
+                    <button type="button" class="dl-section-tab" id="dl-tab-asignacion" role="tab" data-dl-section-tab="asignacion" data-dl-admin-tab hidden aria-controls="dl-panel-asignacion" aria-selected="false" tabindex="-1">🛣️ Asignación a transporte</button>
+                    <button type="button" class="dl-section-tab" id="dl-tab-permisos" role="tab" data-dl-section-tab="permisos" data-dl-admin-tab hidden aria-controls="dl-panel-permisos" aria-selected="false" tabindex="-1">👷 Carriles por chofer</button>
+                    <button type="button" class="dl-section-tab active" id="dl-tab-progreso" role="tab" data-dl-section-tab="progreso" aria-controls="dl-panel-progreso" aria-selected="true" tabindex="0">📍 Progreso por sucursal</button>
+                </nav>
+
+                <section class="dl-workspace-panel" id="dl-panel-progreso" data-dl-section-panel="progreso" role="tabpanel" aria-labelledby="dl-tab-progreso" tabindex="0">
                 <section class="form-card dl-branch-panel">
                     <div class="dl-branch-header">
                         <div class="dl-branch-title">
@@ -513,9 +521,11 @@
                             <div id="dl-manifest-planillas" class="dl-manifest-planillas"></div>
                         </section>
                     </section>
-                    <div id="dl-lista-sucursales" class="dl-suc-list"></div>
+                    <div id="dl-lista-sucursales" class="dl-suc-results"></div>
+                </section>
                 </section>
 
+                <section class="dl-workspace-panel" id="dl-panel-ruta" data-dl-section-panel="ruta" role="tabpanel" aria-labelledby="dl-tab-ruta" tabindex="0" hidden>
                 <div class="gps-tracking-card">
                     <div class="gps-header-bar">
                         <div style="display: flex; align-items: center; gap: 10px;">
@@ -565,8 +575,9 @@
                         </div>
                     </div>
                 </div>
+                </section>
 
-                <div class="form-card" id="dl-form-sucursal" style="display: none;">
+                <div class="form-card" id="dl-form-sucursal" data-dl-section-panel="progreso" style="display: none;">
                     <h3 id="dl-form-titulo" style="font-size: 14px; font-weight: 900; color: var(--text-dark); text-transform: uppercase; margin-bottom: 18px;">➕ Nueva Sucursal</h3>
                     <div class="dl-form-grid">
                         <div class="form-group">
@@ -604,7 +615,8 @@
                 </div>
 
                 <!-- PANEL EXCLUSIVO ADMIN / FARMACIA: ASIGNACIÓN DE CARRILES -->
-                <div class="form-card" id="dl-card-asignacion" style="display: none;">
+                <div id="dl-card-asignacion" class="dl-admin-section-panels" style="display: none;">
+                    <section class="form-card dl-admin-panel" id="dl-panel-asignacion" data-dl-section-panel="asignacion" role="tabpanel" aria-labelledby="dl-tab-asignacion" tabindex="0" hidden>
                     <h3 style="font-size: 14px; font-weight: 900; color: var(--text-dark); text-transform: uppercase;">🛣️ Asignación de Carriles a Transporte</h3>
                     <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">Cada carril solo es visible y operable (iniciar GPS) por la empresa asignada.</p>
                     <div id="dl-lista-asignaciones"></div>
@@ -613,8 +625,10 @@
                         <select class="form-control" id="dl-nuevo-carril-empresa"></select>
                         <button type="button" class="btn btn-success btn-sm" data-dl-action="crear-carril">➕ Crear y Asignar</button>
                     </div>
+                    </section>
 
-                    <h3 style="font-size: 14px; font-weight: 900; color: var(--text-dark); text-transform: uppercase; margin-top: 30px;">👷 Carriles habilitados por chofer</h3>
+                    <section class="form-card dl-admin-panel" id="dl-panel-permisos" data-dl-section-panel="permisos" role="tabpanel" aria-labelledby="dl-tab-permisos" tabindex="0" hidden>
+                    <h3 style="font-size: 14px; font-weight: 900; color: var(--text-dark); text-transform: uppercase;">👷 Carriles habilitados por chofer</h3>
                     <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">Cada usuario de una empresa de distribución local solo ve y transmite en los carriles que marques aquí (dentro de los asignados a su empresa). Sin marcar, no ve ninguno.</p>
                     <input type="search" class="form-control" id="dl-permiso-buscar" placeholder="🔍 Buscar chofer por nombre o correo" style="margin-bottom: 10px;">
                     <div id="dl-lista-permisos"></div>
@@ -622,6 +636,7 @@
                         <input type="email" class="form-control" id="dl-permiso-email" placeholder="Correo del chofer (ej: chofer@deltax.com.bo)">
                         <button type="button" class="btn btn-success btn-sm" data-dl-action="agregar-usuario-permiso">➕ Agregar Chofer</button>
                     </div>
+                    </section>
                 </div>
             </div>
 
@@ -680,6 +695,7 @@
                         <h1 class="page-title">Dashboard de Envíos</h1>
                         <button class="btn btn-neon btn-sm" data-action="dashboard-refresh">🔄 Actualizar Datos</button>
                     </div>
+                    <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite" hidden></p>
 
                     <div class="dark-card" style="padding: 15px 25px; margin-bottom: 15px; border-radius: 20px; overflow: visible; z-index: 10;">
                         <div class="grid-4" style="gap: 15px;">
@@ -1226,6 +1242,9 @@
     <!-- LIBRERÍAS DASHBOARD -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+
+    <!-- COMPRESIÓN DE IMÁGENES ANTES DE SUBIR A STORAGE (< 250 KB) -->
+    <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
 
     <!-- LÓGICA DE LA APP -->
     <!-- LIBRERÍA DE MAPAS LEAFLET (DESDE JSDELIVR - SIN API KEY) -->
