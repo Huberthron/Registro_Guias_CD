@@ -1086,6 +1086,19 @@ export function obtenerSucursalesConRegistros() {
     return nombres;
 }
 
+export function obtenerOrdenSucursalesPlanilla() {
+    const nombres = [];
+    state.manifiestos.forEach(row => {
+        sucursalesManifiesto(row).forEach(rawName => {
+            const name = String(rawName || '').trim();
+            if (name && !nombres.some(existing => coincideSucursal(existing, name))) {
+                nombres.push(name);
+            }
+        });
+    });
+    return nombres;
+}
+
 export function obtenerResumenSucursal(branch) {
     const records = datosParaSucursal(branch);
     const firma = records.firmas.find(row =>
@@ -1318,7 +1331,8 @@ async function cargarRegistros(carril = obtenerCarril(), fecha = obtenerFecha())
     mensaje('Consultando información de la aplicación móvil…');
     try {
         const [manifiestos, firmas, visitas] = await Promise.all([
-            consultaTabla(TABLE_MANIFIESTOS, carril, fecha),
+            consultaTabla(TABLE_MANIFIESTOS, carril, fecha)
+                .order('id', { ascending: true }),
             consultaTabla(TABLE_FIRMAS, carril, fecha),
             consultaTabla(TABLE_VISITAS, carril, fecha)
         ]);

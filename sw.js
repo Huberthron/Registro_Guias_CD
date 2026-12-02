@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chavez-guias-v68-sucursales-manifiesto-expandible';
+const CACHE_NAME = 'chavez-guias-v70-orden-planilla';
 const urlsToCache = [
   './',
   './index.html',

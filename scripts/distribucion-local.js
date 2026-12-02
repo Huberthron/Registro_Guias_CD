@@ -1,7 +1,14 @@
 import { appState, esUsuarioAdmin, esUsuarioDistribucionLocal, esUsuarioDistribucionRegional, esUsuarioTransportista, getDominioUsuario, EMPRESA_POR_DOMINIO_LOCAL, resetInactivityTimer, supabaseClient } from './app-state.js';
 import { getTransporteNameByEmail } from './transports.js';
 import { calcularRumbo, colocarCamion, crearCapaTiles, crearIconoSucursal, crearRastro } from './dl-mapa.js';
-import { cargarManifiestosRuta, coincideSucursal, obtenerResumenSucursal, obtenerSucursalesConRegistros, renderDetalleSucursal } from './manifiestos.js';
+import {
+    cargarManifiestosRuta,
+    coincideSucursal,
+    obtenerOrdenSucursalesPlanilla,
+    obtenerResumenSucursal,
+    obtenerSucursalesConRegistros,
+    renderDetalleSucursal
+} from './manifiestos.js';
 import { etiquetaCarril, normalizarCarril, variantesCarril } from './carriles.js';
 
 // =========================================================================
@@ -230,6 +237,33 @@ function sucursalesDelCarril(carril) {
         .sort((a, b) => (a.orden ?? Infinity) - (b.orden ?? Infinity) || a.id - b.id);
 }
 
+function sucursalesEnOrdenDePlanilla(carril) {
+    const sucursales = sucursalesDelCarril(carril);
+    const ordenPlanilla = obtenerOrdenSucursalesPlanilla();
+    if (!ordenPlanilla.length) return sucursales;
+
+    const usadas = new Set();
+    const ordenadas = [];
+    ordenPlanilla.forEach(nombre => {
+        const sucursal = sucursales.find(item =>
+            !usadas.has(String(item.id)) && coincideSucursal(item.nombre, nombre)
+        );
+        if (sucursal) {
+            usadas.add(String(sucursal.id));
+            ordenadas.push(sucursal);
+        }
+    });
+    return [...ordenadas, ...sucursales.filter(s => !usadas.has(String(s.id)))];
+}
+
+function coordenadasValidas(latitud, longitud) {
+    const lat = Number(latitud);
+    const lng = Number(longitud);
+    return Number.isFinite(lat) && Number.isFinite(lng)
+        && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
+        && (lat !== 0 || lng !== 0);
+}
+
 function esHoy() {
     return dl.fecha === hoy();
 }
@@ -427,7 +461,7 @@ async function cargarDatos() {
         esUsuarioAdmin()
             ? supabaseClient.from('permisos_carriles_usuarios').select('email, carril')
             : supabaseClient.from('permisos_carriles_usuarios').select('email, carril').eq('email', emailActual()),
-        supabaseClient.from('gps_local_sesiones').select('carril, activo, sesion_id, usuario, chofer, ayudante, empresa, iniciado_at, ultimo_latido, detenido_por, detenido_at'),
+        supabaseClient.from('gps_local_sesiones').select('carril, activo, sesion_id, usuario, chofer, ayudante, empresa, iniciado_at, ultimo_latido, detenido_por, detenido_at, latitud, longitud, velocidad_kmh, rumbo, precision_m, ubicacion_at, ubicacion_sesion_id'),
         esUsuarioAdmin() ? cargarPerfilesLocales() : null
     ]);
 
@@ -550,7 +584,7 @@ async function recuperarSesionesGps() {
     try {
         const { data, error } = await supabaseClient
             .from('gps_local_sesiones')
-            .select('carril, activo, sesion_id, usuario, chofer, ayudante, empresa, iniciado_at, ultimo_latido, detenido_por, detenido_at')
+            .select('carril, activo, sesion_id, usuario, chofer, ayudante, empresa, iniciado_at, ultimo_latido, detenido_por, detenido_at, latitud, longitud, velocidad_kmh, rumbo, precision_m, ubicacion_at, ubicacion_sesion_id')
             .in('carril', [...new Set(carriles.flatMap(variantesCarril))]);
         if (error) {
             console.warn('No se pudo recuperar el estado GPS tras reconectar:', error.message);
@@ -663,7 +697,7 @@ function gpsTransmisorActivo() {
 }
 
 function hidratarPosicionSesion(sesion) {
-    if (sesion.latitud == null || sesion.longitud == null || !sesion.ubicacion_at) return false;
+    if (!coordenadasValidas(sesion.latitud, sesion.longitud) || !sesion.ubicacion_at) return false;
     const ts = Date.parse(sesion.ubicacion_at);
     if (!Number.isFinite(ts) || ts < Number(dl.ultimaPos[sesion.carril]?.ts || 0)) return false;
     const mismaSesion = sesion.ubicacion_sesion_id === sesion.sesion_id;
@@ -859,9 +893,14 @@ function renderMarcadoresSucursales(ajustarVista = false) {
     dl.grupoSucursales.clearLayers();
     const visitadas = visitadasActuales();
     const puntos = [];
-    const lista = sucursalesDelCarril(dl.carril);
+    const lista = sucursalesEnOrdenDePlanilla(dl.carril);
 
-    const ruta = [CENTRO_DISTRIBUCION, ...lista.filter(s => normalizar(s.estado) === 'activo').map(s => [Number(s.latitud), Number(s.longitud)])];
+    const ubicadas = lista
+        .map((s, indice) => ({ sucursal: s, indice }))
+        .filter(({ sucursal }) => coordenadasValidas(sucursal.latitud, sucursal.longitud));
+    const ruta = [CENTRO_DISTRIBUCION, ...ubicadas
+        .filter(({ sucursal }) => normalizar(sucursal.estado) === 'activo')
+        .map(({ sucursal }) => [Number(sucursal.latitud), Number(sucursal.longitud)])];
     if (ruta.length > 1) {
         L.polyline(ruta, { color: '#94A3B8', weight: 3, opacity: 0.8, dashArray: '8 8' }).addTo(dl.grupoSucursales);
     }
@@ -870,19 +909,29 @@ function renderMarcadoresSucursales(ajustarVista = false) {
         zIndexOffset: 500
     }).bindTooltip('CEDIS · punto de partida', { direction: 'top', offset: [0, -14] }).addTo(dl.grupoSucursales);
 
-    lista.forEach((s, i) => {
+    ubicadas.forEach(({ sucursal: s, indice }) => {
         const lat = Number(s.latitud);
         const lng = Number(s.longitud);
         const inactiva = normalizar(s.estado) !== 'activo';
         const clase = inactiva ? 'inactiva' : visitadas.has(s.id) ? 'visitada' : 'pendiente';
-        L.marker([lat, lng], { icon: crearIconoSucursal(i + 1, clase) })
-            .bindTooltip(`${i + 1}. ${esc(s.nombre)}${visitadas.has(s.id) ? ' ✔️' : ''}`, { direction: 'top', offset: [0, -12] })
+        L.marker([lat, lng], { icon: crearIconoSucursal(indice + 1, clase) })
+            .bindTooltip(`${indice + 1}. ${esc(s.nombre)}${visitadas.has(s.id) ? ' ✔️' : ''}`, { direction: 'top', offset: [0, -12] })
             .addTo(dl.grupoSucursales);
         if (!inactiva) puntos.push([lat, lng]);
     });
 
-    if (ajustarVista && puntos.length > 0) {
-        dl.mapa.fitBounds(L.latLngBounds([CENTRO_DISTRIBUCION, ...puntos]).pad(0.2), { maxZoom: 16, animate: false });
+    if (ajustarVista) {
+        const limitesRuta = [CENTRO_DISTRIBUCION, ...puntos];
+        const posicion = esHoy() ? dl.ultimaPos[dl.carril] : null;
+        if (posicion && Date.now() - Number(posicion.ts) <= SENAL_RETRASADA_MS
+            && coordenadasValidas(posicion.lat, posicion.lng)) {
+            limitesRuta.push([Number(posicion.lat), Number(posicion.lng)]);
+        }
+        if (limitesRuta.length > 1) {
+            dl.mapa.fitBounds(L.latLngBounds(limitesRuta).pad(0.15), { maxZoom: 15, animate: false });
+        } else {
+            dl.mapa.setView(CENTRO_DISTRIBUCION, 14, { animate: false });
+        }
     }
 }
 
@@ -899,7 +948,7 @@ function renderRastroYCamion() {
     }
 
     const pos = esHoy() ? dl.ultimaPos[dl.carril] : null;
-    if (pos && pos.lat != null) {
+    if (pos && coordenadasValidas(pos.lat, pos.lng)) {
         const enVivo = carrilEnVivo(dl.carril);
         const rumbo = calcularRumbo(rastro, pos, dl.rumbos[dl.carril]);
         dl.rumbos[dl.carril] = rumbo;
@@ -1012,7 +1061,12 @@ function seleccionarSeccionDistribucion(seccion) {
     });
 
     if (seccion === 'ruta' && dl.mapa) {
-        requestAnimationFrame(() => dl.mapa?.invalidateSize({ pan: false }));
+        requestAnimationFrame(() => setTimeout(() => {
+            if (dl.seccionActiva !== 'ruta' || !dl.mapa) return;
+            dl.mapa.invalidateSize({ pan: false });
+            renderMarcadoresSucursales(true);
+            renderRastroYCamion();
+        }, 100));
     }
 }
 
@@ -1113,8 +1167,9 @@ function renderListaSucursales() {
     const cont = $('dl-lista-sucursales');
     if (!cont) return;
     const query = normalizar($('dl-suc-buscar')?.value);
-    const sucursalesCarril = sucursalesDelCarril(dl.carril);
+    const sucursalesCarril = sucursalesEnOrdenDePlanilla(dl.carril);
     const sucursalesDelDia = obtenerSucursalesConRegistros();
+    const ordenPlanilla = obtenerOrdenSucursalesPlanilla();
     const sucursalesUsadas = new Set();
     const registrosDia = [];
 
@@ -1135,6 +1190,15 @@ function renderListaSucursales() {
     });
 
     registrosDia.sort((a, b) => {
+        if (ordenPlanilla.length) {
+            const ordenA = ordenPlanilla.findIndex(nombre => coincideSucursal(nombre, a.nombre));
+            const ordenB = ordenPlanilla.findIndex(nombre => coincideSucursal(nombre, b.nombre));
+            if (ordenA >= 0 || ordenB >= 0) {
+                if (ordenA < 0) return 1;
+                if (ordenB < 0) return -1;
+                if (ordenA !== ordenB) return ordenA - ordenB;
+            }
+        }
         if (a.sucursal && b.sucursal) return sucursalesCarril.indexOf(a.sucursal) - sucursalesCarril.indexOf(b.sucursal);
         if (a.sucursal) return -1;
         if (b.sucursal) return 1;
@@ -1579,7 +1643,9 @@ async function eliminarSucursal(id) {
 
 function enfocarSucursal(id) {
     const suc = dl.sucursales.find(s => s.id === id);
-    if (suc && dl.mapa) dl.mapa.setView([Number(suc.latitud), Number(suc.longitud)], 17, { animate: true });
+    if (suc && dl.mapa && coordenadasValidas(suc.latitud, suc.longitud)) {
+        dl.mapa.setView([Number(suc.latitud), Number(suc.longitud)], 17, { animate: true });
+    }
 }
 
 // ---------- Transmisión GPS de la ruta ----------
@@ -1647,7 +1713,7 @@ async function iniciarRuta() {
 
             const lat = Number(coords.latitude);
             const lng = Number(coords.longitude);
-            if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+            if (!coordenadasValidas(lat, lng)) return;
 
             const tiempoDesdeUltimo = ahora - dl.ultimoEnvio;
             const distDesdeUltimo = dl.ultimaCoordsEnviadas
@@ -1985,6 +2051,7 @@ document.addEventListener('input', event => {
 
 document.addEventListener('dl-manifiestos-actualizados', event => {
     renderListaSucursales();
+    renderMarcadoresSucursales();
     renderTelemetria();
     if (event.detail?.fecha === hoy() && event.detail.manifiestos === 0) {
         cargarRastroHoy(dl.carril);
