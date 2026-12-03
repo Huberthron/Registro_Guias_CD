@@ -95,6 +95,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 export async function handleSession(session) {
     appState.userSession = session;
     const overlay = document.getElementById('login-overlay');
+    const loginModal = document.getElementById('login-modal');
     if (session) {
         resetInactivityTimer();
         
@@ -149,11 +150,13 @@ export async function handleSession(session) {
         if (mainContent) mainContent.scrollTo({ top: 0, behavior: 'instant' });
         if (esUsuarioDistribucionLocal()) window.switchView('view-distribucion-local');
         overlay.style.display = 'none';
+        if (loginModal.open) loginModal.close();
         document.getElementById('login-form-container').style.display = 'block';
         document.getElementById('login-success-container').style.display = 'none';
     } else {
         if (appState.inactivityTimer) clearTimeout(appState.inactivityTimer);
         overlay.style.display = 'flex';
+        if (loginModal.open) loginModal.close();
         document.getElementById('login-password').value = '';
         document.getElementById('btn-submit-login').innerText = 'Iniciar Sesión';
         document.getElementById('btn-submit-login').disabled = false;

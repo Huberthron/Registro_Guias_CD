@@ -3,7 +3,9 @@ import { getTransporteNameByEmail } from './transports.js';
 import { calcularRumbo, colocarCamion, crearCapaTiles, crearIconoSucursal, crearRastro } from './dl-mapa.js';
 import {
     cargarManifiestosRuta,
+    alternarExclusionSucursalPlanilla,
     coincideSucursal,
+    formatearNombreSucursal,
     obtenerOrdenSucursalesPlanilla,
     obtenerResumenSucursal,
     obtenerSucursalesConRegistros,
@@ -477,6 +479,7 @@ async function cargarDatos() {
 
     dl.sucursales = (suc.data || []).map(sucursal => ({
         ...sucursal,
+        nombre: formatearNombreSucursal(sucursal.nombre),
         carril: normalizarCarril(sucursal.carril)
     }));
     dl.asignaciones = agruparAsignaciones(asig.data || []);
@@ -893,7 +896,8 @@ function renderMarcadoresSucursales(ajustarVista = false) {
     dl.grupoSucursales.clearLayers();
     const visitadas = visitadasActuales();
     const puntos = [];
-    const lista = sucursalesEnOrdenDePlanilla(dl.carril);
+    const lista = sucursalesEnOrdenDePlanilla(dl.carril)
+        .filter(sucursal => !obtenerResumenSucursal(sucursal.nombre).omitidaDelDia);
 
     const ubicadas = lista
         .map((s, indice) => ({ sucursal: s, indice }))
@@ -1139,7 +1143,9 @@ function renderSucursalMovilSinPunto(nombre) {
     const id = claveSucursalSinPunto(nombre);
     const expandida = dl.sucursalesExpandidas.has(id);
     const fechaVisita = summary.visita ? formatearFechaVisita(summary.visita) : '';
-    const estado = summary.visita
+    const estado = summary.omitidaDelDia
+        ? '⏸ Excluida de la planilla de hoy'
+        : summary.visita
         ? `✅ COMPLETADA${fechaVisita ? ` · ${esc(fechaVisita)}` : ''}`
         : '📱 Datos móviles · sin visita registrada';
     return `
@@ -1154,6 +1160,13 @@ function renderSucursalMovilSinPunto(nombre) {
                     </span>
                     <span class="dl-suc-card-chevron" aria-hidden="true">${expandida ? '▲' : '▼'}</span>
                 </button>
+                ${esUsuarioAdmin() && dl.fecha === hoy() ? `
+                    <button type="button" class="btn btn-volver btn-sm"
+                        data-dl-action="alternar-exclusion" data-sucursal="${esc(nombre)}"
+                        title="${summary.omitidaDelDia ? 'Restaurar en la planilla de hoy' : 'Excluir de la planilla de hoy'}">
+                        ${summary.omitidaDelDia ? '↩️' : '⏸️'}
+                    </button>
+                ` : ''}
             </div>
             ${renderResumenTarjetaSucursal(summary)}
             <div class="dl-suc-card-detail" id="dl-suc-detail-${esc(id)}" ${expandida ? '' : 'hidden'}>
@@ -1222,7 +1235,9 @@ function renderListaSucursales() {
         return;
     }
 
-    const listaCompleta = registrosDia.filter(item => item.sucursal).map(item => item.sucursal);
+    const listaCompleta = registrosDia
+        .filter(item => item.sucursal && !obtenerResumenSucursal(item.nombre).omitidaDelDia)
+        .map(item => item.sucursal);
 
     const tarjetas = (items.some(item => item.sucursal) ? `
         <div class="dl-suc-origin">
@@ -1237,12 +1252,14 @@ function renderListaSucursales() {
             return renderSucursalMovilSinPunto(nombre);
         }
 
+        const summary = obtenerResumenSucursal(nombre);
+        const omitidaDelDia = summary.omitidaDelDia;
         const indiceRuta = listaCompleta.indexOf(s);
-        const numeroParada = indiceRuta + 1;
+        const numeroParada = omitidaDelDia ? '—' : indiceRuta + 1;
         const anterior = indiceRuta > 0 ? [...listaCompleta.slice(0, indiceRuta)].reverse().find(branch => normalizar(branch.estado) === 'activo') : null;
         const puntoAnterior = anterior ? [Number(anterior.latitud), Number(anterior.longitud)] : CENTRO_DISTRIBUCION;
-        const inactiva = normalizar(s.estado) !== 'activo';
-        const summary = obtenerResumenSucursal(nombre);
+        const sucursalGlobalmenteInactiva = normalizar(s.estado) !== 'activo';
+        const inactiva = sucursalGlobalmenteInactiva || omitidaDelDia;
         const expandida = dl.sucursalesExpandidas.has(key);
         const visitaMovil = summary.visita;
         const visitadaGps = visitadas.has(s.id);
@@ -1256,7 +1273,9 @@ function renderListaSucursales() {
             const punto = [Number(s.latitud), Number(s.longitud)];
             tramo = ` · ↳ ${formatearDistancia(distanciaMetros(puntoAnterior[0], puntoAnterior[1], punto[0], punto[1]))} desde el punto anterior`;
         }
-        const estadoVisita = inactiva
+        const estadoVisita = omitidaDelDia
+            ? '⏸ Excluida de la planilla de hoy'
+            : inactiva
             ? '⛔ Inactiva'
             : visitaMovil
                 ? `✅ COMPLETADA${fechaVisita ? ` · ${esc(fechaVisita)}` : ''}`
@@ -1276,11 +1295,14 @@ function renderListaSucursales() {
                     </button>
                     <div class="dl-suc-actions">
                         <button type="button" class="btn btn-volver btn-sm" data-dl-action="enfocar" data-id="${s.id}" title="Ver en el mapa">🗺️</button>
+                        ${esUsuarioAdmin() && dl.fecha === hoy() ? `
+                            <button type="button" class="btn btn-volver btn-sm" data-dl-action="alternar-exclusion" data-sucursal="${esc(nombre)}" title="${omitidaDelDia ? 'Restaurar en la planilla de hoy' : 'Excluir de la planilla de hoy'}">${omitidaDelDia ? '↩️' : '⏸️'}</button>
+                        ` : ''}
                         ${gestor ? `
-                            <button type="button" class="btn btn-volver btn-sm" data-dl-action="subir" data-id="${s.id}" title="Subir en el orden" ${indiceRuta <= 0 ? 'disabled' : ''}>⬆️</button>
-                            <button type="button" class="btn btn-volver btn-sm" data-dl-action="bajar" data-id="${s.id}" title="Bajar en el orden" ${indiceRuta === listaCompleta.length - 1 ? 'disabled' : ''}>⬇️</button>
+                            <button type="button" class="btn btn-volver btn-sm" data-dl-action="subir" data-id="${s.id}" title="Subir en el orden" ${omitidaDelDia || indiceRuta <= 0 ? 'disabled' : ''}>⬆️</button>
+                            <button type="button" class="btn btn-volver btn-sm" data-dl-action="bajar" data-id="${s.id}" title="Bajar en el orden" ${omitidaDelDia || indiceRuta === listaCompleta.length - 1 ? 'disabled' : ''}>⬇️</button>
                             <button type="button" class="btn btn-volver btn-sm" data-dl-action="editar" data-id="${s.id}" title="Editar">✏️</button>
-                            <button type="button" class="btn btn-volver btn-sm" data-dl-action="alternar-estado" data-id="${s.id}" title="${inactiva ? 'Activar' : 'Desactivar'}">${inactiva ? '▶️' : '⏸️'}</button>
+                            <button type="button" class="btn btn-volver btn-sm" data-dl-action="alternar-estado" data-id="${s.id}" title="${sucursalGlobalmenteInactiva ? 'Activar' : 'Desactivar'}">${sucursalGlobalmenteInactiva ? '▶️' : '⏸️'}</button>
                             <button type="button" class="btn btn-danger btn-sm" data-dl-action="eliminar" data-id="${s.id}" title="Eliminar">🗑️</button>
                         ` : ''}
                     </div>
@@ -1529,7 +1551,7 @@ function usarMiUbicacion() {
 }
 
 async function guardarSucursal() {
-    const nombre = $('dl-suc-nombre').value.trim();
+    const nombre = formatearNombreSucursal($('dl-suc-nombre').value);
     const carril = normalizarCarril($('dl-suc-carril').value);
     const latitud = parseFloat($('dl-suc-lat').value);
     const longitud = parseFloat($('dl-suc-lng').value);
@@ -1564,6 +1586,30 @@ async function alternarEstadoSucursal(id) {
     const { error } = await supabaseClient.from('sucursales_locales').update({ estado: nuevo }).eq('id', id);
     if (error) alert('No se pudo cambiar el estado: ' + error.message);
     await cargarDatos();
+}
+
+async function alternarExclusionPlanilla(sucursal) {
+    if (!esUsuarioAdmin()) return;
+    const summary = obtenerResumenSucursal(sucursal);
+    const excluir = !summary.omitidaDelDia;
+    const accion = excluir ? 'excluir' : 'restaurar';
+    const confirmacion = window.confirm(excluir
+        ? `¿Excluir ${sucursal} de la planilla de hoy? Sus contenedores seguirán guardados.`
+        : `¿Restaurar ${sucursal} en la planilla de hoy?`);
+    if (!confirmacion) return;
+
+    try {
+        await alternarExclusionSucursalPlanilla({
+            carril: dl.carril,
+            fecha: dl.fecha,
+            sucursal,
+            excluir
+        });
+        await cargarManifiestosRuta(dl.carril, dl.fecha);
+    } catch (error) {
+        console.error(`No se pudo ${accion} la sucursal de la planilla:`, error);
+        alert(`No se pudo ${accion} ${sucursal}: ${error.message || error}`);
+    }
 }
 
 // Orden por cercanía: vecino más próximo desde el CEDIS + mejora 2-opt (ruta abierta, sin regreso)
@@ -1977,6 +2023,7 @@ document.addEventListener('click', event => {
         case 'nueva-sucursal': mostrarFormulario(); break;
         case 'editar': mostrarFormulario(dl.sucursales.find(s => s.id === id)); break;
         case 'alternar-estado': alternarEstadoSucursal(id); break;
+        case 'alternar-exclusion': alternarExclusionPlanilla(el.dataset.sucursal); break;
         case 'eliminar': eliminarSucursal(id); break;
         case 'subir': moverSucursal(id, -1); break;
         case 'ordenar-cercania': ordenarCarrilPorCercania(); break;

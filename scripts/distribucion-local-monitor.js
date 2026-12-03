@@ -1,7 +1,7 @@
 import { esUsuarioAdmin } from './app-state.js';
 import { calcularRumbo, colocarCamion, colorDeCarril, crearCapaTiles, crearIconoSucursal, crearRastro } from './dl-mapa.js';
 import { dlApi, prepararDatosMonitorLocal } from './distribucion-local.js';
-import { cargarHistorialVisitas } from './manifiestos.js';
+import { cargarHistorialVisitas, formatearNombreSucursal } from './manifiestos.js';
 import { etiquetaCarril } from './carriles.js';
 
 // =========================================================================
@@ -314,7 +314,10 @@ function renderHistorial() {
         ${visitas.length ? `
             <ol class="ml-history-stops">
                 ${visitas.map((visita, index) => {
-                    const nombre = visita.sucursal_nombre || visita.sucursal || `Sucursal #${index + 1}`;
+                    const nombreRaw = visita.sucursal_nombre || visita.sucursal;
+                    const nombre = nombreRaw
+                        ? formatearNombreSucursal(nombreRaw)
+                        : `Sucursal #${index + 1}`;
                     const firma = firmas.get(claveSucursal(nombre));
                     const foto = enlaceImagen(visita.foto_fachada_url);
                     const firmaUrl = enlaceImagen(firma?.firma_url || firma?.firma_digital_url);

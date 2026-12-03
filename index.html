@@ -22,85 +22,150 @@
 </head>
 <body>
 
-    <!-- PORTADA DE INICIO DE SESIÓN -->
+    <!-- PORTADA PÚBLICA ANTES DEL INICIO DE SESIÓN -->
     <div id="login-overlay">
-        <div class="hero-bg night-bg"></div>
-        <div class="hero-bg day-bg"></div>
-        <div class="stars-overlay"></div>
-        <div class="hero-gradient"></div>
-
         <nav class="hero-nav">
-            <img src="logo chavez 3.png" alt="Farmacias Chávez">
-            <a href="https://www.farmaciaschavez.com.bo/" target="_blank">Visitar Web Oficial</a>
+            <img src="logo chavez 3.png" alt="Farmacias Chávez" fetchpriority="high">
+            <div class="hero-nav-actions">
+                <a href="https://www.farmaciaschavez.com.bo/" target="_blank" rel="noopener noreferrer">Visitar web oficial</a>
+                <span class="hero-app-icon" role="img" aria-label="Logo de la aplicación móvil" title="Aplicación móvil">
+                    <img src="logo-app-blanco.png" alt="">
+                </span>
+                <button type="button" class="hero-login-button" data-open-login>Iniciar sesión</button>
+            </div>
         </nav>
 
-        <div class="hero-main">
-            <div class="hero-text">
-                <h1>SISTEMA DE ENVIOS - CEDIS</h1>
-                <p>Registra tus envíos</p>
-            </div>
-            
-            <div class="login-card">
-                <div id="login-form-container">
-                    <h2>¡Hola, Bienvenido!</h2>
-                    <form id="loginForm">
-                        <div class="login-input-group">
-                            <input type="email" id="login-email" placeholder="Correo Corporativo" required>
-                        </div>
-                        <div class="login-input-group">
-                            <input type="password" id="login-password" placeholder="Contraseña" required style="padding-right: 45px;">
-                            <button type="button" class="btn-toggle-pass" id="btn-toggle-password" title="Mostrar / Ocultar contraseña">👁️</button>
-                        </div>
-                        <button type="submit" id="btn-submit-login">Iniciar Sesión</button>
-                        <p id="login-error" style="color: var(--btn-cancel); font-size: 13px; font-weight: 700; margin-top: 15px; display: none;">Credenciales incorrectas.</p>
-                    </form>
-                </div>
+        <main class="hero-main">
+            <section class="hero-text" aria-labelledby="hero-title">
+                <p class="hero-eyebrow">Farmacias Chávez · CEDIS</p>
+                <h1 id="hero-title">
+                    <span class="hero-welcome">Bienvenido</span>
+                    <span>Sistema de envíos del Centro de Distribución</span>
+                </h1>
+                <p class="hero-subtitle">Aquí podrás controlar la mercadería despachada en tiempo real, tanto a nivel local como departamental, y garantizar su trazabilidad hasta la entrega final.</p>
+            </section>
 
-                <!-- VISTA DE ÉXITO ANIMADA (IGUAL A APP MÓVIL) -->
-                <div id="login-success-container" style="display: none; padding: 20px 0;">
-                    <div style="font-size: 64px; color: #1CBCEC; margin-bottom: 10px;">✔️</div>
-                    <h2 style="font-size: 28px; font-weight: 900; color: #121417; margin-bottom: 8px;">¡Éxito!</h2>
-                    <p style="font-size: 16px; font-weight: 600; color: #6F767E;">Iniciando sesión...</p>
-                </div>
-            </div>
-        </div>
+            <figure class="hero-media-frame" id="hero-media-frame" aria-label="Imágenes y videos del Centro de Distribución">
+                <img
+                    class="hero-media-slide hero-media-day is-active"
+                    data-hero-slide
+                    src="cedis-dia.webp"
+                    alt="Vista diurna del Centro de Distribución de Farmacias Chávez"
+                    fetchpriority="high"
+                    decoding="async"
+                    aria-hidden="false">
+                <video
+                    class="hero-media-slide hero-media-video"
+                    data-hero-slide
+                    data-src="videos/cedis-01.mp4"
+                    poster="cedis-dia.webp"
+                    muted
+                    playsinline
+                    preload="none"
+                    aria-label="Video del Centro de Distribución, clip uno"
+                    aria-hidden="true"></video>
+                <video
+                    class="hero-media-slide hero-media-video"
+                    data-hero-slide
+                    data-src="videos/cedis-02.mp4"
+                    poster="cedis-noche.webp"
+                    muted
+                    playsinline
+                    preload="none"
+                    aria-label="Video del Centro de Distribución, clip dos"
+                    aria-hidden="true"></video>
+                <img
+                    class="hero-media-slide hero-media-night"
+                    data-hero-slide
+                    data-src="cedis-noche.webp"
+                    alt="Vista adicional del Centro de Distribución de Farmacias Chávez"
+                    loading="lazy"
+                    decoding="async"
+                    aria-hidden="true">
+                <div class="hero-media-shade" aria-hidden="true"></div>
+                <figcaption class="hero-media-caption">
+                    <span>CEDIS</span>
+                    <strong>Farmacias Chávez</strong>
+                </figcaption>
+                <span class="hero-media-status" aria-hidden="true"><i></i> Centro de Distribución</span>
+            </figure>
+        </main>
 
-        <div class="hero-footer">
-            <p class="hero-footer-title">Nuestros productos van seguros, gracias a:</p>
+        <footer class="hero-footer">
+            <p class="hero-footer-title">Nuestras marcas</p>
             <div class="marquee-container">
                 <div class="marquee-track">
                     <div class="marquee-group">
-                        <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
-                        <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
-                        <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
-                        <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
-                        <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
-                        <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
-                        <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
-                        <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
-                        <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
-                        <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
-                        <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
-                        <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
+                        <img src="logo-deltax.png" alt="Delta X" class="marquee-logo" loading="lazy">
+                        <img src="logo-thunupa.png" alt="Thunupa" class="marquee-logo" loading="lazy">
+                        <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo" loading="lazy">
+                        <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo" loading="lazy">
+                        <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo" loading="lazy">
                     </div>
-                    <div class="marquee-group">
-                        <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
-                        <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
-                        <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
-                        <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
-                        <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
-                        <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
-                        <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
-                        <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
-                        <img src="logo-thunupa.png" alt="Thunuppa" class="marquee-logo">
-                        <img src="logo-bcplus.png" alt="BC Plus" class="marquee-logo">
-                        <img src="logo-kolla.png" alt="Kolla Plus" class="marquee-logo">
-                        <img src="logo-osyuaa.png" alt="Osyuaa" class="marquee-logo">
+                    <div class="marquee-group" aria-hidden="true">
+                        <img src="logo-deltax.png" alt="" class="marquee-logo" loading="lazy">
+                        <img src="logo-thunupa.png" alt="" class="marquee-logo" loading="lazy">
+                        <img src="logo-bcplus.png" alt="" class="marquee-logo" loading="lazy">
+                        <img src="logo-kolla.png" alt="" class="marquee-logo" loading="lazy">
+                        <img src="logo-osyuaa.png" alt="" class="marquee-logo" loading="lazy">
                     </div>
                 </div>
             </div>
-        </div>
+        </footer>
     </div>
+
+    <dialog class="login-modal" id="login-modal" aria-labelledby="login-title">
+        <div class="login-card">
+            <button type="button" class="login-modal-back" id="btn-close-login">← Volver a la portada</button>
+            <div id="login-form-container">
+                <h2 id="login-title">Iniciar sesión</h2>
+                <form id="loginForm">
+                    <div class="login-input-group">
+                        <input type="email" id="login-email" placeholder="Correo corporativo" autocomplete="username" required>
+                    </div>
+                    <div class="login-input-group">
+                        <input type="password" id="login-password" placeholder="Contraseña" autocomplete="current-password" required style="padding-right: 45px;">
+                        <button type="button" class="btn-toggle-pass" id="btn-toggle-password" title="Mostrar u ocultar contraseña" aria-label="Mostrar u ocultar contraseña">👁️</button>
+                    </div>
+                    <button type="submit" id="btn-submit-login">Iniciar sesión</button>
+                    <p id="login-error" style="color: var(--btn-cancel); font-size: 13px; font-weight: 700; margin-top: 15px; display: none;">Credenciales incorrectas.</p>
+                </form>
+            </div>
+
+            <div id="login-success-container" style="display: none; padding: 20px 0;">
+                <div style="font-size: 64px; color: #1CBCEC; margin-bottom: 10px;">✔️</div>
+                <h2 style="font-size: 28px; font-weight: 900; color: #121417; margin-bottom: 8px;">¡Éxito!</h2>
+                <p style="font-size: 16px; font-weight: 600; color: #6F767E;">Iniciando sesión...</p>
+            </div>
+        </div>
+    </dialog>
+
+    <script>
+        const loginModal = document.getElementById('login-modal');
+        let lastLoginTrigger = null;
+        const closeLoginModal = () => {
+            if (loginModal.open) loginModal.close();
+        };
+
+        document.querySelectorAll('[data-open-login]').forEach(button => {
+            button.addEventListener('click', () => {
+                lastLoginTrigger = button;
+                if (!loginModal.open) loginModal.showModal();
+                document.getElementById('login-email').focus();
+            });
+        });
+
+        document.getElementById('btn-close-login').addEventListener('click', closeLoginModal);
+        loginModal.addEventListener('click', event => {
+            if (event.target === loginModal) closeLoginModal();
+        });
+        loginModal.addEventListener('close', () => {
+            if (lastLoginTrigger) lastLoginTrigger.focus();
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && loginModal.open) closeLoginModal();
+        });
+    </script>
 
     <!-- SIDEBAR Y NAVEGACIÓN -->
     <div id="mobile-overlay" class="mobile-overlay"></div>
@@ -1249,6 +1314,7 @@
     <!-- LÓGICA DE LA APP -->
     <!-- LIBRERÍA DE MAPAS LEAFLET (DESDE JSDELIVR - SIN API KEY) -->
     <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"></script>
+    <script src="scripts/landing-media.js" defer></script>
     <script type="module" src="scripts/main.js"></script>
 </body>
 </html>

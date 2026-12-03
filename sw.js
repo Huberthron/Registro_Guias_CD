@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chavez-guias-v70-orden-planilla';
+const CACHE_NAME = 'chavez-guias-v75-inactivity-4h';
 const urlsToCache = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const urlsToCache = [
   './scripts/transports.js',
   './scripts/ui-actions.js',
   './scripts/main.js',
+  './scripts/landing-media.js',
   './scripts/app-state.js',
   './scripts/auth.js',
   './scripts/profile-settings.js',
@@ -34,8 +35,10 @@ const urlsToCache = [
   './logo-kolla.png',
   './logo-osyuaa.png',
   './logo-thunupa.png',
-  './cedis-dia.jpg',
-  './cedis-noche.jpg'
+  './logo-deltax.png',
+  './logo-app-blanco.png',
+  './cedis-dia.webp',
+  './cedis-noche.webp'
 ];
 
 self.addEventListener('install', event => {

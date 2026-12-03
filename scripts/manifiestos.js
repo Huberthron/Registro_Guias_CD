@@ -84,12 +84,21 @@ function fechaHoraVisita(row, time) {
 }
 
 function nombreSucursal(row) {
-    return String(row?.sucursal ?? row?.sucursal_nombre ?? '');
+    return formatearNombreSucursal(row?.sucursal ?? row?.sucursal_nombre ?? '');
+}
+
+export function formatearNombreSucursal(value) {
+    const nombre = String(value ?? '').trim().replace(/\s+/g, ' ');
+    if (!nombre) return '';
+    const sinPrefijo = nombre
+        .replace(/^(?:TRAN(?=$|[\s.,:;_-])[\s.,:;_-]*)+/i, '')
+        .trim();
+    return sinPrefijo ? `TRAN. ${sinPrefijo.toUpperCase()}` : 'TRAN.';
 }
 
 export function claveSucursal(value) {
     return normalizar(value)
-        .replace(/^TRAN[\s.:_-]+/, '')
+        .replace(/^(?:TRAN[\s.,:;_-]+)+/, '')
         .replace(/^SUCURSAL[\s.:_-]+/, '')
         .replace(/[^A-Z0-9]/g, '');
 }
@@ -104,6 +113,23 @@ function ordenarTexto(a, b) {
 
 function esEntregado(row) {
     return ['ENTREGADO', 'RECIBIDO', 'COMPLETADO'].includes(normalizar(row?.estado));
+}
+
+function esMaterialArreglo(row) {
+    const detalleDirecto = row?.despacho ?? row?.detalle_material ?? '';
+    const detalleEnOrigen = filasOrigen(row).map(source => {
+        const field = Object.keys(source || {}).find(header =>
+            COLUMNAS_PLANILLA.despacho.includes(normalizarEncabezado(header.replace(/\s+\(\d+\)$/, '')))
+        );
+        return field ? source[field] : '';
+    });
+    return [detalleDirecto, ...detalleEnOrigen].some(value =>
+        ['ARREGLO', 'ARREGLOS'].includes(normalizar(value).replace(/\s+/g, ' '))
+    );
+}
+
+function esContenedorOperativo(row) {
+    return normalizar(row?.estado) !== 'OMITIDO' && !esMaterialArreglo(row);
 }
 
 function estadoContenedor(row) {
@@ -189,7 +215,7 @@ function renderVistaPrevia(rows, fileName, planillasExistentes = []) {
         </div>`;
 
     const examples = rows.slice(0, 5).map(row =>
-        `<li>${escapar(row.sucursal)} · ${escapar(row.carril)} · ${escapar(row.fecha)} · Planilla ${row.numero_planilla} · Contenedor ${escapar(row.numero_contenedor)}${row.numero_entrega ? ` · Entrega ${escapar(row.numero_entrega)}` : ''}</li>`
+        `<li>${escapar(formatearNombreSucursal(row.sucursal))} · ${escapar(row.carril)} · ${escapar(row.fecha)} · Planilla ${row.numero_planilla} · Contenedor ${escapar(row.numero_contenedor)}${row.numero_entrega ? ` · Entrega ${escapar(row.numero_entrega)}` : ''}</li>`
     ).join('');
 
     preview.innerHTML = `
@@ -379,7 +405,7 @@ async function leerPlanilla(file, context) {
 
         source[headerKeys[columns.fecha]] = fecha;
         rows.push({
-            sucursal: rawSucursal || `SUCURSAL SIN NOMBRE (FILA ${rowNumber})`,
+            sucursal: formatearNombreSucursal(rawSucursal || `SUCURSAL SIN NOMBRE (FILA ${rowNumber})`),
             numero_entrega: readCell(values, columns.entrega),
             numero_contenedor: rawContainer || `SIN-CONTENEDOR-FILA-${rowNumber}`,
             despacho: readCell(values, columns.despacho),
@@ -535,6 +561,10 @@ function filasParaDescarga(rows) {
             : [{ Sucursal: row.sucursal, Contenedor: row.numero_contenedor, Carril: row.carril }];
         return sourceRows.map(source => {
             const values = source && typeof source === 'object' && !Array.isArray(source) ? { ...source } : {};
+            const sucursalKey = Object.keys(values).find(key =>
+                COLUMNAS_PLANILLA.sucursal.includes(normalizarEncabezado(key.replace(/\s+\(\d+\)$/, '')))
+            ) || 'Sucursal';
+            values[sucursalKey] = formatearNombreSucursal(row.sucursal || values[sucursalKey]);
             const dateKey = Object.keys(values).find(key =>
                 COLUMNAS_PLANILLA.fecha.includes(normalizarEncabezado(key))
             ) || 'Fecha';
@@ -620,7 +650,7 @@ async function cargarPlanillas({ throwOnError = false } = {}) {
             }
             const plan = grouped.get(key);
             plan.total++;
-            if (row.sucursal) plan.sucursalesSet.add(String(row.sucursal));
+            if (row.sucursal) plan.sucursalesSet.add(formatearNombreSucursal(row.sucursal));
             const lane = String(row.carril || 'Sin carril');
             plan.carriles[lane] = (plan.carriles[lane] || 0) + 1;
             const explicit = Date.parse(row.planilla_cargada_at || '');
@@ -991,7 +1021,7 @@ async function cargarIndicadoresCarriles(fecha, carrilSeleccionado) {
         for (let from = 0; ; from += 1000) {
             const { data, error } = await supabaseClient
                 .from(TABLE_MANIFIESTOS)
-                .select('carril, numero_contenedor, sucursal, datos_planilla')
+                .select('carril, numero_contenedor, sucursal, datos_planilla, despacho, estado')
                 .eq('fecha', fecha)
                 .order('id', { ascending: true })
                 .range(from, from + 999);
@@ -1005,6 +1035,7 @@ async function cargarIndicadoresCarriles(fecha, carrilSeleccionado) {
         const contenedores = new Map(LANES_FOR_DAILY_COUNT.map(number => [number, new Set()]));
         const sucursales = new Map(LANES_FOR_DAILY_COUNT.map(number => [number, new Set()]));
         rows.forEach(row => {
+            if (!esContenedorOperativo(row)) return;
             const number = claveCarril(row.carril).match(/^CARRIL([1-4])$/)?.[1];
             const container = String(row.numero_contenedor ?? '').trim().toUpperCase();
             if (!number) return;
@@ -1041,8 +1072,8 @@ function sucursalOrigen(source) {
 }
 
 function sucursalesManifiesto(row) {
-    const names = filasOrigen(row).map(sucursalOrigen).map(name => name.trim()).filter(Boolean);
-    return names.length ? [...new Set(names)] : [nombreSucursal(row).trim()].filter(Boolean);
+    const names = filasOrigen(row).map(sucursalOrigen).map(formatearNombreSucursal).filter(Boolean);
+    return names.length ? [...new Set(names)] : [nombreSucursal(row)].filter(Boolean);
 }
 
 function datosParaSucursal(branch) {
@@ -1050,7 +1081,7 @@ function datosParaSucursal(branch) {
     if (!branchName) return { manifiestos: [], firmas: [], visitas: [] };
 
     return {
-        manifiestos: state.manifiestos.flatMap(row => {
+        manifiestos: state.manifiestos.filter(esContenedorOperativo).flatMap(row => {
             const sourceRows = filasOrigen(row);
             const exactRows = sourceRows.filter(source => sucursalOrigen(source) === branchName);
             const matchingRows = exactRows.length
@@ -1069,16 +1100,18 @@ function datosParaSucursal(branch) {
 
 export function obtenerSucursalesConRegistros() {
     const nombres = [];
-    state.manifiestos.forEach(row => {
+    state.manifiestos
+        .filter(row => !esMaterialArreglo(row) && (esUsuarioAdmin() || normalizar(row.estado) !== 'OMITIDO'))
+        .forEach(row => {
         sucursalesManifiesto(row).forEach(rawName => {
-            const name = String(rawName || '').trim();
+            const name = formatearNombreSucursal(rawName);
             if (!name) return;
             const yaExiste = nombres.some(existing => coincideSucursal(existing, name));
             if (!yaExiste) nombres.push(name);
         });
     });
     [...state.firmas, ...state.visitas].forEach(row => {
-        const name = nombreSucursal(row).trim();
+        const name = nombreSucursal(row);
         if (name && !nombres.some(existing => coincideSucursal(existing, name))) {
             nombres.push(name);
         }
@@ -1088,9 +1121,9 @@ export function obtenerSucursalesConRegistros() {
 
 export function obtenerOrdenSucursalesPlanilla() {
     const nombres = [];
-    state.manifiestos.forEach(row => {
+    state.manifiestos.filter(esContenedorOperativo).forEach(row => {
         sucursalesManifiesto(row).forEach(rawName => {
-            const name = String(rawName || '').trim();
+            const name = formatearNombreSucursal(rawName);
             if (name && !nombres.some(existing => coincideSucursal(existing, name))) {
                 nombres.push(name);
             }
@@ -1101,6 +1134,10 @@ export function obtenerOrdenSucursalesPlanilla() {
 
 export function obtenerResumenSucursal(branch) {
     const records = datosParaSucursal(branch);
+    const registrosFisicos = state.manifiestos.filter(row =>
+        !esMaterialArreglo(row) &&
+        sucursalesManifiesto(row).some(name => coincideSucursal(name, branch))
+    );
     const firma = records.firmas.find(row =>
         Boolean(urlImagen(row.firma_url ?? row.firma_digital_url)) || row.cerrado !== false
     );
@@ -1114,8 +1151,75 @@ export function obtenerResumenSucursal(branch) {
         visita: visitas[0] || null,
         tieneFoto: records.visitas.some(row => Boolean(urlImagen(row.foto_fachada_url))),
         firmado: Boolean(firma),
-        cargo: String(cargo).trim()
+        cargo: String(cargo).trim(),
+        omitidaDelDia: esUsuarioAdmin() &&
+            registrosFisicos.length > 0 &&
+            registrosFisicos.every(row => normalizar(row.estado) === 'OMITIDO')
     };
+}
+
+export async function alternarExclusionSucursalPlanilla({
+    carril,
+    fecha,
+    sucursal,
+    excluir
+}) {
+    if (!esUsuarioAdmin()) throw new Error('Solo un administrador puede modificar la planilla del día.');
+    if (fecha !== fechaLocalActual()) throw new Error('Solo se puede modificar la planilla del día actual.');
+    if (!supabaseClient) throw new Error('Supabase no está disponible.');
+
+    const variantes = variantesCarril(carril);
+    const { data: manifiestos, error: errorManifiestos } = await supabaseClient
+        .from(TABLE_MANIFIESTOS)
+        .select('id, carril, fecha, sucursal, estado, numero_contenedor, despacho, datos_planilla')
+        .in('carril', variantes)
+        .eq('fecha', fecha);
+    if (errorManifiestos) throw new Error(errorManifiestos.message || String(errorManifiestos));
+
+    const filasSucursal = (manifiestos || []).filter(row =>
+        !esMaterialArreglo(row) &&
+        sucursalesManifiesto(row).some(nombre => coincideSucursal(nombre, sucursal))
+    );
+    if (!filasSucursal.length) throw new Error('No hay contenedores físicos de esa sucursal en la planilla.');
+
+    if (excluir) {
+        if (filasSucursal.some(esEntregado)) {
+            throw new Error('No se puede excluir una sucursal con contenedores ya entregados.');
+        }
+
+        const [visitas, firmas] = await Promise.all([
+            supabaseClient.from(TABLE_VISITAS).select('sucursal_nombre')
+                .in('carril', variantes).eq('fecha', fecha),
+            supabaseClient.from(TABLE_FIRMAS).select('sucursal')
+                .in('carril', variantes).eq('fecha', fecha)
+        ]);
+        if (visitas.error) throw new Error(visitas.error.message || String(visitas.error));
+        if (firmas.error) throw new Error(firmas.error.message || String(firmas.error));
+        if ((visitas.data || []).some(row => coincideSucursal(row.sucursal_nombre, sucursal))) {
+            throw new Error('No se puede excluir una sucursal que ya registra una visita.');
+        }
+        if ((firmas.data || []).some(row => coincideSucursal(row.sucursal, sucursal))) {
+            throw new Error('No se puede excluir una sucursal con una recepción firmada.');
+        }
+    }
+
+    const filasActualizar = filasSucursal.filter(row =>
+        excluir ? normalizar(row.estado) !== 'OMITIDO' : normalizar(row.estado) === 'OMITIDO'
+    );
+    if (!filasActualizar.length) {
+        throw new Error(excluir ? 'La sucursal ya está excluida.' : 'La sucursal no está excluida.');
+    }
+
+    const ids = filasActualizar.map(row => row.id);
+    const { data: actualizadas, error: errorActualizacion } = await supabaseClient
+        .from(TABLE_MANIFIESTOS)
+        .update({ estado: excluir ? 'Omitido' : 'Pendiente' })
+        .in('id', ids)
+        .select('id');
+    if (errorActualizacion) throw new Error(errorActualizacion.message || String(errorActualizacion));
+    if ((actualizadas || []).length !== ids.length) {
+        throw new Error('No se actualizaron todos los contenedores de la sucursal.');
+    }
 }
 
 function renderContenedores(rows) {
@@ -1394,7 +1498,7 @@ export async function cargarHistorialVisitas(carril, fecha) {
     }
 
     const sucursales = [...new Set((manifiestos.data || [])
-        .map(row => String(row.sucursal || '').trim())
+        .map(row => formatearNombreSucursal(row.sucursal))
         .filter(Boolean))]
         .sort((a, b) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' }));
 
