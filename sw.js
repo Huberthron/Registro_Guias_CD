@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chavez-guias-v75-inactivity-4h';
+const CACHE_NAME = 'chavez-guias-v76-landing-video-03';
 const urlsToCache = [
   './',
   './index.html',
