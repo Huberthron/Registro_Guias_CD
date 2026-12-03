@@ -27,8 +27,18 @@
         <nav class="hero-nav">
             <img src="logo chavez 3.png" alt="Farmacias Chávez" fetchpriority="high">
             <div class="hero-nav-actions">
-                <a href="https://www.farmaciaschavez.com.bo/" target="_blank" rel="noopener noreferrer">Visitar web oficial</a>
+                <a class="hero-official-link" href="https://www.farmaciaschavez.com.bo/" target="_blank" rel="noopener noreferrer">
+                    <span>Visitar web oficial</span>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/>
+                        <path d="M3 12h18M12 3c2.2 2.4 3.3 5.4 3.3 9s-1.1 6.6-3.3 9c-2.2-2.4-3.3-5.4-3.3-9S9.8 5.4 12 3Z" stroke="currentColor" stroke-width="1.8"/>
+                    </svg>
+                </a>
+                <a class="hero-app-icon" href="app-cedis.apk" download="CEDIS.apk" aria-label="Descargar aplicación móvil CEDIS" title="Descargar aplicación móvil">
+                    <img src="logo-app-blanco.png" alt="">
+                </a>
                 <button type="button" class="hero-login-button" data-open-login>Iniciar sesión</button>
+                <button type="button" class="hero-install-button" id="btn-install-web">Descargar</button>
             </div>
         </nav>
 
@@ -173,6 +183,7 @@
             if (event.key === 'Escape' && loginModal.open) closeLoginModal();
         });
     </script>
+    <script src="scripts/pwa-install.js" defer></script>
 
     <!-- SIDEBAR Y NAVEGACIÓN -->
     <div id="mobile-overlay" class="mobile-overlay"></div>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chavez-guias-v76-landing-video-03';
+const CACHE_NAME = 'chavez-guias-v78-pwa-install-button';
 const urlsToCache = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const urlsToCache = [
   './scripts/ui-actions.js',
   './scripts/main.js',
   './scripts/landing-media.js',
+  './scripts/pwa-install.js',
   './scripts/app-state.js',
   './scripts/auth.js',
   './scripts/profile-settings.js',

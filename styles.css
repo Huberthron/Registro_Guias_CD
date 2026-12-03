@@ -64,13 +64,18 @@
         .hero-nav { display: flex; justify-content: space-between; align-items: center; gap: 24px; width: min(100%, 1600px); margin: 0 auto; padding: 22px clamp(20px, 5vw, 72px); position: relative; z-index: 2; }
         .hero-nav img { width: clamp(150px, 16vw, 210px); max-height: 48px; object-fit: contain; object-position: left center; filter: brightness(0) invert(1); }
         .hero-nav-actions { display: flex; align-items: center; gap: 12px; }
-        .hero-nav a, .hero-login-button { color: white; text-decoration: none; font-size: 14px; font-weight: 800; border: 1px solid rgba(255,255,255,0.24); padding: 11px 20px; border-radius: 50px; transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease; background: transparent; cursor: pointer; }
+        .hero-nav a, .hero-login-button, .hero-install-button { color: white; text-decoration: none; font-size: 14px; font-weight: 800; border: 1px solid rgba(255,255,255,0.24); padding: 11px 20px; border-radius: 50px; transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease; background: transparent; cursor: pointer; }
         .hero-nav a:hover, .hero-nav a:focus-visible { background: white; color: #1A1D1F; }
-        .hero-app-icon { display: inline-grid; place-items: center; width: 42px; height: 42px; flex: 0 0 auto; border: 1px solid rgba(255,255,255,0.24); border-radius: 12px; background: #020509; transition: transform 0.2s ease, border-color 0.2s ease; }
+        .hero-official-link { display: inline-flex; align-items: center; gap: 9px; }
+        .hero-official-link svg { width: 18px; height: 18px; flex: 0 0 auto; }
+        .hero-nav .hero-app-icon { display: inline-grid; place-items: center; width: 48px; height: 48px; padding: 0; flex: 0 0 auto; border: 1px solid rgba(255,255,255,0.24); border-radius: 50%; background: #020509; transition: transform 0.2s ease, border-color 0.2s ease; }
         .hero-app-icon:hover { transform: translateY(-2px); border-color: #55d7f6; }
-        .hero-app-icon img { width: 25px; height: 25px; max-height: none; object-fit: contain; filter: none; }
-        .hero-login-button { background: #1CBCEC; color: #04111B; border-color: #1CBCEC; }
-        .hero-login-button:hover, .hero-login-button:focus-visible { background: #6bd9fa; transform: translateY(-2px); }
+        .hero-nav .hero-app-icon:hover, .hero-nav .hero-app-icon:focus-visible { background: #020509; color: white; border-color: #55d7f6; }
+        .hero-nav .hero-app-icon img { display: block; width: 22px; height: 22px; max-height: none; margin: 0; object-fit: contain; object-position: center; filter: none; }
+        .hero-login-button { background: #1A1D1F; color: white; border-color: #343a40; }
+        .hero-login-button:hover, .hero-login-button:focus-visible { background: #343a40; transform: translateY(-2px); }
+        .hero-install-button { background: #1CBCEC; color: #04111B; border-color: #1CBCEC; }
+        .hero-install-button:hover, .hero-install-button:focus-visible { background: #6bd9fa; transform: translateY(-2px); }
 
         .hero-main { position: relative; width: min(100%, 1600px); min-height: 0; margin: 0 auto; padding: 20px clamp(20px, 5vw, 72px) 36px; flex: 1; z-index: 1; }
         .hero-text { position: absolute; top: 47%; left: clamp(24px, 3.4vw, 54px); z-index: 3; width: min(52%, 740px); max-width: 740px; padding: 0; transform: translateY(-50%); }
@@ -481,9 +486,13 @@
             .detalle-grid { grid-template-columns: 1fr; gap: 20px; }
             .detalle-qr-bar { border-left: none; border-top: 2px dashed var(--border-color); padding-top: 25px; padding-left: 0; flex-direction: row; justify-content: center; }
             .topbar { padding: 12px 20px; }
-            .hero-nav { padding: 16px 20px; }
-            .hero-nav a { display: none; }
-            .hero-app-icon { display: none; }
+            .hero-nav { gap: 8px; padding: 14px 12px; }
+            .hero-nav img { width: clamp(88px, 25vw, 108px); }
+            .hero-nav-actions { gap: 6px; }
+            .hero-nav-actions > .hero-official-link { display: none; }
+            .hero-nav .hero-app-icon { width: 36px; height: 36px; }
+            .hero-nav .hero-app-icon img { width: 18px; height: 18px; }
+            .hero-login-button, .hero-install-button { padding: 9px 10px; font-size: 11px; }
             .hero-main { padding: 14px 16px 24px; }
             .hero-media-frame { left: 50%; right: auto; width: calc(100% - 32px); height: min(58vh, 520px); min-height: 360px; border-radius: 20px; }
             .hero-text { top: 50%; left: 8%; width: 84%; }
@@ -502,8 +511,7 @@
         }
 
         @media (max-width: 420px) {
-            .hero-nav img { width: 132px; }
-            .hero-login-button { padding: 10px 14px; font-size: 12px; }
+            .hero-login-button, .hero-install-button { padding: 8px 9px; font-size: 10px; }
             .hero-text { left: 6%; width: 88%; }
             .hero-text h1 { font-size: clamp(28px, 7.5vw, 34px); }
             .hero-text .hero-subtitle { font-size: 13px; }
