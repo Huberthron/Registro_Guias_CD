@@ -2,7 +2,7 @@ import { appState, esUsuarioDistribucionLocal, getDisplayDestino, supabaseClient
 import { actualizarUIUsuarioTopbar } from './auth.js';
 import { obtenerGuiasPermitidasPorRol } from './guides-list.js';
 import { aplicarTema } from './theme.js';
-import { cargarTransportes } from './transports.js';
+import { agregarProveedorTransporte, cargarTransportes } from './transports.js';
 import { getInitials, comprimirImagenSiAplica } from './utils.js';
 import { obtenerEstadoGpsLocal } from './gps-tracking.js';
 
@@ -164,17 +164,11 @@ export function initPerfilYConfiguracionListeners() {
             const dominio = prompt(`Ingrese el dominio autorizado para ${nombre.trim()} (ej. empresa.com):`);
             if (!dominio || !dominio.trim()) return;
 
-            const { error } = await supabaseClient.from('proveedores_transporte').insert([{
-                nombre_empresa: nombre.trim(),
-                dominio_autorizado: dominio.trim(),
-                estado: 'Activo'
-            }]);
-
-            if (error) {
+            try {
+                await agregarProveedorTransporte(nombre, dominio);
+                alert('✅ Empresa de transporte registrada como Activo.');
+            } catch (error) {
                 alert('Error al guardar proveedor: ' + error.message);
-            } else {
-                await cargarTransportes();
-                alert('✅ Empresa de transporte registrada.');
             }
         });
     }

@@ -82,6 +82,7 @@
                     window.clearTimeout(timeout);
                     slide.removeEventListener('canplay', handleReady);
                     slide.removeEventListener('error', handleError);
+                    slide.removeEventListener('abort', handleAbort);
                     resolve(ready);
                 };
                 const handleReady = () => finish(true);
@@ -90,9 +91,11 @@
                     console.error('No se pudo cargar un video de la portada:', slide.dataset.src);
                     finish(false);
                 };
+                const handleAbort = () => finish(false);
 
                 slide.addEventListener('canplay', handleReady, { once: true });
                 slide.addEventListener('error', handleError, { once: true });
+                slide.addEventListener('abort', handleAbort, { once: true });
                 timeout = window.setTimeout(() => finish(slide.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA), 30000);
 
                 if (!slide.hasAttribute('src')) {
@@ -107,6 +110,16 @@
         }
 
         return Promise.resolve(false);
+    }
+
+    function releaseVideo(video) {
+        video.pause();
+        video.onended = null;
+        if (video.hasAttribute('src')) {
+            video.removeAttribute('src');
+            video.preload = 'none';
+            video.load();
+        }
     }
 
     function nextIndexFrom(index) {
@@ -159,9 +172,9 @@
 
         if (previousSlide !== nextSlide) {
             previousSlide.setAttribute('aria-hidden', 'true');
+            previousSlide.classList.remove('is-active');
             window.setTimeout(() => {
-                previousSlide.classList.remove('is-active');
-                if (previousSlide instanceof HTMLVideoElement) previousSlide.pause();
+                if (previousSlide instanceof HTMLVideoElement) releaseVideo(previousSlide);
             }, transitionDuration);
         }
 
@@ -179,7 +192,7 @@
         requestId++;
         window.clearTimeout(timer);
         slides.forEach(slide => {
-            if (slide instanceof HTMLVideoElement) slide.pause();
+            if (slide instanceof HTMLVideoElement) releaseVideo(slide);
         });
     }
 
@@ -188,24 +201,8 @@
         running = true;
         const activeSlide = slides[activeIndex];
 
-        if (activeSlide instanceof HTMLVideoElement && activeSlide.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
-            const activeVideoIndex = activeIndex;
-            activeSlide.play().then(() => {
-                if (!running || activeIndex !== activeVideoIndex || !isLandingVisible()) {
-                    activeSlide.pause();
-                    return;
-                }
-                activeSlide.onended = () => {
-                    if (running && activeIndex === activeVideoIndex) {
-                        showSlide(nextIndexFrom(activeIndex));
-                    }
-                };
-            }).catch(error => {
-                if (!running || activeIndex !== activeVideoIndex) return;
-                activeSlide.dataset.failed = 'true';
-                console.error('No se pudo reanudar un video de la portada:', error);
-                showSlide(nextIndexFrom(activeIndex));
-            });
+        if (activeSlide instanceof HTMLVideoElement) {
+            showSlide(activeIndex);
         } else {
             scheduleNextSlide();
         }

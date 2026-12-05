@@ -3,6 +3,7 @@ import { appState, esUsuarioAdmin, supabaseClient } from './app-state.js';
 // Carga y administración de proveedores de transporte.
 let todosLosProveedores = [];
 let transportesActivos = [];
+const empresasBase = ['Thunuppa Xpress', 'BC Plus', 'Moxbor (Osyuaa)', 'Kolla Plus'];
 
 export function getTransporteNameByEmail(email) {
     if (!email) return null;
@@ -21,37 +22,99 @@ export function getTransporteNameByEmail(email) {
 }
 
 export async function cargarTransportes() {
-    const { data, error } = await supabaseClient
-        .from('proveedores_transporte')
-        .select('id, nombre_empresa, estado, dominio_autorizado, logo_url')
-        .order('id', { ascending: true });
-    if (!error && data) {
-        todosLosProveedores = data;
-        transportesActivos = data.filter(t => (t.estado || '').toLowerCase() === 'activo');
-
-        const select = document.getElementById('transporte');
-        if (select) {
-            select.innerHTML = '<option value="">Seleccione empresa</option>';
-            const nombresBase = ['Thunuppa Xpress', 'BC Plus', 'Moxbor (Osyuaa)', 'Kolla Plus'];
-            const nombresActivos = [...new Set([...nombresBase, ...transportesActivos.map(t => t.nombre_empresa)])];
-
-            nombresActivos.forEach(nombre => {
-                const opt = document.createElement('option');
-                opt.value = nombre;
-                opt.text = nombre;
-                select.appendChild(opt);
-            });
-
-            if (appState.perfilUsuario && esUsuarioAdmin()) {
-                const optNueva = document.createElement('option');
-                optNueva.value = 'Agregar Transporte';
-                optNueva.text = 'Agregar nuevo...';
-                select.appendChild(optNueva);
-            }
-        }
-
-        renderListaProveedoresAdmin();
+    let data = null;
+    let error = null;
+    try {
+        const resultado = await supabaseClient
+            .from('proveedores_transporte')
+            .select('id, nombre_empresa, estado, dominio_autorizado')
+            .order('id', { ascending: true });
+        data = resultado.data;
+        error = resultado.error;
+    } catch (err) {
+        error = err;
     }
+
+    if (error) {
+        console.error('Error al cargar proveedores de transporte:', error);
+        const detalleError = error.message ? ` ${error.message}` : '';
+        alert(`No se pudo consultar el catálogo de transportes.${detalleError} Se mostrarán las empresas base; verifica tu conexión o permisos.`);
+    }
+
+    todosLosProveedores = data || [];
+    transportesActivos = todosLosProveedores.filter(t => (t.estado || '').toLowerCase() === 'activo');
+
+    const select = document.getElementById('transporte');
+    if (select) {
+        select.innerHTML = '<option value="">Seleccione empresa</option>';
+        const proveedorPorNombre = new Map(todosLosProveedores.map(proveedor => [
+            (proveedor.nombre_empresa || '').trim().toLowerCase(),
+            proveedor
+        ]));
+        const nombres = [];
+        const nombresVistos = new Set();
+        const agregarNombre = nombre => {
+            const clave = (nombre || '').trim().toLowerCase();
+            if (clave && !nombresVistos.has(clave)) {
+                nombresVistos.add(clave);
+                nombres.push(nombre.trim());
+            }
+        };
+
+        empresasBase.forEach(nombre => {
+            const proveedor = proveedorPorNombre.get(nombre.toLowerCase());
+            if (!proveedor || (proveedor.estado || '').toLowerCase() === 'activo') agregarNombre(nombre);
+        });
+        transportesActivos.forEach(proveedor => agregarNombre(proveedor.nombre_empresa));
+
+        nombres.forEach(nombre => {
+            const opt = document.createElement('option');
+            opt.value = nombre;
+            opt.text = nombre;
+            select.appendChild(opt);
+        });
+
+        if (appState.perfilUsuario && esUsuarioAdmin()) {
+            const optNueva = document.createElement('option');
+            optNueva.value = 'Agregar Transporte';
+            optNueva.text = 'Agregar nuevo...';
+            select.appendChild(optNueva);
+        }
+    }
+
+    renderListaProveedoresAdmin();
+    return !error;
+}
+
+export async function agregarProveedorTransporte(nombre, dominio) {
+    const nombreLimpio = String(nombre || '').trim();
+    const dominioLimpio = String(dominio || '').trim().toLowerCase();
+    if (!nombreLimpio || !dominioLimpio) {
+        throw new Error('El nombre de la empresa y el dominio autorizado son obligatorios.');
+    }
+    if (todosLosProveedores.some(proveedor =>
+        (proveedor.nombre_empresa || '').trim().toLowerCase() === nombreLimpio.toLowerCase()
+    )) {
+        throw new Error('Ya existe un proveedor con ese nombre.');
+    }
+
+    const { error } = await supabaseClient.from('proveedores_transporte').insert([{
+        nombre_empresa: nombreLimpio,
+        dominio_autorizado: dominioLimpio,
+        estado: 'Activo'
+    }]);
+    if (error) throw error;
+
+    await cargarTransportes();
+    const select = document.getElementById('transporte');
+    if (select && !Array.from(select.options).some(option => option.value === nombreLimpio)) {
+        const option = document.createElement('option');
+        option.value = nombreLimpio;
+        option.text = nombreLimpio;
+        const optionAgregar = Array.from(select.options).find(item => item.value === 'Agregar Transporte');
+        select.insertBefore(option, optionAgregar || null);
+    }
+    return nombreLimpio;
 }
 
 export function renderListaProveedoresAdmin() {

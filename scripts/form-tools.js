@@ -1,7 +1,7 @@
 import { generarNumeroGuiaCorrelativo } from './app-shell.js';
-import { appState, supabaseClient } from './app-state.js';
+import { appState } from './app-state.js';
 import { ensureOptionExists } from './guide-workflows.js';
-import { cargarTransportes } from './transports.js';
+import { agregarProveedorTransporte } from './transports.js';
 import { formatGoogleMapsUrl } from './utils.js';
 
 // MÓDULO: CALCULADORA DE TARIFAS (ACTUALIZADO CON DART)
@@ -173,26 +173,29 @@ export function initListasDesplegables() {
                 tipoTransporteSelect.value = 'Courier';
             }
 
-            if (val === 'Agregar Transporte') { 
-                const nuevoT = prompt("Ingrese el nombre de la nueva empresa de transporte:"); 
-                if (nuevoT) { 
-                    const dominio = prompt(`Ingrese el dominio de correo para ${nuevoT} (ej: transportesrapidos.com):`);
-                    if (dominio) {
-                        const { error } = await supabaseClient.from('proveedores_transporte').insert([{nombre_empresa: nuevoT.trim(), dominio_autorizado: dominio.trim(), estado: 'Activo'}]);
-                        if (!error) {
-                            await cargarTransportes(); 
-                            document.getElementById('transporte').value = nuevoT.trim();
-                            generarNumeroGuiaCorrelativo(nuevoT.trim());
-                            alert("✅ Transporte agregado al catálogo oficial.");
-                        } else {
-                            alert("Error al guardar en BD: " + error.message);
-                            e.target.value = "";
-                        }
-                    } else { e.target.value = ""; }
-                } else { e.target.value = ""; } 
-            } else {
-                generarNumeroGuiaCorrelativo(val);
+            if (val === 'Agregar Transporte') {
+                const nuevoT = prompt('Ingrese el nombre de la nueva empresa de transporte:');
+                if (!nuevoT || !nuevoT.trim()) {
+                    e.target.value = '';
+                    return;
+                }
+                const dominio = prompt(`Ingrese el dominio autorizado para ${nuevoT.trim()} (ej. empresa.com):`);
+                if (!dominio || !dominio.trim()) {
+                    e.target.value = '';
+                    return;
+                }
+                try {
+                    const nombre = await agregarProveedorTransporte(nuevoT, dominio);
+                    e.target.value = nombre;
+                    await generarNumeroGuiaCorrelativo(nombre);
+                    alert('✅ Transporte agregado al catálogo oficial como Activo.');
+                } catch (error) {
+                    alert('Error al guardar proveedor: ' + error.message);
+                    e.target.value = '';
+                }
+                return;
             }
+            generarNumeroGuiaCorrelativo(val);
         });
     }
 

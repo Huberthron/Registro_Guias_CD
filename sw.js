@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chavez-guias-v78-pwa-install-button';
+const CACHE_NAME = 'chavez-guias-v85-welcome-logos';
 const urlsToCache = [
   './',
   './index.html',
